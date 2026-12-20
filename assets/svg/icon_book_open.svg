@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="lgIconGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7E08A"/>
+      <stop offset="0.45" stop-color="#D4AF37"/>
+      <stop offset="1" stop-color="#8A6414"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#lgIconGold)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 7v14M3 5.5A2.5 2.5 0 015.5 3H12v18H5.5A2.5 2.5 0 013 18.5zM21 5.5A2.5 2.5 0 0018.5 3H12v18h6.5a2.5 2.5 0 002.5-2.5z"/>
+  </g>
+</svg>

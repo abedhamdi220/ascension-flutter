@@ -1,0 +1,201 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import 'package:life_game/core/constants/app_sizes.dart';
+import 'package:life_game/core/widgets/app_bottom_sheet_safe_area.dart';
+import 'package:life_game/core/constants/app_strings.dart';
+import 'package:life_game/features/foundation/presentation/controllers/foundation_controller.dart';
+import 'package:life_game/features/profession/presentation/controllers/profession_controller.dart';
+import 'package:life_game/core/services/session_service.dart';
+import 'package:life_game/features/skills/presentation/widgets/recovery_ready_gate.dart';
+import 'package:life_game/features/skills/presentation/widgets/session_result_sheet.dart';
+
+/// Checks whether a skill session was interrupted and asks the user how to
+/// handle it. Navigation widgets do not own session-recovery business flow.
+class SessionRecoveryCoordinator extends StatefulWidget {
+  const SessionRecoveryCoordinator({
+    required this.child,
+    this.onRecoveryReady,
+    super.key,
+  });
+
+  final Widget child;
+  final Future<void> Function()? onRecoveryReady;
+
+  @override
+  State<SessionRecoveryCoordinator> createState() =>
+      _SessionRecoveryCoordinatorState();
+}
+
+class _SessionRecoveryCoordinatorState
+    extends State<SessionRecoveryCoordinator> {
+  bool _promptShown = false;
+  bool _checking = false;
+  final RecoveryReadyGate _readyGate = RecoveryReadyGate();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _checkInterruptedSession(),
+    );
+  }
+
+  Future<void> _checkInterruptedSession() async {
+    if (!mounted || _checking) return;
+
+    // The session may already be resolved while the continuation callback
+    // failed. Retrying must retry that callback instead of returning early.
+    if (_promptShown) {
+      _checking = true;
+      try {
+        await _notifyRecoveryReady();
+      } finally {
+        _checking = false;
+      }
+      return;
+    }
+
+    _checking = true;
+    try {
+      final service = context.read<SessionService>();
+      final activeSession = service.activeSession;
+      if (activeSession == null) {
+        _promptShown = true;
+        return;
+      }
+
+      final skill =
+          context.read<FoundationController>().skillById(activeSession.skillId) ??
+          context.read<ProfessionController>().skillById(activeSession.skillId);
+      if (skill == null) {
+        // A pending plan may already have written XP. Never discard it just
+        // because its skill record needs repair.
+        if (service.hasPendingCompletion) {
+          throw StateError('The skill for the pending session is missing.');
+        }
+        await service.discardActiveSession();
+        _promptShown = true;
+        return;
+      }
+
+      final strings = AppStrings.instance;
+      final elapsedSeconds = service.elapsedSeconds(activeSession);
+      bool shouldOpenResult = service.hasPendingCompletion;
+      if (!shouldOpenResult) {
+        final shouldCount = await showDialog<bool>(
+          context: context,
+          useRootNavigator: false,
+          barrierDismissible: false,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(strings.stageThreeText('session_recovery_title')),
+            content: Text(
+              '${strings.stageThreeText('session_recovery_body')}\n\n'
+              '${skill.name} · ${strings.minutesValue(elapsedSeconds)}',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(strings.stageThreeText('session_discard')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(strings.stageThreeText('session_count_time')),
+              ),
+            ],
+          ),
+        );
+
+        if (!mounted) return;
+        if (shouldCount == false) {
+          await service.discardActiveSession();
+          _promptShown = true;
+          return;
+        }
+        if (shouldCount == null) {
+          _showRetryMessage();
+          return;
+        }
+        // Freeze at acceptance time. The result-sheet decision and any later
+        // retries must not accrue extra time while the user is deciding.
+        await service.pauseActiveSessionIfRunning();
+        shouldOpenResult = true;
+      }
+
+      if (!shouldOpenResult || !mounted) return;
+      await showModalBottomSheet<SessionCompletion>(
+        context: context,
+        useRootNavigator: false,
+        isScrollControlled: true,
+        isDismissible: false,
+        enableDrag: false,
+        useSafeArea: true,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppSizes.radiusSheet),
+          ),
+        ),
+        builder: (_) => AppBottomSheetSafeArea(
+          child: SessionResultSheet(sessionService: service),
+        ),
+      );
+
+      if (!mounted) return;
+      if (service.activeSession == null) {
+        _promptShown = true;
+      } else {
+        _showRetryMessage();
+      }
+    } catch (_) {
+      if (mounted) _showRetryMessage();
+    } finally {
+      _checking = false;
+      if (_promptShown && mounted) {
+        _checking = true;
+        try {
+          await _notifyRecoveryReady();
+        } finally {
+          _checking = false;
+        }
+      }
+    }
+  }
+
+  Future<void> _notifyRecoveryReady() async {
+    if (!mounted || _readyGate.isCompleted) return;
+    try {
+      await _readyGate.notify(widget.onRecoveryReady);
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'life game session recovery',
+          context: ErrorDescription('while continuing after session recovery'),
+        ),
+      );
+      _showRetryMessage();
+    }
+  }
+
+  void _showRetryMessage() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text(
+            'The previous session could not be restored yet.',
+          ),
+          action: SnackBarAction(
+            label: 'Retry',
+            onPressed: () => _checkInterruptedSession(),
+          ),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

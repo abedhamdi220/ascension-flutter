@@ -1,0 +1,7 @@
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/covers/
+    - assets/pieces/
+    - assets/svg/
+    - assets/png/

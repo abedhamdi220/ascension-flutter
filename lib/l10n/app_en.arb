@@ -1,0 +1,581 @@
+{
+  "@@locale": "en",
+  "app_name": "Ascension",
+  "splash_tagline": "PLAY · PLAN · ACHIEVE",
+  "async_loading": "Loading",
+  "async_errorTitle": "Couldn't load your data",
+  "async_errorBody": "Check your storage space and try again.",
+  "async_retry": "Try again",
+  "async_emptyTitle": "Nothing here yet",
+  "continueLabel": "Continue",
+  "back": "Back",
+  "skip": "Skip",
+  "startJourney": "Start your journey",
+  "onboardingStep": "Step {step} of 3",
+  "@onboardingStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingWelcome": "Welcome to Ascension",
+  "onboardingIdeaTitle": "Your real life is the game",
+  "onboardingIdeaBody": "You are the character you build. Choose what to improve, take action, earn experience, and repeat the cycle.",
+  "onboardingCharacterMessage": "Your character reflects what you build in everyday life.",
+  "onboardingAboutYou": "Your profile",
+  "onboardingProfileTitle": "Tell us about yourself",
+  "onboardingProfileBody": "Your name and age appear beneath your chess piece on Home.",
+  "fullName": "Name",
+  "enterYourName": "Enter your name",
+  "nameRequired": "Name is required",
+  "birthDate": "Date of birth",
+  "chooseBirthDate": "Choose your date of birth",
+  "birthDateRequired": "Choose your date of birth",
+  "ageYears": "{age} years old",
+  "@ageYears": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "replayKeepsData": "Replaying the introduction does not change your saved information.",
+  "onboardingHowItWorks": "How progress works",
+  "onboardingProgressTitle": "Every session moves you forward",
+  "onboardingProgressBody": "XP comes from time spent developing skills, not from Spend, Recover, or tasks.",
+  "minutes": "minutes",
+  "tenMinutesOnePoint": "{minutes} minutes of active work earns one point for the skill you are practicing.",
+  "oneThousandLevel": "Every {xp} XP increases your character level.",
+  "levels": "levels",
+  "sixtyLevelsDescription": "A {levels}-level journey, from Pawn to King.",
+  "onboardingEncouragement": "Start small, then keep repeating.",
+  "saveFailed": "Couldn't save your changes. Try again.",
+  "settings": "Settings",
+  "eyeRestTime": "Eye Rest Time",
+  "eyeRestDescription": "Remind me to take a short break during supported work sessions.",
+  "everyMinutes": "Every {minutes} minutes",
+  "@everyMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "spendActivities": "Spend Activities",
+  "spendActivitiesDescription": "Set how much attention each activity consumes per 10 minutes. Archiving hides it from Spend while keeping its history.",
+  "noSpendActivities": "No active activities. Add a new activity.",
+  "addActivity": "Add activity",
+  "editActivity": "Edit activity",
+  "activityName": "Activity name",
+  "lossPerTenMinutes": "{loss}% loss every 10 minutes",
+  "@lossPerTenMinutes": {
+    "placeholders": {
+      "loss": {
+        "type": "int"
+      }
+    }
+  },
+  "lossPerTenMinutesLabel": "Attention loss per 10 minutes (%)",
+  "lossRangeHint": "From {min} to {max}",
+  "lossRangeError": "Enter a percentage from {min} to {max}",
+  "personalInformation": "Personal information",
+  "profileNotAvailable": "Profile unavailable",
+  "replayOnboarding": "Replay introduction",
+  "editPersonalInformation": "Edit personal information",
+  "cancel": "Cancel",
+  "save": "Save",
+  "edit": "Edit",
+  "archive": "Archive",
+  "archiveActivity": "Archive activity",
+  "archiveActivityConfirmation": "This activity will disappear from Spend, while its previous records remain. Continue?",
+  "spendDeepReading": "Deep Reading",
+  "spendLearning": "Learning",
+  "spendSocialMedia": "Social Media",
+  "spendEntertainment": "Entertainment",
+  "welcomeUser": "Welcome, {name}",
+  "@welcomeUser": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phaseTwoComing": "The onboarding phase is complete. Home and the level system will be built in Phase 2.",
+  "phaseOneComplete": "Your profile and initial settings are saved on this device.",
+  "openSettings": "Open settings",
+  "@tenMinutesOnePoint": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@oneThousandLevel": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      }
+    }
+  },
+  "@sixtyLevelsDescription": {
+    "placeholders": {
+      "levels": {
+        "type": "int"
+      }
+    }
+  },
+  "@lossRangeHint": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "@lossRangeError": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "activityPoints": "Activity Points",
+  "activityPointsDescription": "Set a separate bonus for each skill activity. This bonus is added to Character XP only and does not increase Skill XP.",
+  "bonusXpShort": "+{xp} XP",
+  "@bonusXpShort": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      }
+    }
+  },
+  "foundationMuscles": "Muscles",
+  "foundationTendons": "Tendons",
+  "foundationHeart": "Heart",
+  "foundationCardio": "Cardio",
+  "foundationFlexibility": "Flexibility",
+  "activityPushUps": "Push-ups",
+  "activityWeightlifting": "Weightlifting",
+  "activityPullUps": "Pull-ups",
+  "activitySquats": "Squats",
+  "activityPlank": "Plank",
+  "activityJointMobility": "Joint Mobility",
+  "activityEccentricTraining": "Eccentric Training",
+  "activityResistanceBands": "Resistance Bands",
+  "activityIsometricHolds": "Isometric Holds",
+  "activityBriskWalking": "Brisk Walking",
+  "activityCycling": "Cycling",
+  "activitySlowJogging": "Slow Jogging",
+  "activitySwimming": "Swimming",
+  "activityRunning": "Running",
+  "activityJumpRope": "Jump Rope",
+  "activityHiit": "HIIT",
+  "activityRowing": "Rowing",
+  "activityStaticStretching": "Static Stretching",
+  "activityDynamicStretching": "Dynamic Stretching",
+  "activityYoga": "Yoga",
+  "activityMobilityFlow": "Mobility Flow",
+  "homeCharacterStatus": "Character Status",
+  "homeProfileTooltip": "Profile",
+  "homeStreakSemantics": "Current streak: {days} days",
+  "@homeStreakSemantics": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeAgeLine": "{age} years old",
+  "@homeAgeLine": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCharacterLine": "Level {level} · {piece} · {title}",
+  "@homeCharacterLine": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "piece": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeXpProgress": "XP {total} · {current} / {target} to next level",
+  "@homeXpProgress": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "homeXpMax": "XP {total} · Maximum level reached",
+  "@homeXpMax": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "homeFocus": "Focus",
+  "homeFocusValue": "{zone} Focus · {value}%",
+  "@homeFocusValue": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      },
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSpendFocus": "Spend Focus",
+  "homeRecoverFocus": "Recover Focus",
+  "homeFocusComingSoon": "Spend and Recover activities will be available in phase 4.",
+  "homeLifeDevelopment": "Life Development",
+  "homeDailyPerformance": "Daily Performance",
+  "homeDailyXp": "{xp} XP · {tier}",
+  "@homeDailyXp": {
+    "placeholders": {
+      "xp": {
+        "type": "int"
+      },
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRemainingToTier": "{count} XP remaining to reach {tier}",
+  "@homeRemainingToTier": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTopRankReached": "Today's highest rank reached",
+  "homeLevelShort": "Lv {level}",
+  "@homeLevelShort": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "homeFoundation": "Foundation",
+  "homeProfession": "Profession",
+  "homeBusiness": "Business",
+  "homePlan": "Plan",
+  "homeFoundationDescription": "Build your physical foundation",
+  "homeProfessionDescription": "Build your professional identity",
+  "homeBusinessDescription": "Grow your projects",
+  "homePlanDescription": "Track your goals",
+  "tabFoundation": "Foundation",
+  "tabProfession": "Profession",
+  "tabBusiness": "Business",
+  "tabPlan": "Plan",
+  "tabComingSoon": "This section will be enabled in phase {phase}.",
+  "@tabComingSoon": {
+    "placeholders": {
+      "phase": {
+        "type": "int"
+      }
+    }
+  },
+  "profileQuickTitle": "Profile",
+  "profileQuickSettings": "Settings",
+  "piecePawn": "Pawn",
+  "pieceKnight": "Knight",
+  "pieceBishop": "Bishop",
+  "pieceRook": "Rook",
+  "pieceQueen": "Queen",
+  "pieceKing": "King",
+  "titleApprentice": "Apprentice",
+  "titleRisingKnight": "Rising Knight",
+  "titleStrategist": "Strategist",
+  "titleFortress": "Fortress",
+  "titleSovereign": "Sovereign",
+  "titleGrandmaster": "Grandmaster",
+  "zoneDeepFocus": "Deep",
+  "zoneSustained": "Sustained",
+  "zoneFragmented": "Fragmented",
+  "zonePopcorn": "Popcorn",
+  "zoneCritical": "Critical",
+  "dailyLow": "Low",
+  "dailyMiddle": "Middle",
+  "dailyHigh": "High",
+  "dailyExtraordinary": "Extraordinary",
+  "levelUpTitle": "LEVEL UP",
+  "levelUpAt": "Level {level}",
+  "@levelUpAt": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "levelUpTitleLabel": "Title",
+  "levelUpNewPiece": "NEW PIECE",
+  "levelUpUnlocked": "Unlocked for you",
+  "unlockAppearancePlatinum": "Platinum appearance",
+  "unlockTitleRisingKnight": "Rising Knight title",
+  "unlockAppearanceEbony": "Ebony appearance",
+  "unlockTitleStrategist": "Strategist title",
+  "unlockAppearanceRoyal": "Royal appearance",
+  "unlockTitleFortress": "Fortress title",
+  "unlockTitleSovereign": "Sovereign title",
+  "unlockTitleGrandmaster": "Grandmaster title",
+  "homeTab": "Home",
+  "levelUpXpProgress": "XP {total} · {current} / {target} to next level",
+  "levelUpXpMax": "XP {total} · Maximum level reached",
+  "@levelUpXpProgress": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "@levelUpXpMax": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "appName": "Ascension",
+  "foundation_title": "Foundation",
+  "foundation_subtitle": "Build your physical foundation across five fixed skills",
+  "profession_title": "Profession",
+  "profession_choose": "Choose your profession",
+  "profession_once": "Your profession can be selected once. You can customize its characteristics and skills later.",
+  "profession_custom": "Another profession",
+  "profession_custom_hint": "Enter profession name",
+  "profession_characteristics": "Characteristics",
+  "profession_add_characteristic": "Add characteristic",
+  "profession_no_characteristics": "Start by adding a characteristic to your profession.",
+  "profession_skills": "Skills",
+  "profession_add_skill": "Add skill",
+  "profession_empty_skills": "No skills in this characteristic yet.",
+  "skill_page": "Skill",
+  "skill_xp": "Skill XP",
+  "skill_next": "Progress to next level",
+  "skill_activities": "Linked activities",
+  "skill_add_activity": "Add activity",
+  "skill_activity_hint": "Activity name",
+  "skill_start_session": "Start timer",
+  "skill_history": "Activity history",
+  "skill_no_history": "No sessions recorded for this skill yet.",
+  "skill_subskills": "Sub-skills",
+  "skill_add_subskill": "Add sub-skill",
+  "skill_tree": "Skill Tree",
+  "skill_tree_locked": "Unlocks when the root skill reaches level {level}",
+  "skill_tree_root_progress": "Root skill level: {level}",
+  "skill_tree_unlock": "Unlocked",
+  "skill_tree_locked_short": "Locked",
+  "skill_tree_depth": "Depth {depth}",
+  "session_title": "Skill Session",
+  "session_activity": "Activity",
+  "session_elapsed": "Elapsed time",
+  "session_skill_points": "Skill XP earned",
+  "session_character_points": "Character XP earned",
+  "session_character_preview": "Character XP preview (×1)",
+  "session_next_point": "Next point in",
+  "session_end": "Finish session",
+  "session_result": "Session result",
+  "session_what_done": "What did you accomplish?",
+  "session_weight_note": "Choose the highest achievement that applies to this session.",
+  "weight_time": "Skill practice only · ×1",
+  "weight_lesson": "Completed a lesson or task · ×2",
+  "weight_goal": "Achieved a training goal · ×3",
+  "session_completed": "Session completed",
+  "session_duration": "Active duration",
+  "session_points": "XP earned",
+  "session_remainder": "Time carried to next point",
+  "session_weight_applied": "Applied weight",
+  "session_weight_limit": "The three weighted sessions for this skill have been used today; this session was counted as ×1.",
+  "session_recovery_title": "You have an unfinished session",
+  "session_recovery_body": "Count the elapsed time (up to 4 hours) or discard the session?",
+  "session_count_time": "Count elapsed time",
+  "session_discard": "Discard session",
+  "session_no_active": "There is no active session.",
+  "session_error": "Could not finish the session. Its data is preserved; try again.",
+  "add": "Add",
+  "rename": "Rename",
+  "delete": "Delete",
+  "confirm_delete": "Confirm deletion",
+  "delete_skill_confirm": "This skill and its descendants will be deleted. Previous XP entries will remain. Continue?",
+  "delete_characteristic_confirm": "This characteristic and all its skills will be deleted. Previous XP entries will remain. Continue?",
+  "enter_name": "Enter a name",
+  "total_skills": "Total skills",
+  "start": "Start",
+  "preset_muscles": "Muscles",
+  "preset_tendons": "Tendons",
+  "preset_heart": "Heart",
+  "preset_cardio": "Cardio",
+  "preset_flexibility": "Flexibility",
+  "preset_push_ups": "Push-ups",
+  "preset_weightlifting": "Weightlifting",
+  "preset_pull_ups": "Pull-ups",
+  "preset_squats": "Squats",
+  "preset_plank": "Plank",
+  "preset_joint_mobility": "Joint Mobility",
+  "preset_eccentric_training": "Eccentric Training",
+  "preset_resistance_bands": "Resistance Bands",
+  "preset_isometric_holds": "Isometric Holds",
+  "preset_brisk_walking": "Brisk Walking",
+  "preset_cycling": "Cycling",
+  "preset_slow_jogging": "Slow Jogging",
+  "preset_swimming": "Swimming",
+  "preset_running": "Running",
+  "preset_jump_rope": "Jump Rope",
+  "preset_hiit": "HIIT",
+  "preset_rowing": "Rowing",
+  "preset_static_stretching": "Static Stretching",
+  "preset_dynamic_stretching": "Dynamic Stretching",
+  "preset_yoga": "Yoga",
+  "preset_mobility_flow": "Mobility Flow",
+  "preset_tour_guide": "Tour Guide",
+  "preset_communication": "Communication",
+  "preset_damascus_knowledge": "Damascus Knowledge",
+  "preset_body_language": "Body Language",
+  "preset_storytelling": "Storytelling",
+  "preset_advanced_storytelling": "Advanced Storytelling",
+  "preset_historical_storytelling": "Historical Storytelling",
+  "preset_professional_tour_narration": "Professional Tour Narration",
+  "preset_public_speaking": "Public Speaking",
+  "preset_negotiation": "Negotiation",
+  "preset_communication_skills": "Communication Skills",
+  "preset_damascus_history": "Damascus History",
+  "preset_advanced_damascus_history": "Advanced Damascus History",
+  "preset_ottoman_damascus": "Ottoman Damascus",
+  "preset_expert_local_historian": "Expert Local Historian",
+  "preset_umayyad_mosque": "Umayyad Mosque",
+  "preset_national_museum": "National Museum",
+  "preset_historical_sites": "Historical Sites",
+  "preset_traditional_culture": "Traditional Culture",
+  "preset_programmer": "Programmer",
+  "preset_core_programming": "Core Programming",
+  "preset_problem_solving": "Problem Solving",
+  "preset_advanced_problem_solving": "Advanced Problem Solving",
+  "preset_algorithm_design": "Algorithm Design",
+  "preset_competitive_problem_solving": "Competitive Problem Solving",
+  "preset_data_structures": "Data Structures",
+  "preset_clean_code": "Clean Code",
+  "preset_debugging": "Debugging",
+  "preset_version_control": "Version Control",
+  "preset_software_engineering": "Software Engineering",
+  "preset_system_design": "System Design",
+  "preset_scalable_design": "Scalable Design",
+  "preset_distributed_systems": "Distributed Systems",
+  "preset_architecture_leadership": "Architecture Leadership",
+  "preset_databases": "Databases",
+  "preset_apis": "APIs",
+  "preset_testing": "Testing",
+  "preset_security_basics": "Security Basics",
+  "preset_designer": "Designer",
+  "preset_visual_design": "Visual Design",
+  "preset_typography": "Typography",
+  "preset_advanced_typography": "Advanced Typography",
+  "preset_type_systems": "Type Systems",
+  "preset_editorial_typography": "Editorial Typography",
+  "preset_color_theory": "Color Theory",
+  "preset_layout": "Layout",
+  "preset_branding": "Branding",
+  "preset_illustration": "Illustration",
+  "preset_ux_design": "UX Design",
+  "preset_user_research": "User Research",
+  "preset_advanced_research": "Advanced Research",
+  "preset_behavioral_analysis": "Behavioral Analysis",
+  "preset_research_strategy": "Research Strategy",
+  "preset_wireframing": "Wireframing",
+  "preset_prototyping": "Prototyping",
+  "preset_interaction_design": "Interaction Design",
+  "preset_usability_testing": "Usability Testing",
+  "preset_entrepreneur": "Entrepreneur",
+  "preset_business_skills": "Business Skills",
+  "preset_sales": "Sales",
+  "preset_consultative_selling": "Consultative Selling",
+  "preset_key_accounts": "Key Accounts",
+  "preset_enterprise_deal_closing": "Enterprise Deal Closing",
+  "preset_market_research": "Market Research",
+  "preset_marketing": "Marketing",
+  "preset_business_negotiation": "Negotiation",
+  "preset_finance_basics": "Finance Basics",
+  "preset_leadership": "Leadership",
+  "preset_leadership_skill": "Leadership",
+  "preset_team_leadership": "Team Leadership",
+  "preset_strategic_leadership": "Strategic Leadership",
+  "preset_organizational_leadership": "Organizational Leadership",
+  "preset_team_building": "Team Building",
+  "preset_decision_making": "Decision Making",
+  "preset_time_management": "Time Management",
+  "preset_networking": "Networking",
+  "preset_doctor": "Doctor",
+  "preset_clinical_skills": "Clinical Skills",
+  "preset_diagnosis": "Diagnosis",
+  "preset_differential_diagnosis": "Differential Diagnosis",
+  "preset_complex_case_reasoning": "Complex Case Reasoning",
+  "preset_clinical_decision_mastery": "Clinical Decision Mastery",
+  "preset_history_taking": "History Taking",
+  "preset_physical_examination": "Physical Examination",
+  "preset_clinical_procedures": "Clinical Procedures",
+  "preset_emergency_care": "Emergency Care",
+  "preset_medical_knowledge": "Medical Knowledge",
+  "preset_pharmacology": "Pharmacology",
+  "preset_advanced_pharmacology": "Advanced Pharmacology",
+  "preset_clinical_pharmacology": "Clinical Pharmacology",
+  "preset_therapeutic_strategy": "Therapeutic Strategy",
+  "preset_anatomy": "Anatomy",
+  "preset_pathology": "Pathology",
+  "preset_evidence_based_medicine": "Evidence-Based Medicine",
+  "preset_medical_ethics": "Medical Ethics",
+  "preset_engineer": "Engineer",
+  "preset_technical_skills": "Technical Skills",
+  "preset_design_and_modeling": "Design and Modeling",
+  "preset_advanced_modeling": "Advanced Modeling",
+  "preset_simulation": "Simulation",
+  "preset_design_optimization": "Design Optimization",
+  "preset_mathematics": "Mathematics",
+  "preset_technical_drawing": "Technical Drawing",
+  "preset_materials_mechanics": "Materials and Mechanics",
+  "preset_measurement_analysis": "Measurement and Analysis",
+  "preset_professional_practice": "Professional Practice",
+  "preset_project_management": "Project Management",
+  "preset_planning_scheduling": "Planning and Scheduling",
+  "preset_risk_management": "Risk Management",
+  "preset_program_management": "Program Management",
+  "preset_standards_safety": "Standards and Safety",
+  "preset_technical_writing": "Technical Writing",
+  "preset_engineering_problem_solving": "Problem Solving",
+  "preset_teamwork": "Teamwork",
+  "session_pause": "Pause",
+  "session_resume": "Resume",
+  "session_back_confirmation": "Do you want to finish this session before leaving?"
+}

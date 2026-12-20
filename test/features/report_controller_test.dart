@@ -1,0 +1,209 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce/hive.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:life_game/core/clock.dart';
+import 'package:life_game/core/constants/constants.dart';
+import 'package:life_game/core/data/local/business_hive_adapters.dart';
+import 'package:life_game/core/data/local/plan_hive_adapters.dart';
+import 'package:life_game/core/data/local/preferences_manager.dart';
+import 'package:life_game/core/data/repositories/attention_repository.dart';
+import 'package:life_game/core/data/repositories/goal_repository.dart';
+import 'package:life_game/core/data/repositories/points_repository.dart';
+import 'package:life_game/core/data/repositories/project_txn_repository.dart';
+import 'package:life_game/core/data/repositories/skill_repository.dart';
+import 'package:life_game/core/enums/points_source_enum.dart';
+import 'package:life_game/core/enums/skill_kind_enum.dart';
+import 'package:life_game/core/models/attention_record_model.dart';
+import 'package:life_game/core/models/goal_model.dart';
+import 'package:life_game/core/models/points_entry_model.dart';
+import 'package:life_game/core/models/project_txn_model.dart';
+import 'package:life_game/core/models/skill_model.dart';
+import 'package:life_game/features/report/presentation/controllers/report_controller.dart';
+
+void main() {
+  late Directory tempDirectory;
+  late Box<PointsEntryModel> pointsBox;
+  late Box<AttentionRecordModel> attentionBox;
+  late Box<ProjectTxnModel> transactionBox;
+  late Box<GoalModel> goalBox;
+  late Box<SkillModel> skillBox;
+  late PointsRepository pointsRepository;
+  late AttentionRepository attentionRepository;
+  late ProjectTxnRepository transactionRepository;
+  late GoalRepository goalRepository;
+  late SkillRepository skillRepository;
+  late PreferencesManager preferences;
+  late GuardedClock clock;
+  late ReportController controller;
+
+  setUp(() async {
+    tempDirectory = await Directory.systemTemp.createTemp('life-game-report-');
+    Hive.init(tempDirectory.path);
+    SharedPreferences.setMockInitialValues({});
+
+    if (!Hive.isAdapterRegistered(HiveTypeIds.pointsEntry)) {
+      Hive.registerAdapter(PointsEntryModelAdapter());
+    }
+    if (!Hive.isAdapterRegistered(HiveTypeIds.attentionRecord)) {
+      Hive.registerAdapter(AttentionRecordModelAdapter());
+    }
+    if (!Hive.isAdapterRegistered(HiveTypeIds.projectTxn)) {
+      Hive.registerAdapter(ProjectTxnModelAdapter());
+    }
+    if (!Hive.isAdapterRegistered(HiveTypeIds.goal)) {
+      Hive.registerAdapter(GoalModelAdapter());
+    }
+    if (!Hive.isAdapterRegistered(HiveTypeIds.skill)) {
+      Hive.registerAdapter(SkillModelAdapter());
+    }
+
+    pointsBox = await Hive.openBox<PointsEntryModel>(BoxNames.ledger);
+    attentionBox = await Hive.openBox<AttentionRecordModel>(BoxNames.attentionLog);
+    transactionBox = await Hive.openBox<ProjectTxnModel>(BoxNames.projectTxn);
+    goalBox = await Hive.openBox<GoalModel>(BoxNames.goal);
+    skillBox = await Hive.openBox<SkillModel>(BoxNames.skill);
+
+    pointsRepository = PointsRepository(pointsBox);
+    attentionRepository = AttentionRepository(attentionBox);
+    transactionRepository = ProjectTxnRepository(transactionBox);
+    goalRepository = GoalRepository(goalBox);
+    skillRepository = SkillRepository(skillBox);
+    preferences = await PreferencesManager.create();
+    clock = GuardedClock(ManualClock(DateTime(2026, 12, 12, 9)));
+
+    controller = ReportController(
+      pointsRepository: pointsRepository,
+      attentionRepository: attentionRepository,
+      projectTxnRepository: transactionRepository,
+      goalRepository: goalRepository,
+      skillRepository: skillRepository,
+      preferences: preferences,
+      clock: clock,
+    );
+  });
+
+  tearDown(() async {
+    controller.dispose();
+    await Future<void>.delayed(Duration.zero);
+    await Hive.close();
+    await tempDirectory.delete(recursive: true);
+  });
+
+  Future<void> addYesterdayLedger() async {
+    await pointsRepository.save(
+      'xp-yesterday',
+      PointsEntryModel.fromSource(
+        dayKey: '2026-12-11',
+        at: DateTime(2026, 12, 11, 14).millisecondsSinceEpoch,
+        source: PointsSourceEnum.skillSession,
+        skillId: 'foundation-skill',
+        skillKindKey: SkillKindEnum.foundation.name,
+        skillXp: 2,
+        characterXp: 2,
+        weight: 1,
+      ),
+    );
+  }
+
+  test('keeps yesterday eligible until its route is accepted', () async {
+    await preferences.setLastReportDay('2026-12-10');
+    await addYesterdayLedger();
+
+    final results = await Future.wait([
+      controller.prepareYesterdayReport(),
+      controller.prepareYesterdayReport(),
+    ]);
+
+    expect(results, ['2026-12-11', '2026-12-11']);
+    expect(preferences.lastReportDay, '2026-12-10');
+
+    // A failed/unavailable Navigator can retry without losing the report.
+    expect(await controller.prepareYesterdayReport(), '2026-12-11');
+    expect(preferences.lastReportDay, '2026-12-10');
+
+    await controller.markYesterdayReportPresented('2026-12-11');
+    expect(preferences.lastReportDay, '2026-12-12');
+    expect(await controller.prepareYesterdayReport(), isNull);
+  });
+
+  test('marking an older report never moves the checked day backwards', () async {
+    await preferences.setLastReportDay('2026-12-12');
+
+    await controller.markYesterdayReportPresented('2026-12-10');
+
+    expect(preferences.lastReportDay, '2026-12-12');
+  });
+
+  test('does not auto-open a report when yesterday has no points ledger entry', () async {
+    await preferences.setLastReportDay('2026-12-11');
+
+    expect(await controller.prepareYesterdayReport(), isNull);
+    expect(preferences.lastReportDay, '2026-12-12');
+  });
+
+  test('report calculations use ledger snapshots and live feature records', () async {
+    await addYesterdayLedger();
+    await skillRepository.save(SkillModel.fromKind(
+      id: 'foundation-skill',
+      kind: SkillKindEnum.foundation,
+      name: 'Muscles',
+      order: 0,
+      remainderSeconds: 0,
+      customActivities: const [],
+      createdAt: 1,
+    ));
+    await attentionRepository.save(const AttentionRecordModel(
+      id: 'attention-yesterday',
+      at: 1,
+      dayKey: '2026-12-11',
+      eventKey: 'spend',
+      before: 100,
+      after: 72,
+      delta: -28,
+      detail: 'Deep Reading',
+    ));
+    await transactionRepository.save(const ProjectTxnModel(
+      id: 'customer-yesterday',
+      projectId: 'project-1',
+      typeKey: 'newCustomer',
+      amountCents: 0,
+      at: 1,
+      dayKey: '2026-12-11',
+    ));
+    await transactionRepository.save(const ProjectTxnModel(
+      id: 'sale-yesterday',
+      projectId: 'project-1',
+      typeKey: 'sell',
+      amountCents: 12500,
+      at: 2,
+      dayKey: '2026-12-11',
+    ));
+    await goalRepository.insert(GoalModel(
+      id: 'goal-1',
+      name: 'Complete the guide',
+      description: '',
+      startDay: '2026-12-10',
+      endDay: '2026-12-12',
+      category: 'career',
+      priorityKey: 'high',
+      createdAt: 1,
+      completedAt: DateTime(2026, 12, 11, 16).toUtc().millisecondsSinceEpoch,
+    ));
+
+    final report = controller.reportForDay('2026-12-11');
+    expect(report.totalCharacterXp, 2);
+    expect(report.foundationCharacterXp, 2);
+    expect(report.attention, 72);
+    expect(report.newCustomers, 1);
+    expect(report.salesCents, 12500);
+    expect(report.completedGoalNames, ['Complete the guide']);
+
+    // The ledger's kind snapshot survives deletion of the original skill.
+    await skillRepository.delete('foundation-skill');
+    await controller.refresh();
+    final historicalReport = controller.reportForDay('2026-12-11');
+    expect(historicalReport.foundationCharacterXp, 2);
+  });
+}
