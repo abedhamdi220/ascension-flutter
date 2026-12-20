@@ -20,7 +20,7 @@ void main() {
     test('perfect answers at the reference response time score 100', () {
       expect(
         FocusRules.stroopScore(
-          correctAnswers: 10,
+          correctAnswers: FocusRules.stroopRounds,
           totalRounds: FocusRules.stroopRounds,
           averageMilliseconds: 900,
         ),
@@ -30,7 +30,7 @@ void main() {
 
     test('accuracy and response-time penalty are both applied', () {
       final score = FocusRules.stroopScore(
-        correctAnswers: 8,
+        correctAnswers: 12,
         totalRounds: FocusRules.stroopRounds,
         averageMilliseconds: 1150,
       );

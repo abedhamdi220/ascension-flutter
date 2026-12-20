@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:life_game/features/profile/presentation/widgets/responsive_achievement_grid.dart';
 
+import '../../../../test_helpers/screen_util_test_harness.dart';
+
 void main() {
   for (final size in <Size>[
     const Size(320, 640),
@@ -16,13 +18,15 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
         await tester.pumpWidget(
-          MaterialApp(
-            home: MediaQuery(
-              data: MediaQueryData(
-                size: size,
-                textScaler: TextScaler.linear(1.0),
+          withScreenUtil(
+            (context) => MaterialApp(
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: size,
+                  textScaler: TextScaler.linear(1.0),
+                ),
+                child: const _AchievementGridFixture(),
               ),
-              child: const _AchievementGridFixture(),
             ),
           ),
         );
@@ -41,13 +45,15 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: MediaQuery(
-          data: MediaQueryData(
-            size: size,
-            textScaler: TextScaler.linear(2.0),
+      withScreenUtil(
+        (context) => MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: size,
+              textScaler: TextScaler.linear(2.0),
+            ),
+            child: const _AchievementGridFixture(),
           ),
-          child: const _AchievementGridFixture(),
         ),
       ),
     );

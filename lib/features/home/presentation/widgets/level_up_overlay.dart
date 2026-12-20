@@ -134,7 +134,7 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
     final result = widget.result;
 
     // V11.4 Editorial Palette Tokens
-    final baseBg = isDark ? const Color(0xFF101114) : const Color(0xFFF4EFE6);
+    final baseBg = isDark ? AppColors.colorFF101114 : AppColors.lightPageBackgroundStart;
     final cardBg = isDark
         ? AppColors.editorialCardDarkBackground
         : AppColors.editorialCardLightBackground;
@@ -142,14 +142,14 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
         ? AppColors.editorialCardDarkBorder
         : AppColors.editorialCardLightBorder;
     final primaryText = isDark
-        ? const Color(0xFFF0E8DA)
-        : const Color(0xFF2E2922);
+        ? AppColors.colorFFF0E8DA
+        : AppColors.focusSchulteStatLightForeground;
     final mutedText = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final goldText = isDark
-        ? const Color(0xFFC5A36D)
-        : const Color(0xFF936D38);
+        ? AppColors.onboardingLightCycleSelectedBorder
+        : AppColors.focusSchulteStatLightAccent;
     final chipOnBg = isDark
         ? AppColors.darkChipSelectedBackground
         : AppColors.lightChipSelectedBackground;
@@ -215,14 +215,14 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
                   end: Alignment.bottomCenter,
                   colors: isDark
                       ? [
-                          const Color(0xFF101114).withValues(alpha: 0.72),
-                          const Color(0xFF101114).withValues(alpha: 0.56),
-                          const Color(0xFF0B0C0E).withValues(alpha: 0.94),
+                          AppColors.colorFF101114.withValues(alpha: 0.72),
+                          AppColors.colorFF101114.withValues(alpha: 0.56),
+                          AppColors.colorFF0B0C0E.withValues(alpha: 0.94),
                         ]
                       : [
-                          const Color(0xFFF4EFE6).withValues(alpha: 0.86),
-                          const Color(0xFFF4EFE6).withValues(alpha: 0.76),
-                          const Color(0xFFF4EFE6).withValues(alpha: 0.96),
+                          AppColors.lightPageBackgroundStart.withValues(alpha: 0.86),
+                          AppColors.lightPageBackgroundStart.withValues(alpha: 0.76),
+                          AppColors.lightPageBackgroundStart.withValues(alpha: 0.96),
                         ],
                 ),
               ),
@@ -309,7 +309,7 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
                                               child: CustomPaint(
                                                 size: const Size(340, 340),
                                                 painter: _ConicRaysPainter(
-                                                  color: const Color(0xFFD4AF37)
+                                                  color: AppColors.skillTreeRingDarkColor
                                                       .withValues(
                                                         alpha: isDark
                                                             ? 0.20
@@ -626,7 +626,7 @@ class _GlowingPiece extends StatelessWidget {
         shape: BoxShape.circle,
         gradient: RadialGradient(
           colors: [
-            const Color(0xFFD8B66A).withValues(alpha: isDark ? 0.16 : 0.18),
+            AppColors.professionOverviewHeroEyebrow.withValues(alpha: isDark ? 0.16 : 0.18),
             Colors.transparent,
           ],
           stops: const [0.0, 0.72],
@@ -689,8 +689,8 @@ class _EditorialPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gradientColors = isDark
-        ? const [Color(0xFFE0BE73), Color(0xFFA77B37)]
-        : const [Color(0xFFE2C27D), Color(0xFFB98741)];
+        ? const [AppColors.skillDetailActionDarkStart, AppColors.skillDetailActionDarkEnd]
+        : const [AppColors.colorFFE2C27D, AppColors.colorFFB98741];
 
     return Material(
       color: Colors.transparent,
@@ -709,12 +709,12 @@ class _EditorialPrimaryButton extends StatelessWidget {
             ),
             border: Border.all(
               color: isDark
-                  ? const Color(0xFFE9CE8D).withValues(alpha: 0.55)
-                  : const Color(0xFFC39B5C),
+                  ? AppColors.skillDetailActionDarkBorder.withValues(alpha: 0.55)
+                  : AppColors.colorFFC39B5C,
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFC5A36D).withValues(alpha: 0.22),
+                color: AppColors.onboardingLightCycleSelectedBorder.withValues(alpha: 0.22),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -724,7 +724,7 @@ class _EditorialPrimaryButton extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: const Color(0xFF21190D),
+              color: AppColors.skillDetailActionDarkText,
               fontSize: AppSizes.font(15, min: 14, max: 16),
               fontWeight: FontWeight.w700,
               letterSpacing: 0.3,

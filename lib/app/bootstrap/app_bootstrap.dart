@@ -11,6 +11,7 @@ import 'package:life_game/core/data/repositories/goal_repository.dart';
 import 'package:life_game/core/data/repositories/task_repository.dart';
 import 'package:life_game/core/data/repositories/achievement_repository.dart';
 import 'package:life_game/core/data/repositories/inventory_repository.dart';
+import 'package:life_game/core/data/repositories/daily_rank_snapshot_repository.dart';
 import 'package:life_game/core/data/repositories/characteristic_repository.dart';
 import 'package:life_game/core/data/repositories/points_repository.dart';
 import 'package:life_game/core/data/repositories/profession_repository.dart';
@@ -84,6 +85,9 @@ class AppBootstrap {
     );
     final inventoryRepository = InventoryRepository(
       HiveService.box(BoxNames.inventory),
+    );
+    final dailyRankSnapshotRepository = DailyRankSnapshotRepository(
+      HiveService.box(BoxNames.dailyRankSnapshot),
     );
 
     await _traceStartupStep(
@@ -160,6 +164,7 @@ class AppBootstrap {
       taskRepository: taskRepository,
       achievementRepository: achievementRepository,
       inventoryRepository: inventoryRepository,
+      dailyRankSnapshotRepository: dailyRankSnapshotRepository,
       pointsService: pointsService,
       attentionService: attentionService,
       sessionService: sessionService,

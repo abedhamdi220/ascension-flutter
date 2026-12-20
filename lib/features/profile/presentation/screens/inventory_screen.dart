@@ -20,9 +20,9 @@ class InventoryScreen extends StatefulWidget {
 }
 
 class _InventoryScreenState extends State<InventoryScreen> {
-  static const Color _darkScaffoldBg = Color(0xFF101114);
-  static const Color _darkTitleText = Color(0xFFF0ECE4);
-  static const Color _lightTitleText = Color(0xFF2E2922);
+  static const Color _darkScaffoldBg = AppColors.colorFF101114;
+  static const Color _darkTitleText = AppColors.focusSchulteHeaderDarkForeground;
+  static const Color _lightTitleText = AppColors.focusSchulteStatLightForeground;
 
   int _tab = 0;
 
@@ -75,11 +75,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
         ? AppColors.businessMoneyDark
         : AppColors.businessMoneyLight;
     final textPrimary = isDark
-        ? const Color(0xFFEEEAE2)
-        : const Color(0xFF332E27);
+        ? AppColors.focusSchulteStatDarkForeground
+        : AppColors.skillTreeHeroLightTitle;
     final textMuted = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final compactViewport = MediaQuery.sizeOf(context).width < 380;
     final baseAspectRatio = compactViewport ? 0.92 : 1.08;
@@ -386,14 +386,14 @@ class _InventoryEmblem extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bgColor = isDark
-        ? const Color(0xFF24251F)
-        : const Color(0xFFF0E9DD);
+        ? AppColors.skillTreeNodeIconBackground
+        : AppColors.professionSkillLightIconBackground;
     final selectedBorder = isDark
         ? AppColors.darkChipSelectedBorder
         : AppColors.lightChipSelectedBorder;
     final idleBorder = isDark
-        ? const Color(0xFF303136)
-        : const Color(0xFFDED6CA);
+        ? AppColors.skillTreeNodeDarkBorder
+        : AppColors.skillTreeNodeLightBorder;
     return Container(
       width: AppSizes.scale(62),
       height: AppSizes.scale(62),
@@ -492,8 +492,8 @@ class _DeferredInventoryTab extends StatelessWidget {
         ? AppColors.editorialCardDarkBorder
         : AppColors.editorialCardLightBorder;
     final mutedColor = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     return Container(
       padding: EdgeInsetsDirectional.fromSTEB(
         AppSizes.s10,

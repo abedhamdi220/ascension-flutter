@@ -47,6 +47,11 @@ class SchemaMigrationService {
           // is deleted. Old rows read null and use a safe repository fallback.
           // The append is backward-compatible; no records need rewriting.
           break;
+        case 6:
+          // Daily rank snapshots open in reserved dailyRankSnapshotBox
+          // (typeId 15) to freeze Epic/Legendary requirements per day.
+          // No existing records are rewritten.
+          break;
         default:
           throw StateError(
             'No migration is registered for schema $nextVersion.',

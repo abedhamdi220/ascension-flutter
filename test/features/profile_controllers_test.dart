@@ -30,6 +30,7 @@ import 'package:life_game/features/profile/presentation/controllers/achievement_
 import 'package:life_game/features/profile/presentation/controllers/inventory_controller.dart';
 
 void main() {
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
   late Directory tempDirectory;
   late Box<PointsEntryModel> pointsBox;
   late Box<SessionModel> sessionsBox;
@@ -279,9 +280,9 @@ void main() {
     },
   );
 
-  testWidgets(
+  test(
     'achievement streak refreshes when the app resumes on a new local day',
-    (tester) async {
+    () async {
       await pointsRepository.save(
         'streak-resume-day',
         PointsEntryModel.fromSource(
@@ -306,17 +307,20 @@ void main() {
         goalRepository: goalRepository,
         clock: clock,
       );
+      addTearDown(controller.dispose);
       await controller.ready;
       expect(controller.streak.current, 1);
 
       baseClock.set(DateTime(2026, 12, 14, 12));
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.pump();
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+      // The lifecycle observer queues its reconciliation. A subsequent refresh
+      // is serialized behind that work and gives the test an awaitable flush.
+      await controller.refresh();
 
       expect(controller.streak.current, 0);
       expect(controller.streak.best, 1);
-      controller.dispose();
     },
   );
 

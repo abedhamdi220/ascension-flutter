@@ -9,7 +9,7 @@ abstract final class Constants {
 
   static const String singletonKey = 'me';
 
-  static const int schemaVersion = 5;
+  static const int schemaVersion = 6;
 }
 
 
@@ -29,6 +29,7 @@ abstract final class BoxNames {
   static const String task = 'taskBox';
   static const String achievement = 'achievementBox';
   static const String inventory = 'inventoryBox';
+  static const String dailyRankSnapshot = 'dailyRankSnapshotBox';
 
   static const List<String> all = [
     profile,
@@ -46,6 +47,7 @@ abstract final class BoxNames {
     task,
     achievement,
     inventory,
+    dailyRankSnapshot,
   ];
 }
 
@@ -65,6 +67,7 @@ abstract final class HiveTypeIds {
   static const int achievement = 12;
   static const int inventorySelection = 13;
   static const int session = 14;
+  static const int dailyRankSnapshot = 15;
 }
 
 abstract final class PrefKeys {
@@ -83,4 +86,6 @@ abstract final class PrefKeys {
   static const String activityBonusXp = 'activity_bonus_xp';
   static const String schemaVersion = 'schema_version';
   static const String isDarkMode = 'is_dark_mode';
+  static const String epicMinSalesCents = 'epic_min_sales_cents';
+  static const String legendaryMinHeartSkillXp = 'legendary_min_heart_skill_xp';
 }

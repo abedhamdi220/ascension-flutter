@@ -3,7 +3,7 @@ class AppStrings {
 
   static final AppStrings instance = AppStrings._();
 
-  String get app_name => 'life game';
+  String get app_name => 'Ascension';
 
   String get splash_tagline => 'PLAY · PLAN · ACHIEVE';
 
@@ -31,7 +31,7 @@ class AppStrings {
     return '$step / 3';
   }
 
-  String get onboardingWelcome => 'Welcome to life game';
+  String get onboardingWelcome => 'Welcome to Ascension';
 
   String get onboardingIdeaTitle => 'Your real life is the game';
 
@@ -487,14 +487,18 @@ class AppStrings {
   String reportBusinessValue(int customers, String sales) =>
       '+$customers ${customers == 1 ? businessCustomerSingular : businessCustomers} · +$sales';
   String reportXpRank(String xp, String range) => '$xp XP · $range';
-  String get reportRankLow => 'Low';
-  String get reportRankMiddle => 'Middle';
-  String get reportRankHigh => 'High';
-  String get reportRankExtraordinary => 'Extraordinary';
-  String get reportRangeLow => '0–5';
-  String get reportRangeMiddle => '6–10';
-  String get reportRangeHigh => '11–20';
-  String get reportRangeExtraordinary => '21+';
+  String get reportRankBlackIron => 'Black Iron';
+  String get reportRankBronze => 'Bronze';
+  String get reportRankSilver => 'Silver';
+  String get reportRankGold => 'Gold';
+  String get reportRankEpic => 'Epic';
+  String get reportRankLegendary => 'Legendary';
+  String get reportRangeBlackIron => '0–5';
+  String get reportRangeBronze => '6–10';
+  String get reportRangeSilver => '11–15';
+  String get reportRangeGold => '16–20';
+  String get reportRangeEpic => '21–25';
+  String get reportRangeLegendary => '26+';
 
   String get profileTitle => 'Profile';
   String get profileCurrentLevel => 'Current Level';
@@ -608,13 +612,32 @@ class AppStrings {
 
   String get zoneCritical => 'Critical';
 
-  String get dailyLow => 'Low';
+  String get dailyBlackIron => 'Black Iron';
 
-  String get dailyMiddle => 'Middle';
+  String get dailyBronze => 'Bronze';
 
-  String get dailyHigh => 'High';
+  String get dailySilver => 'Silver';
 
-  String get dailyExtraordinary => 'Extraordinary';
+  String get dailyGold => 'Gold';
+
+  String get dailyEpic => 'Epic';
+
+  String get dailyLegendary => 'Legendary';
+
+  String get dailyRankRequirementsTitle => 'Daily rank requirements';
+
+  String get epicSalesRequirementLabel => 'Epic min sales (\$)';
+
+  String get legendaryHeartRequirementLabel => 'Legendary min Heart skill XP';
+
+  String get dailyRankRequirementsHint =>
+      'Applies from today forward. Past days keep the requirements active on that day. Set 0 to disable a requirement.';
+
+  String epicSalesHint(String requiredAmount) =>
+      'Epic requires \$$requiredAmount in daily sales';
+
+  String legendaryHeartHint(int requiredXp) =>
+      'Legendary requires $requiredXp Heart skill XP';
 
   String get levelUpTitle => 'LEVEL UP';
 
@@ -654,7 +677,7 @@ class AppStrings {
     return 'XP $total · Maximum level reached';
   }
 
-  String get appName => 'life game';
+  String get appName => 'Ascension';
 
   String get foundation_title => 'Foundation';
 

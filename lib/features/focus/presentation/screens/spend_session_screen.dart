@@ -22,6 +22,14 @@ import 'package:life_game/features/focus/presentation/screens/focus_sheets.dart'
 import 'package:life_game/features/eye_break/presentation/screens/eye_break_overlay.dart';
 
 
+enum _SpendTargetState {
+  running,
+  pausing,
+  waitingForRetry,
+  awaitingDecision,
+  completed,
+}
+
 class SpendSessionScreen extends StatefulWidget {
   const SpendSessionScreen({super.key});
 
@@ -37,6 +45,9 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
   bool _ending = false;
   bool _eyeBreakVisible = false;
   bool _finishCommitted = false;
+  _SpendTargetState _targetState = _SpendTargetState.running;
+  Timer? _targetRetryTimer;
+  Timer? _breakResumeRetryTimer;
   ActiveSpendSession? _lastKnownSession;
   late final ScreenTimeTracker _screenTimeTracker;
   late final ScreenTimeScope _screenTimeScope;
@@ -56,14 +67,24 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
     _refreshElapsed();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _refreshElapsed());
 
-    if (activeSession?.isPaused == true) {
-      // A paused Spend session can only be persisted by an interrupted
-      // automatic Eye Break (there is no manual pause control). Re-present
-      // the break after the first frame instead of silently resuming it.
+    final pauseReason = activeSession?.pauseReason;
+    if (activeSession?.isPaused == true &&
+        (pauseReason == null || pauseReason == SpendPauseReason.eyeBreak)) {
+      // Only restore Eye Break when the persisted pause reason indicates an
+      // interrupted automatic Eye Break.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _screenTimeTracker.requestBreak();
+        _screenTimeTracker.requestBreak(
+          origin: EyeBreakRequestOrigin.interruptedSessionRecovery,
+        );
         _screenTimeScope.setActive(true);
+      });
+    } else if (activeSession?.isPaused == true &&
+        pauseReason == SpendPauseReason.targetReached) {
+      _targetState = _SpendTargetState.awaitingDecision;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_handleTargetReached());
       });
     } else {
       unawaited(_setWakelockEnabled(_shouldKeepScreenAwake(activeSession)));
@@ -95,15 +116,201 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
     final elapsed = session.elapsedSeconds(now);
     _screenTimeScope.setActive(!session.isPaused && !_ending && !_eyeBreakVisible);
     if (elapsed != _elapsedSeconds.value) _elapsedSeconds.value = elapsed;
+    if (session.targetSeconds > 0 &&
+        elapsed >= session.targetSeconds &&
+        !session.targetReachedAcknowledged &&
+        !session.isPaused &&
+        !_ending &&
+        !_eyeBreakVisible &&
+        _targetState == _SpendTargetState.running) {
+      _targetState = _SpendTargetState.pausing;
+      unawaited(_pauseAndNotifyTargetReached());
+    }
+  }
+
+  void _scheduleTargetPauseRetry(String expectedSessionId) {
+    _targetState = _SpendTargetState.waitingForRetry;
+    _targetRetryTimer?.cancel();
+    _targetRetryTimer = Timer(const Duration(seconds: 2), () {
+      _targetRetryTimer = null;
+      if (!mounted) return;
+      if (_ending || _eyeBreakVisible) {
+        // Avoid leaving the state machine stranded in waitingForRetry with
+        // no active timer after Eye Break ends or End Session is cancelled.
+        _targetState = _SpendTargetState.running;
+        return;
+      }
+      final focus = context.read<FocusController>();
+      final session = focus.activeSpendSession;
+      if (session == null || session.id != expectedSessionId || session.isPaused) {
+        _targetState = session?.id == expectedSessionId &&
+                session?.pauseReason == SpendPauseReason.targetReached
+            ? _SpendTargetState.awaitingDecision
+            : _SpendTargetState.running;
+        return;
+      }
+      final clock = context.read<GuardedClock>();
+      if (session.targetReachedAcknowledged ||
+          session.targetSeconds <= 0 ||
+          session.elapsedSeconds(clock.now()) < session.targetSeconds) {
+        _targetState = _SpendTargetState.running;
+        return;
+      }
+      _targetState = _SpendTargetState.pausing;
+      unawaited(_pauseAndNotifyTargetReached());
+    });
+  }
+
+  Future<void> _pauseAndNotifyTargetReached() async {
+    if (!mounted) return;
+    final focus = context.read<FocusController>();
+    final sessionId = focus.activeSpendSession?.id;
+    if (sessionId == null) {
+      _targetState = _SpendTargetState.running;
+      return;
+    }
+    _screenTimeScope.setActive(false);
+    await _setWakelockEnabled(false);
+    try {
+      final paused = await focus.pauseSpendSessionIfRunning(
+        reason: SpendPauseReason.targetReached,
+        expectedSessionId: sessionId,
+      );
+      if (!mounted) return;
+      final latest = focus.activeSpendSession;
+      final isPausedForTarget =
+          latest != null &&
+          latest.id == sessionId &&
+          latest.isPaused &&
+          latest.pauseReason == SpendPauseReason.targetReached;
+      if (!paused && !isPausedForTarget) {
+        _screenTimeScope.setActive(
+          latest != null && !latest.isPaused && !_ending && !_eyeBreakVisible,
+        );
+        await _setWakelockEnabled(_shouldKeepScreenAwake(latest));
+        _scheduleTargetPauseRetry(sessionId);
+        return;
+      }
+      if (!isPausedForTarget) {
+        _screenTimeScope.setActive(
+          latest != null && !latest.isPaused && !_ending && !_eyeBreakVisible,
+        );
+        await _setWakelockEnabled(_shouldKeepScreenAwake(latest));
+        _scheduleTargetPauseRetry(sessionId);
+        return;
+      }
+      _targetRetryTimer?.cancel();
+      _targetRetryTimer = null;
+      _targetState = _SpendTargetState.awaitingDecision;
+      await _handleTargetReached();
+    } catch (error) {
+      if (mounted) {
+        final latest = focus.activeSpendSession;
+        _screenTimeScope.setActive(
+          latest != null && !latest.isPaused && !_ending && !_eyeBreakVisible,
+        );
+        await _setWakelockEnabled(_shouldKeepScreenAwake(latest));
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not pause the Spend session: $error')),
+        );
+        _scheduleTargetPauseRetry(sessionId);
+      }
+    }
+  }
+
+  Future<void> _handleTargetReached() async {
+    if (!mounted || _ending) return;
+    final focus = context.read<FocusController>();
+    final targetSession = focus.activeSpendSession;
+    if (targetSession == null ||
+        !targetSession.isPaused ||
+        targetSession.pauseReason != SpendPauseReason.targetReached) {
+      _targetState = _SpendTargetState.running;
+      return;
+    }
+    final expectedSessionId = targetSession.id;
+    final shouldFinish = await showDialog<bool>(
+      context: context,
+      useRootNavigator: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Spend timer finished'),
+        content: const Text(
+          'Target duration reached. End the session now to record attention loss, or resume to continue.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Resume'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('End session'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    final currentAfterDecision = focus.activeSpendSession;
+    if (currentAfterDecision == null ||
+        currentAfterDecision.id != expectedSessionId ||
+        !currentAfterDecision.isPaused ||
+        currentAfterDecision.pauseReason != SpendPauseReason.targetReached) {
+      _targetState = _SpendTargetState.running;
+      _refreshElapsed();
+      return;
+    }
+    if (shouldFinish == true) {
+      _targetState = _SpendTargetState.completed;
+      await _finish(
+        skipConfirmation: true,
+        expectedSessionId: expectedSessionId,
+      );
+    } else {
+      var resumed = false;
+      try {
+        resumed = await focus.resumeSpendSessionIfPaused(
+          expectedSessionId: expectedSessionId,
+        );
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not resume Spend session: $error')),
+          );
+        }
+      }
+      if (!mounted) return;
+      final latest = focus.activeSpendSession;
+      final stillPausedForTarget =
+          latest != null &&
+          latest.isPaused &&
+          latest.pauseReason == SpendPauseReason.targetReached;
+      if (resumed || !stillPausedForTarget) {
+        _targetState = _SpendTargetState.completed;
+        _refreshElapsed();
+        await _setWakelockEnabled(_shouldKeepScreenAwake(latest));
+      } else {
+        _targetState = _SpendTargetState.awaitingDecision;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Spend session is still paused. Try resuming or ending it.',
+            ),
+            action: SnackBarAction(
+              label: 'Try again',
+              onPressed: () => unawaited(_handleTargetReached()),
+            ),
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _runEyeBreak() async {
-    if (!mounted) {
-      _screenTimeTracker.completeBreak();
-      return;
-    }
-    if (_ending || _eyeBreakVisible) {
-      _screenTimeTracker.completeBreak();
+    if (!mounted || _ending || _eyeBreakVisible) {
+      // A busy or disappearing route has not shown the break. Keep it pending
+      // for the next eligible owner instead of acknowledging it as completed.
+      _screenTimeTracker.deferPendingBreak();
       return;
     }
 
@@ -111,35 +318,91 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
     final sessionAtStart = focus.activeSpendSession;
     final sessionId = sessionAtStart?.id;
     if (sessionId == null) {
-      _screenTimeTracker.completeBreak();
+      _screenTimeScope.setActive(false);
+      _screenTimeTracker.deferPendingBreak();
       return;
     }
 
+    final breakGeneration = _screenTimeTracker.breakGeneration;
     setState(() => _eyeBreakVisible = true);
     _screenTimeScope.setActive(false);
     var pausedByBreak = false;
-    // A session restored as paused represents an Eye Break interrupted by
-    // process death. It still needs to complete or skip the break before
-    // active-time accounting resumes.
-    var shouldResumeAfterBreak = sessionAtStart!.isPaused;
+    var breakCancelled = false;
+    // Only resume a pre-paused session when it was paused by an Eye Break
+    // (or legacy session without a reason), never when paused by targetReached
+    // or manual pause.
+    final pauseReasonAtStart = sessionAtStart!.pauseReason;
+    var shouldResumeAfterBreak =
+        sessionAtStart.isPaused &&
+        (pauseReasonAtStart == null ||
+            pauseReasonAtStart == SpendPauseReason.eyeBreak);
+    var breakShown = false;
+    var pauseFailed = false;
+    var presentationFailed = false;
+    var resumeFailureNotified = false;
     try {
-      pausedByBreak = await focus.pauseSpendSessionIfRunning();
+      if (pauseReasonAtStart == SpendPauseReason.targetReached ||
+          pauseReasonAtStart == SpendPauseReason.manual) {
+        return;
+      }
+      // Persist the due obligation before the asynchronous pause. If the
+      // setting is disabled or the process is killed while pause is in flight,
+      // the already-triggered break remains recoverable.
+      final recoveryPersisted = await _screenTimeTracker
+          .markPendingBreakAsInterruptedSessionRecovery();
+      if (!recoveryPersisted) {
+        pauseFailed = true;
+        throw StateError(
+          'The eye-rest recovery state could not be saved. Spend was not paused.',
+        );
+      }
+      if (!_screenTimeTracker.isBreakCurrent(breakGeneration)) {
+        breakCancelled = true;
+        return;
+      }
+      pausedByBreak = await focus.pauseSpendSessionIfRunning(
+        expectedSessionId: sessionId,
+      );
       shouldResumeAfterBreak = shouldResumeAfterBreak || pausedByBreak;
       final latestBeforeOverlay = focus.activeSpendSession;
-      if (!pausedByBreak &&
-          latestBeforeOverlay != null &&
-          latestBeforeOverlay.id == sessionId &&
-          !latestBeforeOverlay.isPaused) {
+      if (latestBeforeOverlay == null || latestBeforeOverlay.id != sessionId) {
+        shouldResumeAfterBreak = false;
+        return;
+      }
+      if (latestBeforeOverlay.pauseReason == SpendPauseReason.targetReached ||
+          latestBeforeOverlay.pauseReason == SpendPauseReason.manual) {
+        shouldResumeAfterBreak = false;
+        return;
+      }
+      if (!pausedByBreak && !latestBeforeOverlay.isPaused) {
+        pauseFailed = true;
         throw StateError('The Spend session could not be paused for Eye Rest.');
       }
+      // A concurrent pause may have completed while our own pause returned
+      // false. Resume only if the resulting state is an Eye-Break pause (or a
+      // legacy paused session whose reason was not persisted).
+      if (latestBeforeOverlay.isPaused &&
+          (latestBeforeOverlay.pauseReason == null ||
+              latestBeforeOverlay.pauseReason == SpendPauseReason.eyeBreak)) {
+        shouldResumeAfterBreak = true;
+      }
+      if (!_screenTimeTracker.isBreakCurrent(breakGeneration)) {
+        breakCancelled = true;
+        return;
+      }
       await _setWakelockEnabled(false);
-      if (mounted) {
-        await EyeBreakOverlay.show(
+      if (mounted && _screenTimeTracker.isBreakCurrent(breakGeneration)) {
+        final overlayResult = await EyeBreakOverlay.show(
           context,
           returnLabel: sessionAtStart.itemName,
         );
+        breakShown = overlayResult != null;
+        presentationFailed = overlayResult == null;
+      } else {
+        breakCancelled = true;
       }
     } catch (error) {
+      presentationFailed = true;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not start the eye-rest break: $error')),
@@ -147,19 +410,59 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
       }
     } finally {
       if (shouldResumeAfterBreak) {
+        var needsResumeRetry = false;
         try {
-          await focus.resumeSpendSessionIfPaused(
+          final resumed = await focus.resumeSpendSessionIfPaused(
             expectedSessionId: sessionId,
           );
+          if (!resumed) {
+            final stillPaused = focus.activeSpendSession;
+            final reason = stillPaused?.pauseReason;
+            needsResumeRetry = stillPaused != null &&
+                stillPaused.id == sessionId &&
+                stillPaused.isPaused &&
+                (reason == null || reason == SpendPauseReason.eyeBreak);
+          }
         } catch (error) {
+          final stillPaused = focus.activeSpendSession;
+          final reason = stillPaused?.pauseReason;
+          needsResumeRetry = stillPaused != null &&
+              stillPaused.id == sessionId &&
+              stillPaused.isPaused &&
+              (reason == null || reason == SpendPauseReason.eyeBreak);
           if (mounted) {
+            resumeFailureNotified = true;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text('The Spend session remains paused: $error')),
             );
           }
         }
+        if (needsResumeRetry && mounted) {
+          if (!resumeFailureNotified) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Eye Break finished, but Spend is still paused. Retrying resume.'),
+              ),
+            );
+          }
+          // Retry only the resume call instead of clearing breakShown and
+          // forcing the user through a second EyeBreakOverlay.
+          _scheduleBreakResumeRetry(sessionId);
+        }
       }
-      _screenTimeTracker.completeBreak();
+      if (breakShown && _screenTimeTracker.isBreakCurrent(breakGeneration)) {
+        _screenTimeTracker.completeBreak();
+      } else if (breakCancelled ||
+          !_screenTimeTracker.isBreakCurrent(breakGeneration)) {
+        // The break was cancelled/replaced while this async flow was waiting.
+        // Do not complete or defer a newer request from this stale callback.
+      } else if (pauseFailed || presentationFailed) {
+        _screenTimeTracker.deferPendingBreak(
+          retryDelay: const Duration(seconds: 2),
+        );
+      } else {
+        _screenTimeTracker.deferPendingBreak();
+      }
       if (mounted) {
         final latest = focus.activeSpendSession;
         setState(() => _eyeBreakVisible = false);
@@ -169,6 +472,105 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
         );
         await _setWakelockEnabled(_shouldKeepScreenAwake(latest));
       }
+    }
+  }
+
+  void _scheduleBreakResumeRetry(String expectedSessionId, {int attempt = 1}) {
+    if (!mounted || attempt > 5) return;
+    _breakResumeRetryTimer?.cancel();
+    _breakResumeRetryTimer = Timer(const Duration(seconds: 2), () async {
+      _breakResumeRetryTimer = null;
+      if (!mounted) return;
+      if (_ending || _eyeBreakVisible) {
+        _scheduleBreakResumeRetry(expectedSessionId, attempt: attempt);
+        return;
+      }
+      final focus = context.read<FocusController>();
+      final current = focus.activeSpendSession;
+      final reason = current?.pauseReason;
+      if (current == null ||
+          current.id != expectedSessionId ||
+          !current.isPaused ||
+          (reason != null && reason != SpendPauseReason.eyeBreak)) {
+        return;
+      }
+      var resumed = false;
+      try {
+        resumed = await focus.resumeSpendSessionIfPaused(
+          expectedSessionId: expectedSessionId,
+        );
+      } catch (_) {
+        resumed = false;
+      }
+      if (!mounted) return;
+      if (resumed) {
+        _refreshElapsed();
+        final latest = focus.activeSpendSession;
+        _screenTimeScope.setActive(
+          latest != null && !latest.isPaused && !_ending && !_eyeBreakVisible,
+        );
+        await _setWakelockEnabled(_shouldKeepScreenAwake(latest));
+        return;
+      }
+      if (attempt < 5) {
+        _scheduleBreakResumeRetry(expectedSessionId, attempt: attempt + 1);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'The Spend session is still paused after Eye Break.',
+            ),
+            action: SnackBarAction(
+              label: 'Resume',
+              onPressed: () => unawaited(
+                _attemptManualBreakResume(expectedSessionId),
+              ),
+            ),
+          ),
+        );
+      }
+    });
+  }
+
+  Future<void> _attemptManualBreakResume(String expectedSessionId) async {
+    if (!mounted || _ending || _eyeBreakVisible) return;
+    final focus = context.read<FocusController>();
+    final current = focus.activeSpendSession;
+    final reason = current?.pauseReason;
+    if (current == null ||
+        current.id != expectedSessionId ||
+        !current.isPaused ||
+        (reason != null && reason != SpendPauseReason.eyeBreak)) {
+      return;
+    }
+
+    try {
+      final resumed = await focus.resumeSpendSessionIfPaused(
+        expectedSessionId: expectedSessionId,
+      );
+      if (!mounted) return;
+      final latest = focus.activeSpendSession;
+      if (resumed ||
+          latest == null ||
+          latest.id != expectedSessionId ||
+          !latest.isPaused) {
+        _breakResumeRetryTimer?.cancel();
+        _breakResumeRetryTimer = null;
+        _refreshElapsed();
+        _screenTimeScope.setActive(
+          latest != null && !latest.isPaused && !_ending && !_eyeBreakVisible,
+        );
+        await _setWakelockEnabled(_shouldKeepScreenAwake(latest));
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Spend is still paused. Please try again.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not resume Spend: $error')),
+      );
     }
   }
 
@@ -194,7 +596,10 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
     return answer ?? false;
   }
 
-  Future<void> _finish() async {
+  Future<void> _finish({
+    bool skipConfirmation = false,
+    String? expectedSessionId,
+  }) async {
     if (_ending) return;
     final messenger = ScaffoldMessenger.of(context);
     final focusController = context.read<FocusController>();
@@ -202,7 +607,7 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
     _screenTimeScope.setActive(false);
     late final bool confirmed;
     try {
-      confirmed = await _confirmEnd();
+      confirmed = skipConfirmation ? true : await _confirmEnd();
     } catch (error) {
       if (!mounted) return;
       setState(() => _ending = false);
@@ -222,6 +627,20 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
       _refreshElapsed();
       final activeSession = focusController.activeSpendSession;
       await _setWakelockEnabled(_shouldKeepScreenAwake(activeSession));
+      return;
+    }
+    final activeBeforeFinish = focusController.activeSpendSession;
+    if (expectedSessionId != null && activeBeforeFinish?.id != expectedSessionId) {
+      setState(() => _ending = false);
+      _refreshElapsed();
+      await _setWakelockEnabled(_shouldKeepScreenAwake(activeBeforeFinish));
+      if (messenger.mounted) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('The Spend session changed. No other session was ended.'),
+          ),
+        );
+      }
       return;
     }
     try {
@@ -279,6 +698,8 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
   @override
   void dispose() {
     _timer?.cancel();
+    _targetRetryTimer?.cancel();
+    _breakResumeRetryTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _screenTimeScope.dispose();
     _elapsedSeconds.dispose();
@@ -572,9 +993,15 @@ class _SpendTimerRing extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: elapsedSeconds,
       builder: (context, elapsed, child) {
+        final isOvertime = targetSeconds > 0 && elapsed > targetSeconds;
+        final displaySeconds = isOvertime
+            ? (elapsed - targetSeconds)
+            : math.max(0, targetSeconds - elapsed).toInt();
         final progress = targetSeconds <= 0
             ? 0.0
-            : (elapsed / targetSeconds).clamp(0.0, 1.0).toDouble();
+            : isOvertime
+                ? 0.0
+                : (displaySeconds / targetSeconds).clamp(0.0, 1.0).toDouble();
 
         return SizedBox.square(
           dimension: ringSize,
@@ -604,7 +1031,9 @@ class _SpendTimerRing extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _formatSpendDuration(elapsed),
+                            isOvertime
+                                ? '+${_formatSpendDuration(displaySeconds)}'
+                                : _formatSpendDuration(displaySeconds),
                             textDirection: TextDirection.ltr,
                             style: Theme.of(context)
                                 .textTheme
@@ -618,7 +1047,9 @@ class _SpendTimerRing extends StatelessWidget {
                                 ),
                           ),
                           Text(
-                            'of ${_formatSpendDuration(targetSeconds)}',
+                            isOvertime
+                                ? 'overtime · ${_formatSpendDuration(targetSeconds)}'
+                                : 'left of ${_formatSpendDuration(targetSeconds)}',
                             textDirection: TextDirection.ltr,
                             style: Theme.of(context)
                                 .textTheme

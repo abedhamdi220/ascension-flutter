@@ -162,9 +162,6 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
     final statusForeground = isLight
         ? AppColors.lightChipSelectedText
         : AppColors.darkChipSelectedText;
-    final statusBorder = isLight
-        ? AppColors.lightChipSelectedBorder
-        : AppColors.darkChipSelectedBorder;
     final ringTrack = isLight
         ? AppColors.eyeBreakRingTrackLight
         : AppColors.skillSessionRingTrack;

@@ -1,1 +1,1 @@
-enum DayTierEnum { low, middle, high, extraordinary }
+enum DayTierEnum { blackIron, bronze, silver, gold, epic, legendary }

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_game/core/domain/daily_report_rules.dart';
+import 'package:life_game/core/domain/day_tier_rules.dart';
+import 'package:life_game/core/enums/day_tier_enum.dart';
 import 'package:life_game/core/enums/attention_zone_enum.dart';
 import 'package:life_game/core/enums/project_txn_type_enum.dart';
 import 'package:life_game/core/enums/points_source_enum.dart';
@@ -145,7 +147,7 @@ void main() {
       );
 
       expect(report.totalCharacterXp, 8);
-      expect(report.rank.tier.name, 'middle');
+      expect(report.rank.tier.name, 'bronze');
       expect(report.foundationCharacterXp, 3);
       expect(report.professionCharacterXp, 5);
       expect(report.attention, 55);
@@ -198,7 +200,7 @@ void main() {
     expect(report.attention, 64);
     expect(report.attentionZone, AttentionZoneEnum.sustained);
     expect(report.totalCharacterXp, 0);
-    expect(report.rank.tier.name, 'low');
+    expect(report.rank.tier.name, 'blackIron');
   });
 
   test('ignores malformed attention and business records without corrupting the report', () {
@@ -264,6 +266,7 @@ void main() {
         dayKey: day,
         skillId: 'skill-foundation',
         xp: 2,
+        skillKindKey: SkillKindEnum.foundation.name,
       );
 
       final report = DailyReportRules.calculate(
@@ -395,5 +398,55 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test('counts heartSkillXp strictly from root heart skill XP and gates Legendary', () {
+    final heartPoints = PointsEntryModel.fromSource(
+      dayKey: day,
+      at: DateTime(2026, 12, 10, 10).millisecondsSinceEpoch,
+      source: PointsSourceEnum.skillSession,
+      skillId: 'heart-root',
+      skillKindKey: SkillKindEnum.foundation.name,
+      skillXp: 4,
+      characterXp: 1,
+      weight: 1,
+    );
+    final childHeartPoints = PointsEntryModel.fromSource(
+      dayKey: day,
+      at: DateTime(2026, 12, 10, 11).millisecondsSinceEpoch,
+      source: PointsSourceEnum.skillSession,
+      skillId: 'heart-child',
+      skillKindKey: SkillKindEnum.foundation.name,
+      skillXp: 10,
+      characterXp: 25,
+      weight: 1,
+    );
+    final sale = transaction(
+      id: 'sale-epic',
+      type: ProjectTxnTypeEnum.sell.name,
+      amount: 500,
+    );
+
+    final report = DailyReportRules.calculate(
+      dayKey: day,
+      points: [heartPoints, childHeartPoints],
+      attentionRecords: const [],
+      businessTransactions: [sale],
+      goals: const [],
+      skillKindsById: const {
+        'heart-root': SkillKindEnum.foundation,
+        'heart-child': SkillKindEnum.foundation,
+      },
+      heartRootSkillIds: const {'heart-root'},
+      tierRequirements: const DailyTierRequirements(
+        epicMinSalesCents: 500,
+        legendaryMinHeartSkillXp: 4,
+      ),
+    );
+
+    expect(report.heartSkillXp, 4);
+    expect(report.totalCharacterXp, 26);
+    expect(report.salesCents, 500);
+    expect(report.rank.tier, DayTierEnum.legendary);
   });
 }

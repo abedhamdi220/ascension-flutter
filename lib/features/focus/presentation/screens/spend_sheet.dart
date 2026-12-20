@@ -180,11 +180,11 @@ class _SpendSheetState extends State<SpendSheet> {
     );
 
     final inputFill = isDark
-        ? const Color(0xFF121316)
-        : const Color(0xFFF7F3EC);
+        ? AppColors.skillTreeNodeDarkLockedBackground
+        : AppColors.colorFFF7F3EC;
     final inputBorderColor = isDark
-        ? const Color(0xFF34353A)
-        : const Color(0xFFDED6CA);
+        ? AppColors.onboardingDarkInputOutline
+        : AppColors.skillTreeNodeLightBorder;
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppSizes.scale(11)),
       borderSide: BorderSide(color: inputBorderColor),

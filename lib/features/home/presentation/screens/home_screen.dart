@@ -197,6 +197,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   nextTierName: home.nextTier == null
                       ? null
                       : _tierName(strings, home.nextTier!),
+                  blockerHint: () {
+                    final progress = home.dailyProgress;
+                    if (progress.remaining != 0 || progress.nextTier == null) {
+                      return null;
+                    }
+                    if (!progress.epicSalesMet) {
+                      return strings.epicSalesHint(
+                        (progress.requirements.epicMinSalesCents / 100)
+                            .toStringAsFixed(
+                              progress.requirements.epicMinSalesCents % 100 == 0
+                                  ? 0
+                                  : 2,
+                            ),
+                      );
+                    }
+                    if (!progress.legendaryHeartMet) {
+                      return strings.legendaryHeartHint(
+                        progress.requirements.legendaryMinHeartSkillXp,
+                      );
+                    }
+                    return null;
+                  }(),
                 ),
               ],
             ),
@@ -478,10 +500,10 @@ class _CharacterStatus extends StatelessWidget {
                       end: Alignment.centerRight,
                       stops: [0, 0.42, 0.72, 1],
                       colors: [
-                        Color(0x50070A0D),
-                        Color(0x30070A0D),
-                        Color(0x16070A0D),
-                        Color(0x08070A0D),
+                        AppColors.color50070A0D,
+                        AppColors.color30070A0D,
+                        AppColors.color16070A0D,
+                        AppColors.color08070A0D,
                       ],
                     ),
                   ),
@@ -1133,12 +1155,14 @@ class _DailyPerformance extends StatelessWidget {
     required this.tierName,
     required this.remaining,
     required this.nextTierName,
+    this.blockerHint,
   });
 
   final int xp;
   final String tierName;
   final int? remaining;
   final String? nextTierName;
+  final String? blockerHint;
 
   @override
   Widget build(BuildContext context) {
@@ -1147,9 +1171,10 @@ class _DailyPerformance extends StatelessWidget {
     final isLight = Theme.of(context).brightness == Brightness.light;
     final remainingXp = remaining;
     final targetTierName = nextTierName;
+    final hint = blockerHint;
     final remainingLabel = remainingXp == null || targetTierName == null
         ? strings.homeTopRankReached
-        : strings.homeRemainingToTier(remainingXp, targetTierName);
+        : (hint ?? strings.homeRemainingToTier(remainingXp, targetTierName));
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1162,13 +1187,13 @@ class _DailyPerformance extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             // Editorial daily-performance strip from the V11.4 reference design.
-            color: isLight ? const Color(0xFFF6F0E6) : const Color(0xFF17191A),
+            color: isLight ? AppColors.colorFFF6F0E6 : AppColors.foundationAddDarkBackground,
             borderRadius: BorderRadius.circular(AppSizes.scale(12)),
             border: BorderDirectional(
               start: BorderSide(
                 color: isLight
-                    ? const Color(0xFFB08B52)
-                    : const Color(0xFFA98B59),
+                    ? AppColors.colorFFB08B52
+                    : AppColors.colorFFA98B59,
                 width: AppSizes.scale(2),
               ),
             ),
@@ -1307,8 +1332,10 @@ String _zoneName(AppStrings strings, AttentionZoneEnum zone) => switch (zone) {
 };
 
 String _tierName(AppStrings strings, DayTierEnum tier) => switch (tier) {
-  DayTierEnum.low => strings.dailyLow,
-  DayTierEnum.middle => strings.dailyMiddle,
-  DayTierEnum.high => strings.dailyHigh,
-  DayTierEnum.extraordinary => strings.dailyExtraordinary,
+  DayTierEnum.blackIron => strings.dailyBlackIron,
+  DayTierEnum.bronze => strings.dailyBronze,
+  DayTierEnum.silver => strings.dailySilver,
+  DayTierEnum.gold => strings.dailyGold,
+  DayTierEnum.epic => strings.dailyEpic,
+  DayTierEnum.legendary => strings.dailyLegendary,
 };

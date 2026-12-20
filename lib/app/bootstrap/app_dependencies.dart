@@ -5,6 +5,7 @@ import 'package:life_game/core/data/repositories/goal_repository.dart';
 import 'package:life_game/core/data/repositories/task_repository.dart';
 import 'package:life_game/core/data/repositories/achievement_repository.dart';
 import 'package:life_game/core/data/repositories/inventory_repository.dart';
+import 'package:life_game/core/data/repositories/daily_rank_snapshot_repository.dart';
 import 'package:life_game/core/data/repositories/characteristic_repository.dart';
 import 'package:life_game/core/data/repositories/points_repository.dart';
 import 'package:life_game/core/data/repositories/profession_repository.dart';
@@ -43,6 +44,7 @@ class AppDependencies {
     required this.taskRepository,
     required this.achievementRepository,
     required this.inventoryRepository,
+    required this.dailyRankSnapshotRepository,
     required this.pointsService,
     required this.attentionService,
     required this.sessionService,
@@ -68,6 +70,7 @@ class AppDependencies {
   final TaskRepository taskRepository;
   final AchievementRepository achievementRepository;
   final InventoryRepository inventoryRepository;
+  final DailyRankSnapshotRepository dailyRankSnapshotRepository;
 
   final PointsService pointsService;
   final AttentionService attentionService;

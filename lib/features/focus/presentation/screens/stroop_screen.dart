@@ -7,6 +7,7 @@ import 'package:life_game/features/focus/presentation/controllers/focus_controll
 import 'package:life_game/features/focus/presentation/controllers/stroop_controller.dart';
 import 'package:life_game/features/focus/presentation/screens/recover_result_screen.dart';
 import 'package:life_game/features/focus/presentation/widgets/recover_replay_dialog.dart';
+import 'package:life_game/core/theme/app_colors.dart';
 
 class StroopScreen extends StatefulWidget {
   const StroopScreen({super.key});
@@ -18,12 +19,12 @@ class StroopScreen extends StatefulWidget {
 class _StroopScreenState extends State<StroopScreen>
     with WidgetsBindingObserver {
   static const List<_StroopColor> _colors = [
-    _StroopColor('RED', Color(0xFFE53935), Colors.white),
-    _StroopColor('GREEN', Color(0xFF3FA34D), Colors.white),
-    _StroopColor('PURPLE', Color(0xFF8E24AA), Colors.white),
-    _StroopColor('YELLOW', Color(0xFFF6C930), Color(0xFF201A0E)),
-    _StroopColor('ORANGE', Color(0xFFFB8C00), Colors.white),
-    _StroopColor('BLUE', Color(0xFF1E88E5), Colors.white),
+    _StroopColor('RED', AppColors.colorFFE53935, Colors.white),
+    _StroopColor('GREEN', AppColors.colorFF3FA34D, Colors.white),
+    _StroopColor('PURPLE', AppColors.colorFF8E24AA, Colors.white),
+    _StroopColor('YELLOW', AppColors.colorFFF6C930, AppColors.colorFF201A0E),
+    _StroopColor('ORANGE', AppColors.colorFFFB8C00, Colors.white),
+    _StroopColor('BLUE', AppColors.colorFF1E88E5, Colors.white),
   ];
 
   late final StroopController _game;
@@ -163,9 +164,9 @@ class _StroopScreenState extends State<StroopScreen>
   }
 
   Color _timerBarColor(double remaining) {
-    if (remaining > 0.5) return const Color(0xFF4CAF50);
-    if (remaining > 0.25) return const Color(0xFFFB8C00);
-    return const Color(0xFFE53935);
+    if (remaining > 0.5) return AppColors.colorFF4CAF50;
+    if (remaining > 0.25) return AppColors.colorFFFB8C00;
+    return AppColors.colorFFE53935;
   }
 
   @override
@@ -182,11 +183,11 @@ class _StroopScreenState extends State<StroopScreen>
     final p = context.palette;
     final isLightTheme = Theme.of(context).brightness == Brightness.light;
     final backgroundColor =
-        isLightTheme ? p.background : const Color(0xFF101216);
-    final primaryText = isLightTheme ? p.onSurface : const Color(0xFFF3F1EC);
-    final mutedText = isLightTheme ? p.muted : const Color(0xFF9EA2AA);
+        isLightTheme ? p.background : AppColors.colorFF101216;
+    final primaryText = isLightTheme ? p.onSurface : AppColors.colorFFF3F1EC;
+    final mutedText = isLightTheme ? p.muted : AppColors.colorFF9EA2AA;
     final trackColor =
-        isLightTheme ? const Color(0xFFDCD5C9) : const Color(0xFF23262D);
+        isLightTheme ? AppColors.colorFFDCD5C9 : AppColors.colorFF23262D;
 
     return AnimatedBuilder(
       animation: _game,
@@ -264,7 +265,7 @@ class _StroopScreenState extends State<StroopScreen>
                         children: [
                           const Icon(
                             Icons.local_fire_department_rounded,
-                            color: Color(0xFFF5A623),
+                            color: AppColors.colorFFF5A623,
                             size: 22,
                           ),
                           const SizedBox(width: 4),
@@ -272,7 +273,7 @@ class _StroopScreenState extends State<StroopScreen>
                             '${_game.streak}',
                             textDirection: TextDirection.ltr,
                             style: TextStyle(
-                              color: const Color(0xFFF5A623),
+                              color: AppColors.colorFFF5A623,
                               fontSize: 19,
                               fontWeight: FontWeight.w800,
                               fontFeatures: const [

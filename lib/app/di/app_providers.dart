@@ -9,6 +9,7 @@ import 'package:life_game/core/data/repositories/goal_repository.dart';
 import 'package:life_game/core/data/repositories/task_repository.dart';
 import 'package:life_game/core/data/repositories/achievement_repository.dart';
 import 'package:life_game/core/data/repositories/inventory_repository.dart';
+import 'package:life_game/core/data/repositories/daily_rank_snapshot_repository.dart';
 import 'package:life_game/core/data/repositories/characteristic_repository.dart';
 import 'package:life_game/core/data/repositories/points_repository.dart';
 import 'package:life_game/core/data/repositories/profession_repository.dart';
@@ -23,6 +24,8 @@ import 'package:life_game/core/id_generator.dart';
 import 'package:life_game/core/services/attention_service.dart';
 import 'package:life_game/core/services/points_service.dart';
 import 'package:life_game/core/services/session_service.dart';
+import 'package:life_game/core/services/eye_break_notification_service.dart';
+import 'package:life_game/core/services/home_widget_service.dart';
 import 'package:life_game/core/services/screen_time_tracker.dart';
 import 'package:life_game/core/services/overlay_queue.dart';
 import 'package:life_game/core/theme/app_theme_controller.dart';
@@ -82,6 +85,9 @@ class AppProviders extends StatelessWidget {
           value: deps.achievementRepository,
         ),
         Provider<InventoryRepository>.value(value: deps.inventoryRepository),
+        Provider<DailyRankSnapshotRepository>.value(
+          value: deps.dailyRankSnapshotRepository,
+        ),
 
         Provider<PointsService>.value(value: deps.pointsService),
         Provider<AttentionService>.value(value: deps.attentionService),
@@ -90,10 +96,18 @@ class AppProviders extends StatelessWidget {
           create: (_) => OverlayQueue(),
           dispose: (_, queue) => queue.dispose(),
         ),
+        Provider<EyeBreakNotificationService>(
+          create: (_) => const EyeBreakNotificationService(),
+        ),
+        Provider<HomeWidgetService>(
+          create: (_) => HomeWidgetService(),
+          dispose: (_, service) => service.dispose(),
+        ),
         Provider<ScreenTimeTracker>(
           create: (context) => ScreenTimeTracker(
             preferences: deps.preferences,
             overlayVisibility: context.read<OverlayQueue>().visibility,
+            notificationService: context.read<EyeBreakNotificationService>(),
           ),
           dispose: (_, tracker) => tracker.dispose(),
         ),
@@ -121,6 +135,11 @@ class AppProviders extends StatelessWidget {
             spendRepository: context.read<SpendItemRepository>(),
             skillRepository: context.read<SkillRepository>(),
             idGenerator: context.read<IdGenerator>(),
+            dailyRankSnapshotRepository:
+                context.read<DailyRankSnapshotRepository>(),
+            clock: context.read<GuardedClock>(),
+            notificationService: context.read<EyeBreakNotificationService>(),
+            screenTimeTracker: context.read<ScreenTimeTracker>(),
           ),
         ),
         ChangeNotifierProvider<HomeController>(
@@ -132,6 +151,10 @@ class AppProviders extends StatelessWidget {
             characteristicRepository: context.read<CharacteristicRepository>(),
             goalRepository: context.read<GoalRepository>(),
             taskRepository: context.read<TaskRepository>(),
+            projectTxnRepository: context.read<ProjectTxnRepository>(),
+            preferences: context.read<PreferencesManager>(),
+            dailyRankSnapshotRepository:
+                context.read<DailyRankSnapshotRepository>(),
             clock: context.read<GuardedClock>(),
           ),
         ),
@@ -184,6 +207,7 @@ class AppProviders extends StatelessWidget {
             skillRepository: context.read<SkillRepository>(),
             preferences: context.read<PreferencesManager>(),
             clock: context.read<GuardedClock>(),
+            snapshotRepository: context.read<DailyRankSnapshotRepository>(),
           ),
         ),
         ChangeNotifierProvider<AchievementController>(

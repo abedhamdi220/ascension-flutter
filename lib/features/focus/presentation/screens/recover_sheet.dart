@@ -198,7 +198,7 @@ class _RecoverSheetState extends State<RecoverSheet> {
             ),
             AppSizes.gapH8,
             _RecoverOption(
-              title: 'Chess · Play (لعب)',
+              title: 'Chess · Play',
               subtitle: 'chess.com/play · 10 min = +10% focus',
               icon: Icons.sports_esports_outlined,
               trailingIcon: Icons.open_in_new_rounded,
@@ -209,7 +209,7 @@ class _RecoverSheetState extends State<RecoverSheet> {
             ),
             AppSizes.gapH8,
             _RecoverOption(
-              title: 'Chess · Training (تدريب)',
+              title: 'Chess · Training',
               subtitle: 'lichess.org/ar/study · 10 min = +10% focus',
               icon: Icons.school_outlined,
               trailingIcon: Icons.open_in_new_rounded,

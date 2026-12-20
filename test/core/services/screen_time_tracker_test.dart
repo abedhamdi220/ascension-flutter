@@ -276,10 +276,134 @@ void main() {
       tracker.dispose();
     });
 
-    tracker.requestBreak();
+    tracker.requestBreak(
+      origin: EyeBreakRequestOrigin.interruptedSessionRecovery,
+    );
 
     expect(breakCount, 1);
     expect(tracker.isBreakPending, isTrue);
+  });
+
+  testWidgets('disabling an automatic break invalidates its async generation', (
+    tester,
+  ) async {
+    final preferences = await PreferencesManager.create();
+    var breakCount = 0;
+    final tracker = ScreenTimeTracker(preferences: preferences);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final scope = tracker.watch(onBreakDue: () => breakCount++);
+    addTearDown(() {
+      scope.dispose();
+      tracker.dispose();
+    });
+
+    tracker.requestBreak();
+    final generation = tracker.breakGeneration;
+    expect(tracker.isBreakCurrent(generation), isTrue);
+    expect(breakCount, 1);
+
+    await preferences.setEyeBreakEnabled(false);
+    tracker.onEyeBreakEnabledChanged(false);
+
+    expect(tracker.isBreakPending, isFalse);
+    expect(tracker.isBreakCurrent(generation), isFalse);
+  });
+
+  testWidgets('automatic reminders are ignored when reminders are disabled', (
+    tester,
+  ) async {
+    final preferences = await PreferencesManager.create();
+    await preferences.setEyeBreakEnabled(false);
+    var breakCount = 0;
+    final tracker = ScreenTimeTracker(preferences: preferences);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final scope = tracker.watch(onBreakDue: () => breakCount++);
+    addTearDown(() {
+      scope.dispose();
+      tracker.dispose();
+    });
+
+    tracker.requestBreak();
+
+    expect(breakCount, 0);
+    expect(tracker.isBreakPending, isFalse);
+  });
+
+  testWidgets('disabling reminders clears automatic pending breaks', (
+    tester,
+  ) async {
+    final preferences = await PreferencesManager.create();
+    var breakCount = 0;
+    final tracker = ScreenTimeTracker(preferences: preferences);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final scope = tracker.watch(onBreakDue: () => breakCount++);
+    addTearDown(() {
+      scope.dispose();
+      tracker.dispose();
+    });
+
+    tracker.requestBreak();
+    expect(breakCount, 1);
+    expect(tracker.isBreakPending, isTrue);
+
+    await preferences.setEyeBreakEnabled(false);
+    tracker.onEyeBreakEnabledChanged(false);
+
+    expect(tracker.isBreakPending, isFalse);
+  });
+
+  testWidgets('disabling reminders preserves interrupted-session recovery', (
+    tester,
+  ) async {
+    final preferences = await PreferencesManager.create();
+    await preferences.setEyeBreakEnabled(false);
+    var breakCount = 0;
+    final tracker = ScreenTimeTracker(preferences: preferences);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final scope = tracker.watch(onBreakDue: () => breakCount++);
+    addTearDown(() {
+      scope.dispose();
+      tracker.dispose();
+    });
+
+    tracker.requestBreak(
+      origin: EyeBreakRequestOrigin.interruptedSessionRecovery,
+    );
+    final recoveryGeneration = tracker.breakGeneration;
+    // A later generic request must not downgrade the recovery obligation.
+    tracker.requestBreak();
+    tracker.onEyeBreakEnabledChanged(false);
+
+    expect(breakCount, 1);
+    expect(tracker.isBreakPending, isTrue);
+    expect(tracker.isBreakCurrent(recoveryGeneration), isTrue);
+
+    tracker.completeBreak();
+    expect(tracker.isBreakCurrent(recoveryGeneration), isFalse);
+  });
+
+  testWidgets('an automatic break is retained after its owner persists a pause', (
+    tester,
+  ) async {
+    final preferences = await PreferencesManager.create();
+    var breakCount = 0;
+    final tracker = ScreenTimeTracker(preferences: preferences);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final scope = tracker.watch(onBreakDue: () => breakCount++);
+    addTearDown(() {
+      scope.dispose();
+      tracker.dispose();
+    });
+
+    tracker.requestBreak();
+    expect(breakCount, 1);
+    await tracker.markPendingBreakAsInterruptedSessionRecovery();
+
+    await preferences.setEyeBreakEnabled(false);
+    tracker.onEyeBreakEnabledChanged(false);
+
+    expect(tracker.isBreakPending, isTrue);
+    expect(breakCount, 1);
   });
 
   testWidgets('changing the eye-break interval applies to the running interval', (

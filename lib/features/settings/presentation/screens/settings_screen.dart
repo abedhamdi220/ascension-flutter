@@ -49,17 +49,17 @@ class SettingsScreen extends StatelessWidget {
     final allSkills = settings.skills;
     final palette = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark ? const Color(0xFF101114) : palette.background;
-    final textPrimary = isDark ? const Color(0xFFEEEAE2) : const Color(0xFF332E27);
-    final textMuted = isDark ? const Color(0xFF969188) : const Color(0xFF7F776B);
-    final iconAccent = isDark ? const Color(0xFFC9A86D) : const Color(0xFF8F6C3B);
-    final badgeBg = isDark ? const Color(0xFF24251F) : const Color(0xFFF0E9DD);
-    final badgeBorder = isDark ? const Color(0xFF514735) : const Color(0xFFD7C9B6);
-    final switchActiveTrack = isDark ? const Color(0xFF866B42) : const Color(0xFFC5A36D);
-    final switchActiveThumb = isDark ? const Color(0xFFE5C88F) : const Color(0xFF241B0F);
-    final switchInactiveTrack = isDark ? const Color(0xFF222328) : const Color(0xFFE6DED2);
-    final switchInactiveThumb = isDark ? const Color(0xFF969188) : const Color(0xFF7F776B);
-    final switchBorder = isDark ? const Color(0xFF37383D) : const Color(0xFFD8CDBB);
+    final scaffoldBg = isDark ? AppColors.colorFF101114 : palette.background;
+    final textPrimary = isDark ? AppColors.focusSchulteStatDarkForeground : AppColors.skillTreeHeroLightTitle;
+    final textMuted = isDark ? AppColors.focusMutedDark : AppColors.focusMutedLight;
+    final iconAccent = isDark ? AppColors.foundationSkillDarkIcon : AppColors.professionSkillLightIconColor;
+    final badgeBg = isDark ? AppColors.skillTreeNodeIconBackground : AppColors.professionSkillLightIconBackground;
+    final badgeBorder = isDark ? AppColors.skillTreeRingDarkBorder : AppColors.professionSkillLightIconBorder;
+    final switchActiveTrack = isDark ? AppColors.onboardingDarkCycleSelectedBorder : AppColors.onboardingLightCycleSelectedBorder;
+    final switchActiveThumb = isDark ? AppColors.onboardingDarkCycleSelectedForeground : AppColors.focusButtonLightText;
+    final switchInactiveTrack = isDark ? AppColors.onboardingDarkCycleBackground : AppColors.colorFFE6DED2;
+    final switchInactiveThumb = isDark ? AppColors.focusMutedDark : AppColors.focusMutedLight;
+    final switchBorder = isDark ? AppColors.onboardingDarkCycleBorder : AppColors.planTaskLightBorder;
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -74,7 +74,7 @@ class SettingsScreen extends StatelessWidget {
             fontFamily: AppFontFamilies.brand,
             fontWeight: FontWeight.w700,
             fontSize: AppSizes.font(21, min: 19, max: 22),
-            color: isDark ? const Color(0xFFF0ECE4) : const Color(0xFF2E2922),
+            color: isDark ? AppColors.focusSchulteHeaderDarkForeground : AppColors.focusSchulteStatLightForeground,
           ),
         ),
       ),
@@ -285,6 +285,70 @@ class SettingsScreen extends StatelessWidget {
                         },
                       );
                     }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            AppSizes.gapH12,
+            AppCard(
+              flat: true,
+              backgroundColor: Theme.of(context).brightness == Brightness.dark
+                  ? AppColors.editorialCardDarkBackground
+                  : AppColors.editorialCardLightBackground,
+              borderColor: Theme.of(context).brightness == Brightness.dark
+                  ? AppColors.editorialCardDarkBorder
+                  : AppColors.editorialCardLightBorder,
+              radius: AppSizes.scale(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    strings.dailyRankRequirementsTitle,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  AppSizes.gapH4,
+                  Text(
+                    strings.dailyRankRequirementsHint,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: textMuted,
+                    ),
+                  ),
+                  AppSizes.gapH12,
+                  _RankThresholdRow(
+                    label: strings.epicSalesRequirementLabel,
+                    value: settings.epicMinSalesAmount,
+                    textPrimary: textPrimary,
+                    onChanged: (next) async {
+                      try {
+                        await settings.updateEpicMinSalesAmount(next);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(strings.saveFailed)),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                  AppSizes.gapH8,
+                  _RankThresholdRow(
+                    label: strings.legendaryHeartRequirementLabel,
+                    value: settings.legendaryMinHeartSkillXp,
+                    textPrimary: textPrimary,
+                    onChanged: (next) async {
+                      try {
+                        await settings.updateLegendaryMinHeartSkillXp(next);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(strings.saveFailed)),
+                          );
+                        }
+                      }
+                    },
                   ),
                 ],
               ),
@@ -585,9 +649,9 @@ class _SettingsSectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final badgeBg = isDark ? const Color(0xFF24251F) : const Color(0xFFF0E9DD);
-    final badgeBorder = isDark ? const Color(0xFF514735) : const Color(0xFFD7C9B6);
-    final badgeIcon = isDark ? const Color(0xFFC9A86D) : const Color(0xFF8F6C3B);
+    final badgeBg = isDark ? AppColors.skillTreeNodeIconBackground : AppColors.professionSkillLightIconBackground;
+    final badgeBorder = isDark ? AppColors.skillTreeRingDarkBorder : AppColors.professionSkillLightIconBorder;
+    final badgeIcon = isDark ? AppColors.foundationSkillDarkIcon : AppColors.professionSkillLightIconColor;
     return Padding(
       padding: EdgeInsets.only(bottom: AppSizes.s8),
       child: Row(
@@ -607,7 +671,7 @@ class _SettingsSectionHeading extends StatelessWidget {
             child: Text(
               title,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: isDark ? const Color(0xFFEEEAE2) : const Color(0xFF332E27),
+                color: isDark ? AppColors.focusSchulteStatDarkForeground : AppColors.skillTreeHeroLightTitle,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -635,11 +699,11 @@ class _SpendActivityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppStrings.instance;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final badgeBg = isDark ? const Color(0xFF24251F) : const Color(0xFFF0E9DD);
-    final badgeBorder = isDark ? const Color(0xFF514735) : const Color(0xFFD7C9B6);
-    final iconAccent = isDark ? const Color(0xFFC9A86D) : const Color(0xFF8F6C3B);
-    final textPrimary = isDark ? const Color(0xFFEEEAE2) : const Color(0xFF332E27);
-    final textMuted = isDark ? const Color(0xFF969188) : const Color(0xFF7F776B);
+    final badgeBg = isDark ? AppColors.skillTreeNodeIconBackground : AppColors.professionSkillLightIconBackground;
+    final badgeBorder = isDark ? AppColors.skillTreeRingDarkBorder : AppColors.professionSkillLightIconBorder;
+    final iconAccent = isDark ? AppColors.foundationSkillDarkIcon : AppColors.professionSkillLightIconColor;
+    final textPrimary = isDark ? AppColors.focusSchulteStatDarkForeground : AppColors.skillTreeHeroLightTitle;
+    final textMuted = isDark ? AppColors.focusMutedDark : AppColors.focusMutedLight;
     return AppCard(
       flat: true,
       backgroundColor: Theme.of(context).brightness == Brightness.dark
@@ -720,9 +784,9 @@ class _SkillActivityBonusCard extends StatelessWidget {
     final strings = AppStrings.instance;
     final settings = context.watch<SettingsController>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? const Color(0xFFEEEAE2) : const Color(0xFF332E27);
-    final textMuted = isDark ? const Color(0xFF969188) : const Color(0xFF7F776B);
-    final iconAccent = isDark ? const Color(0xFFC9A86D) : const Color(0xFF8F6C3B);
+    final textPrimary = isDark ? AppColors.focusSchulteStatDarkForeground : AppColors.skillTreeHeroLightTitle;
+    final textMuted = isDark ? AppColors.focusMutedDark : AppColors.focusMutedLight;
+    final iconAccent = isDark ? AppColors.foundationSkillDarkIcon : AppColors.professionSkillLightIconColor;
     final menuBg = isDark
         ? AppColors.editorialCardDarkBackground
         : AppColors.editorialCardLightBackground;
@@ -1193,6 +1257,54 @@ class _ProfileEditDialogState extends State<_ProfileEditDialog> {
             size: AppSizes.scale(18),
           )
               : Text(strings.save),
+        ),
+      ],
+    );
+  }
+}
+class _RankThresholdRow extends StatelessWidget {
+  const _RankThresholdRow({
+    required this.label,
+    required this.value,
+    required this.textPrimary,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final Color textPrimary;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: textPrimary,
+            ),
+          ),
+        ),
+        IconButton(
+          onPressed: value > 0 ? () => onChanged(value - 1) : null,
+          icon: const Icon(Icons.remove_circle_outline),
+        ),
+        SizedBox(
+          width: 36,
+          child: Text(
+            '$value',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        IconButton(
+          onPressed: () => onChanged(value + 1),
+          icon: const Icon(Icons.add_circle_outline),
         ),
       ],
     );

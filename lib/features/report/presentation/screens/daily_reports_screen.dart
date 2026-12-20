@@ -17,19 +17,21 @@ import 'package:life_game/features/report/presentation/screens/daily_report_scre
 class DailyReportsScreen extends StatelessWidget {
   const DailyReportsScreen({super.key});
 
-  static const Color _darkScaffoldBg = Color(0xFF101114);
-  static const Color _darkTitleText = Color(0xFFF0ECE4);
-  static const Color _lightTitleText = Color(0xFF2E2922);
+  static const Color _darkScaffoldBg = AppColors.colorFF101114;
+  static const Color _darkTitleText = AppColors.focusSchulteHeaderDarkForeground;
+  static const Color _lightTitleText = AppColors.focusSchulteStatLightForeground;
 
   static final NumberFormat _numbers = NumberFormat.decimalPattern('en');
   static final DateFormat _shortDate = DateFormat('EEE, MMM d', 'en');
   static final DateFormat _longDate = DateFormat('EEE, MMM d, yyyy', 'en');
 
   String _tierName(AppStrings strings, DayTierEnum tier) => switch (tier) {
-    DayTierEnum.low => strings.reportRankLow,
-    DayTierEnum.middle => strings.reportRankMiddle,
-    DayTierEnum.high => strings.reportRankHigh,
-    DayTierEnum.extraordinary => strings.reportRankExtraordinary,
+    DayTierEnum.blackIron => strings.reportRankBlackIron,
+    DayTierEnum.bronze => strings.reportRankBronze,
+    DayTierEnum.silver => strings.reportRankSilver,
+    DayTierEnum.gold => strings.reportRankGold,
+    DayTierEnum.epic => strings.reportRankEpic,
+    DayTierEnum.legendary => strings.reportRankLegendary,
   };
 
   @override
@@ -50,14 +52,14 @@ class DailyReportsScreen extends StatelessWidget {
         ? AppColors.editorialCardDarkBorder
         : AppColors.editorialCardLightBorder;
     final textPrimary = isDark
-        ? const Color(0xFFEEEAE2)
-        : const Color(0xFF332E27);
+        ? AppColors.focusSchulteStatDarkForeground
+        : AppColors.skillTreeHeroLightTitle;
     final textMuted = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final accentGold = isDark
-        ? const Color(0xFFC5A36D)
-        : const Color(0xFF936D38);
+        ? AppColors.onboardingLightCycleSelectedBorder
+        : AppColors.focusSchulteStatLightAccent;
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -126,8 +128,9 @@ class DailyReportsScreen extends StatelessWidget {
                   ? _shortDate.format(parsedDate)
                   : _longDate.format(parsedDate);
               final isHighlighted =
-                  report.rank.tier == DayTierEnum.high ||
-                      report.rank.tier == DayTierEnum.extraordinary;
+                  report.rank.tier == DayTierEnum.gold ||
+                  report.rank.tier == DayTierEnum.epic ||
+                  report.rank.tier == DayTierEnum.legendary;
 
               return Padding(
                 padding: EdgeInsets.only(bottom: AppSizes.scale(11)),

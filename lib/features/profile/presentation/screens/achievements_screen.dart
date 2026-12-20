@@ -17,9 +17,9 @@ import 'package:life_game/features/profile/presentation/widgets/responsive_achie
 class AchievementsScreen extends StatelessWidget {
   const AchievementsScreen({super.key});
 
-  static const Color _darkScaffoldBg = Color(0xFF101114);
-  static const Color _darkTitleText = Color(0xFFF0ECE4);
-  static const Color _lightTitleText = Color(0xFF2E2922);
+  static const Color _darkScaffoldBg = AppColors.colorFF101114;
+  static const Color _darkTitleText = AppColors.focusSchulteHeaderDarkForeground;
+  static const Color _lightTitleText = AppColors.focusSchulteStatLightForeground;
 
   String _name(AppStrings strings, String key) => switch (key) {
     'first_step' => strings.achievementFirstStep,
@@ -55,11 +55,11 @@ class AchievementsScreen extends StatelessWidget {
         ? AppColors.editorialCardDarkBorder
         : AppColors.editorialCardLightBorder;
     final accentGold = isDark
-        ? const Color(0xFFC5A36D)
-        : const Color(0xFF936D38);
+        ? AppColors.onboardingLightCycleSelectedBorder
+        : AppColors.focusSchulteStatLightAccent;
     final unlockedBorder = isDark
-        ? const Color(0xFF866B42)
-        : const Color(0xFFC5A36D);
+        ? AppColors.onboardingDarkCycleSelectedBorder
+        : AppColors.onboardingLightCycleSelectedBorder;
     final chipBg = isDark
         ? AppColors.darkChipSelectedBackground
         : AppColors.lightChipSelectedBackground;
@@ -70,20 +70,20 @@ class AchievementsScreen extends StatelessWidget {
         ? AppColors.darkChipSelectedText
         : AppColors.lightChipSelectedText;
     final textPrimary = isDark
-        ? const Color(0xFFEEEAE2)
-        : const Color(0xFF332E27);
+        ? AppColors.focusSchulteStatDarkForeground
+        : AppColors.skillTreeHeroLightTitle;
     final textMuted = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final ringTrack = isDark
-        ? const Color(0xFF303136)
-        : const Color(0xFFDED7CB);
+        ? AppColors.skillTreeNodeDarkBorder
+        : AppColors.skillTreeRingLightTrack;
     final ringInnerUnlocked = isDark
-        ? const Color(0xFF24251F)
-        : const Color(0xFFF0E9DD);
+        ? AppColors.skillTreeNodeIconBackground
+        : AppColors.professionSkillLightIconBackground;
     final ringInnerLocked = isDark
-        ? const Color(0xFF1D1E22)
-        : const Color(0xFFF2ECE2);
+        ? AppColors.colorFF1D1E22
+        : AppColors.colorFFF2ECE2;
 
     return Scaffold(
       backgroundColor: scaffoldBg,

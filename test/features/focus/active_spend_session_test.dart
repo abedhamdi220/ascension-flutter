@@ -107,6 +107,145 @@ void main() {
       expect(restored, isNotNull);
       expect(restored!.isPaused, isFalse);
       expect(restored.accumulatedSeconds, 0);
+      expect(restored.targetReachedAcknowledged, isFalse);
+    });
+
+    test('preserves targetReached pause reason and computes remainingSeconds', () {
+      final session = ActiveSpendSession(
+        id: 'spend-target',
+        itemId: 'reading',
+        itemName: 'Reading',
+        lossPer10Min: 5,
+        startedAt: start.millisecondsSinceEpoch,
+        targetSeconds: 600,
+      );
+
+      expect(session.remainingSeconds(start.add(const Duration(seconds: 250))), 350);
+      expect(session.remainingSeconds(start.add(const Duration(seconds: 900))), 0);
+
+      final paused = session.pauseAt(
+        start.add(const Duration(seconds: 600)),
+        reason: SpendPauseReason.targetReached,
+      );
+      final restored = ActiveSpendSession.tryParse(jsonEncode(paused.toJson()));
+      expect(restored, isNotNull);
+      expect(restored!.pauseReason, SpendPauseReason.targetReached);
+      expect(restored.isPaused, isTrue);
+      expect(restored.accumulatedSeconds, 600);
+
+      final resumed = restored.resumeAt(start.add(const Duration(seconds: 700)));
+      expect(resumed.pauseReason, isNull);
+      expect(resumed.isPaused, isFalse);
+    });
+
+    test('target reached resume decision survives JSON round-trip', () {
+      final session = ActiveSpendSession(
+        id: 'spend-target-resume',
+        itemId: 'reading',
+        itemName: 'Reading',
+        lossPer10Min: 5,
+        startedAt: start.millisecondsSinceEpoch,
+        targetSeconds: 600,
+      );
+
+      final targetPaused = session.pauseAt(
+        start.add(const Duration(seconds: 600)),
+        reason: SpendPauseReason.targetReached,
+      );
+      final resumed = targetPaused.resumeAt(
+        start.add(const Duration(seconds: 620)),
+      );
+      expect(resumed.targetReachedAcknowledged, isTrue);
+
+      final restored = ActiveSpendSession.tryParse(jsonEncode(resumed.toJson()));
+      expect(restored, isNotNull);
+      expect(restored!.targetReachedAcknowledged, isTrue);
+      expect(restored.isPaused, isFalse);
+    });
+
+    test('target decision remains acknowledged across later Eye Break pause and resume', () {
+      final initial = ActiveSpendSession(
+        id: 'spend-target-then-eye-break',
+        itemId: 'reading',
+        itemName: 'Reading',
+        lossPer10Min: 5,
+        startedAt: start.millisecondsSinceEpoch,
+        targetSeconds: 600,
+      );
+
+      final targetPaused = initial.pauseAt(
+        start.add(const Duration(seconds: 600)),
+        reason: SpendPauseReason.targetReached,
+      );
+      final continued = targetPaused.resumeAt(
+        start.add(const Duration(seconds: 620)),
+      );
+      final eyeBreakPaused = continued.pauseAt(
+        start.add(const Duration(seconds: 900)),
+        reason: SpendPauseReason.eyeBreak,
+      );
+      final persisted = ActiveSpendSession.tryParse(
+        jsonEncode(eyeBreakPaused.toJson()),
+      );
+
+      expect(persisted, isNotNull);
+      expect(persisted!.pauseReason, SpendPauseReason.eyeBreak);
+      expect(persisted.targetReachedAcknowledged, isTrue);
+
+      final resumed = persisted.resumeAt(
+        start.add(const Duration(minutes: 20)),
+      );
+      expect(resumed.isPaused, isFalse);
+      expect(resumed.pauseReason, isNull);
+      expect(resumed.targetReachedAcknowledged, isTrue);
+    });
+
+    test('rejects a non-boolean persisted target decision', () {
+      final invalidJson = jsonEncode({
+        'id': 'invalid-target-ack',
+        'itemId': 'reading',
+        'itemName': 'Reading',
+        'lossPer10Min': 5,
+        'startedAt': start.millisecondsSinceEpoch,
+        'targetSeconds': 600,
+        'targetReachedAcknowledged': 'true',
+      });
+
+      expect(ActiveSpendSession.tryParse(invalidJson), isNull);
+    });
+
+    test('legacy session without target decision defaults to unacknowledged', () {
+      final legacyJson = jsonEncode({
+        'id': 'legacy-target-ack',
+        'itemId': 'reading',
+        'itemName': 'Reading',
+        'lossPer10Min': 5,
+        'startedAt': start.millisecondsSinceEpoch,
+        'targetSeconds': 600,
+        'isPaused': false,
+      });
+
+      final restored = ActiveSpendSession.tryParse(legacyJson);
+      expect(restored, isNotNull);
+      expect(restored!.targetReachedAcknowledged, isFalse);
+    });
+
+    test('legacy paused Spend state defaults pauseReason to eyeBreak', () {
+      final legacyPausedJson = jsonEncode({
+        'id': 'legacy-paused',
+        'itemId': 'learning',
+        'itemName': 'Learning',
+        'lossPer10Min': 7,
+        'startedAt': start.millisecondsSinceEpoch,
+        'targetSeconds': 600,
+        'accumulatedSeconds': 120,
+        'isPaused': true,
+      });
+
+      final restored = ActiveSpendSession.tryParse(legacyPausedJson);
+      expect(restored, isNotNull);
+      expect(restored!.isPaused, isTrue);
+      expect(restored.pauseReason, SpendPauseReason.eyeBreak);
     });
   });
 }

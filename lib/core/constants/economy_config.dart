@@ -71,9 +71,15 @@ abstract final class EconomyConfig {
   static const int maxUnfinishedSessionHours = 4;
 
   // ── التقييم اليومي (القرار 20) ──────────────────────────────────
-  static const int dayTierMaxLow = 5;
-  static const int dayTierMaxMiddle = 10;
-  static const int dayTierMaxHigh = 20;
+  static const int dayTierMaxBlackIron = 5;
+  static const int dayTierMaxBronze = 10;
+  static const int dayTierMaxSilver = 15;
+  static const int dayTierMaxGold = 20;
+  static const int dayTierMaxEpic = 25;
+  static const int dayTierEpicMinSalesAmountDefault = 5;
+  static const int dayTierEpicMinSalesCentsDefault =
+      dayTierEpicMinSalesAmountDefault * 100;
+  static const int dayTierLegendaryMinHeartSkillXpDefault = 4;
 
   // ── Plan ────────────────────────────────────────────────────────
   static const int pointsPerTask = 0;

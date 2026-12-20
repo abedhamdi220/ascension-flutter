@@ -25,9 +25,9 @@ class StatisticsScreen extends StatefulWidget {
 
 class _StatisticsScreenState extends State<StatisticsScreen>
     with WidgetsBindingObserver {
-  static const Color _darkScaffoldBg = Color(0xFF101114);
-  static const Color _darkTitleText = Color(0xFFF0ECE4);
-  static const Color _lightTitleText = Color(0xFF2E2922);
+  static const Color _darkScaffoldBg = AppColors.colorFF101114;
+  static const Color _darkTitleText = AppColors.focusSchulteHeaderDarkForeground;
+  static const Color _lightTitleText = AppColors.focusSchulteStatLightForeground;
 
   @override
   void initState() {
@@ -85,11 +85,11 @@ class _StatisticsScreenState extends State<StatisticsScreen>
         ? AppColors.editorialCardDarkBorder
         : AppColors.editorialCardLightBorder;
     final sectionTitleColor = isDark
-        ? const Color(0xFFEEEAE2)
-        : const Color(0xFF332E27);
+        ? AppColors.focusSchulteStatDarkForeground
+        : AppColors.skillTreeHeroLightTitle;
     final mutedColor = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final statCardAspectRatio = (1.43 / textScale.clamp(1.0, 1.65))
         .clamp(0.9, 1.43)
@@ -351,11 +351,11 @@ class _StatCard extends StatelessWidget {
         ? AppColors.editorialCardDarkBorder
         : AppColors.editorialCardLightBorder;
     final mutedColor = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final accentGold = isDark
-        ? const Color(0xFFC5A36D)
-        : const Color(0xFF936D38);
+        ? AppColors.onboardingLightCycleSelectedBorder
+        : AppColors.focusSchulteStatLightAccent;
 
     return AppCard(
       flat: true,
@@ -408,16 +408,16 @@ class _FocusChart extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final barStart = isDark
         ? AppColors.businessProgressStart
-        : const Color(0xFF9A7441);
+        : AppColors.foundationSkillLightProgressStart;
     final barEnd = isDark
         ? AppColors.businessProgressEnd
-        : const Color(0xFFC6A36B);
+        : AppColors.foundationSkillLightProgressEnd;
     final trackColor = isDark
         ? AppColors.businessProgressDarkTrack
-        : const Color(0xFFDED7CB);
+        : AppColors.skillTreeRingLightTrack;
     final labelColor = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final maxValue = data.focusHoursByBucket.fold<double>(
       0,
           (maximum, value) => math.max(maximum, value).toDouble(),

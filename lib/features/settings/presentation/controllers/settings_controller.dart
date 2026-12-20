@@ -1,14 +1,19 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/constants/economy_config.dart';
+import 'package:life_game/core/data/repositories/daily_rank_snapshot_repository.dart';
 import 'package:life_game/core/id_generator.dart';
+import 'package:life_game/core/models/daily_rank_snapshot_model.dart';
 import 'package:life_game/core/mixins/safe_notify_mixin.dart';
 import 'package:life_game/core/models/spend_item_model.dart';
 import 'package:life_game/core/models/skill_model.dart';
 import 'package:life_game/core/data/repositories/spend_item_repository.dart';
 import 'package:life_game/core/data/repositories/skill_repository.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
+import 'package:life_game/core/services/eye_break_notification_service.dart';
+import 'package:life_game/core/services/screen_time_tracker.dart';
 
 class SettingsController extends ChangeNotifier with SafeNotifyMixin {
   SettingsController({
@@ -16,15 +21,22 @@ class SettingsController extends ChangeNotifier with SafeNotifyMixin {
     required SpendItemRepository spendRepository,
     required SkillRepository skillRepository,
     required this._idGenerator,
+    this._dailyRankSnapshotRepository,
+    this._clock,
+    this._notificationService,
+    this._screenTimeTracker,
   }) : _preferences = preferences,
        _spendRepository = spendRepository,
        _skillRepository = skillRepository,
        _eyeBreakEveryMinutes = preferences.eyeBreakEveryMinutes,
        _eyeBreakEnabled = preferences.eyeBreakEnabled,
+       _epicMinSalesCents = preferences.epicMinSalesCents,
+       _legendaryMinHeartSkillXp = preferences.legendaryMinHeartSkillXp,
        _activities = spendRepository.getActive(),
        _skills = skillRepository.getAll(),
        _activityBonuses = preferences.activityBonusXpMap {
     _skillsSubscription = _skillRepository.watchChanges().listen((_) {
+      if (isDisposed) return;
       _skills = _skillRepository.getAll();
       notifyListeners();
     });
@@ -34,10 +46,16 @@ class SettingsController extends ChangeNotifier with SafeNotifyMixin {
   final SpendItemRepository _spendRepository;
   final SkillRepository _skillRepository;
   final IdGenerator _idGenerator;
+  final DailyRankSnapshotRepository? _dailyRankSnapshotRepository;
+  final GuardedClock? _clock;
+  final EyeBreakNotificationService? _notificationService;
+  final ScreenTimeTracker? _screenTimeTracker;
   late final StreamSubscription<void> _skillsSubscription;
 
   int _eyeBreakEveryMinutes;
   bool _eyeBreakEnabled;
+  int _epicMinSalesCents;
+  int _legendaryMinHeartSkillXp;
   List<SpendItemModel> _activities;
   List<SkillModel> _skills;
   Map<String, int> _activityBonuses;
@@ -57,6 +75,9 @@ class SettingsController extends ChangeNotifier with SafeNotifyMixin {
 
   int get eyeBreakEveryMinutes => _eyeBreakEveryMinutes;
   bool get eyeBreakEnabled => _eyeBreakEnabled;
+  int get epicMinSalesCents => _epicMinSalesCents;
+  int get epicMinSalesAmount => _epicMinSalesCents ~/ 100;
+  int get legendaryMinHeartSkillXp => _legendaryMinHeartSkillXp;
   List<SpendItemModel> get activities => List.unmodifiable(_activities);
   List<SkillModel> get skills => _skills;
 
@@ -66,6 +87,11 @@ class SettingsController extends ChangeNotifier with SafeNotifyMixin {
   Future<void> updateEyeBreakEnabled(bool enabled) => _serialize(() async {
     await _preferences.setEyeBreakEnabled(enabled);
     _eyeBreakEnabled = enabled;
+    final notifications = _notificationService;
+    if (notifications != null) {
+      await notifications.setEnabled(enabled);
+    }
+    _screenTimeTracker?.onEyeBreakEnabledChanged(enabled);
     notifyListeners();
   });
 
@@ -77,6 +103,43 @@ class SettingsController extends ChangeNotifier with SafeNotifyMixin {
     _eyeBreakEveryMinutes = minutes;
     notifyListeners();
   });
+
+  Future<void> updateEpicMinSalesAmount(int amount) => _serialize(() async {
+    final maxAmount = EconomyConfig.maxMoneyCents ~/ 100;
+    if (amount < 0 || amount > maxAmount) {
+      throw ArgumentError.value(amount, 'amount');
+    }
+    final cents = amount * 100;
+    await _preferences.setEpicMinSalesCents(cents);
+    _epicMinSalesCents = cents;
+    await _syncTodayRankSnapshot();
+    notifyListeners();
+  });
+
+  Future<void> updateLegendaryMinHeartSkillXp(int xp) => _serialize(() async {
+    if (xp < 0) {
+      throw ArgumentError.value(xp, 'xp');
+    }
+    await _preferences.setLegendaryMinHeartSkillXp(xp);
+    _legendaryMinHeartSkillXp = xp;
+    await _syncTodayRankSnapshot();
+    notifyListeners();
+  });
+
+  Future<void> _syncTodayRankSnapshot() async {
+    final repo = _dailyRankSnapshotRepository;
+    final clock = _clock;
+    if (repo == null || clock == null) return;
+    final now = clock.now();
+    await repo.save(
+      DailyRankSnapshotModel(
+        dayKey: DayKey.of(now),
+        epicMinSalesCents: _epicMinSalesCents,
+        legendaryMinHeartSkillXp: _legendaryMinHeartSkillXp,
+        recordedAt: now.millisecondsSinceEpoch,
+      ),
+    );
+  }
 
   Future<void> saveActivity({
     String? id,

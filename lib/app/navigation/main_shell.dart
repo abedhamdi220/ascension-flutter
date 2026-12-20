@@ -7,11 +7,18 @@ import 'package:provider/provider.dart';
 import 'package:life_game/app/navigation/main_shell_route_observer.dart';
 import 'package:life_game/core/assets/app_assets.dart';
 import 'package:life_game/core/clock.dart';
+import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/widgets/app_svg_icon.dart';
 import 'package:life_game/features/skills/presentation/widgets/session_recovery_coordinator.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/theme/app_colors.dart';
+import 'package:life_game/core/enums/attention_zone_enum.dart';
+import 'package:life_game/core/enums/day_tier_enum.dart';
+import 'package:life_game/core/services/eye_break_notification_service.dart';
+import 'package:life_game/core/services/home_widget_service.dart';
 import 'package:life_game/core/services/overlay_queue.dart';
+import 'package:life_game/core/services/screen_time_tracker.dart';
+import 'package:life_game/features/focus/presentation/focus_navigation.dart';
 import 'package:life_game/features/home/presentation/screens/home_screen.dart';
 import 'package:life_game/features/foundation/presentation/screens/foundation_screen.dart';
 import 'package:life_game/features/profession/presentation/screens/profession_picker_screen.dart';
@@ -60,11 +67,141 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   bool _resumeRefreshRunning = false;
   Timer? _dayBoundaryTimer;
   Timer? _decayTimer;
+  HomeWidgetService? _homeWidgetService;
+  FocusController? _widgetFocusController;
+  HomeController? _widgetHomeController;
+  StreamSubscription<HomeWidgetAction>? _widgetActionSubscription;
+  bool _widgetActionHandling = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _setupWidgetAndNotifications();
+    });
+  }
+
+  void _setupWidgetAndNotifications() {
+    final prefs = context.read<PreferencesManager>();
+    final notifications = context.read<EyeBreakNotificationService>();
+    // ScreenTimeTracker is a lazy provider. Eagerly creating it during MainShell
+    // setup restores a persisted Android break_due on cold start, even before
+    // the user enters one of the work screens that normally owns a scope.
+    context.read<ScreenTimeTracker>();
+    unawaited(notifications.setEnabled(prefs.eyeBreakEnabled));
+    if (prefs.eyeBreakEnabled) {
+      unawaited(notifications.requestPermission());
+    }
+    final service = context.read<HomeWidgetService>();
+    _homeWidgetService = service;
+    _widgetFocusController = context.read<FocusController>()
+      ..addListener(_pushWidgetSnapshot);
+    _widgetHomeController = context.read<HomeController>()
+      ..addListener(_pushWidgetSnapshot);
+    _widgetActionSubscription = service.actions.listen((_) {
+      if (!mounted) return;
+      unawaited(_handlePendingWidgetAction());
+    });
+    _pushWidgetSnapshot();
+    unawaited(() async {
+      await service.loadInitialAction();
+      if (mounted) await _handlePendingWidgetAction();
+    }());
+  }
+
+  void _pushWidgetSnapshot() {
+    final service = _homeWidgetService;
+    final focus = _widgetFocusController;
+    final home = _widgetHomeController;
+    if (service == null || focus == null || home == null) return;
+    final strings = AppStrings.instance;
+    final zone = switch (home.attentionZone) {
+      AttentionZoneEnum.deepFocus => strings.zoneDeepFocus,
+      AttentionZoneEnum.sustained => strings.zoneSustained,
+      AttentionZoneEnum.fragmented => strings.zoneFragmented,
+      AttentionZoneEnum.popcorn => strings.zonePopcorn,
+      AttentionZoneEnum.critical => strings.zoneCritical,
+    };
+    final rank = switch (home.dailyTier) {
+      DayTierEnum.blackIron => strings.dailyBlackIron,
+      DayTierEnum.bronze => strings.dailyBronze,
+      DayTierEnum.silver => strings.dailySilver,
+      DayTierEnum.gold => strings.dailyGold,
+      DayTierEnum.epic => strings.dailyEpic,
+      DayTierEnum.legendary => strings.dailyLegendary,
+    };
+    unawaited(
+      service.updateSnapshot(
+        attentionPercent: focus.displayedAttention,
+        attentionZone: zone,
+        dailyRank: rank,
+      ),
+    );
+  }
+
+  Future<void> _handlePendingWidgetAction() async {
+    if (!mounted ||
+        !_sessionRecoveryReady ||
+        _reportRouteOpen ||
+        _reportCheckRunning ||
+        _widgetActionHandling) {
+      return;
+    }
+    final service = _homeWidgetService;
+    if (service == null || service.pendingAction == null) return;
+
+    _widgetActionHandling = true;
+    try {
+      while (mounted &&
+          _sessionRecoveryReady &&
+          !_reportRouteOpen &&
+          !_reportCheckRunning &&
+          service.pendingAction != null) {
+        final navContext = _contentNavigatorKey.currentContext;
+        if (navContext == null || !navContext.mounted) break;
+
+        final entry = service.peekPendingEntry();
+        if (entry == null) break;
+        Future<bool>? acknowledgement;
+        void onPresented() {
+          // Start the durable ACK as soon as Navigator accepts the requested
+          // sheet/route. Do not wait for a long Spend or Recover flow to close;
+          // otherwise a process kill during the flow would replay the action.
+          acknowledgement ??= service.ackAction(entry);
+        }
+
+        try {
+          if (entry.action == HomeWidgetAction.spend) {
+            await FocusNavigation.openSpend(
+              navContext,
+              onPresented: onPresented,
+            );
+          } else {
+            await FocusNavigation.openRecover(
+              navContext,
+              onPresented: onPresented,
+            );
+          }
+        } catch (error, stackTrace) {
+          FlutterError.reportError(
+            FlutterErrorDetails(
+              exception: error,
+              stack: stackTrace,
+              library: 'life game widget actions',
+              context: ErrorDescription('while opening a widget action'),
+            ),
+          );
+        }
+        final pendingAcknowledgement = acknowledgement;
+        if (pendingAcknowledgement == null) break;
+        final acked = await pendingAcknowledgement;
+        if (!acked) break;
+      }
+    } finally {
+      _widgetActionHandling = false;
+    }
   }
 
   @override
@@ -135,6 +272,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       await context.read<ReportController>().refresh();
 
       if (mounted) await _maybePresentYesterdayReport();
+      if (mounted) await _handlePendingWidgetAction();
     } catch (error, stackTrace) {
       FlutterError.reportError(
         FlutterErrorDetails(
@@ -164,6 +302,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       return;
     }
     await _maybePresentYesterdayReport();
+    await _handlePendingWidgetAction();
   }
 
   Future<void> _maybePresentYesterdayReport() async {
@@ -223,7 +362,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
 
 
-    if (mounted) unawaited(_maybePresentYesterdayReport());
+    if (mounted) {
+      await _maybePresentYesterdayReport();
+      if (mounted) {
+        await _handlePendingWidgetAction();
+      }
+    }
   }
 
   Widget _createPage(int index) => switch (index) {
@@ -286,6 +430,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _widgetFocusController?.removeListener(_pushWidgetSnapshot);
+    _widgetHomeController?.removeListener(_pushWidgetSnapshot);
+    final widgetSub = _widgetActionSubscription;
+    if (widgetSub != null) unawaited(widgetSub.cancel());
     WidgetsBinding.instance.removeObserver(this);
     _dayBoundaryTimer?.cancel();
     _dayBoundaryTimer = null;

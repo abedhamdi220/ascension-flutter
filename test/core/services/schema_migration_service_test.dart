@@ -19,7 +19,7 @@ void main() {
       await SchemaMigrationService(preferences).run();
 
       expect(preferences.schemaVersion, Constants.schemaVersion);
-      expect(Constants.schemaVersion, 5);
+      expect(Constants.schemaVersion, 6);
     },
   );
 
@@ -37,7 +37,7 @@ void main() {
   });
 
   test(
-    'schema v4 adds historical skill classification without rewriting records',
+    'schema v4 adds historical skill classification and rank snapshots without rewriting records',
     () async {
       SharedPreferences.setMockInitialValues({
         PrefKeys.schemaVersion: 4,
@@ -47,7 +47,7 @@ void main() {
 
       await SchemaMigrationService(preferences).run();
 
-      expect(preferences.schemaVersion, 5);
+      expect(preferences.schemaVersion, 6);
       expect(preferences.onboardingComplete, isTrue);
     },
   );
@@ -55,14 +55,14 @@ void main() {
   test(
     'future schema is rejected without downgrading the stored version',
     () async {
-      SharedPreferences.setMockInitialValues({PrefKeys.schemaVersion: 6});
+      SharedPreferences.setMockInitialValues({PrefKeys.schemaVersion: 7});
       final preferences = await PreferencesManager.create();
 
       await expectLater(
         SchemaMigrationService(preferences).run(),
         throwsA(isA<StateError>()),
       );
-      expect(preferences.schemaVersion, 6);
+      expect(preferences.schemaVersion, 7);
     },
   );
 }

@@ -232,10 +232,10 @@ void main() {
         amountCents: 250000,
       );
 
-      expect(controller.metricsFor(stronger.id)?.levelName, 'Growing');
-      expect(controller.metricsFor(weaker.id)?.levelName, 'Growing');
-      expect(controller.summary.businessLevel, 2);
-      expect(controller.overallProgress, closeTo(0.6666667, 0.000001));
+      expect(controller.metricsFor(stronger.id)?.levelNumber, 1);
+      expect(controller.metricsFor(weaker.id)?.levelNumber, 1);
+      expect(controller.summary.businessLevel, 1);
+      expect(controller.overallProgress, closeTo(0.15, 0.000001));
     },
   );
 }

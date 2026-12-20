@@ -17,6 +17,8 @@ import 'package:life_game/core/models/spend_item_model.dart';
 import 'package:life_game/core/mixins/safe_notify_mixin.dart';
 import 'package:life_game/core/services/attention_service.dart';
 
+enum SpendPauseReason { eyeBreak, manual, targetReached }
+
 @immutable
 class ActiveSpendSession {
   const ActiveSpendSession({
@@ -28,6 +30,8 @@ class ActiveSpendSession {
     required this.targetSeconds,
     this.accumulatedSeconds = 0,
     this.isPaused = false,
+    this.pauseReason,
+    this.targetReachedAcknowledged = false,
   });
 
   final String id;
@@ -42,6 +46,10 @@ class ActiveSpendSession {
   /// Total active seconds accumulated before the current running segment.
   final int accumulatedSeconds;
   final bool isPaused;
+  final SpendPauseReason? pauseReason;
+  /// True after the user explicitly chose to continue beyond the target.
+  /// Persisted so a route/app restart does not show the same target dialog.
+  final bool targetReachedAcknowledged;
 
   int elapsedSeconds(DateTime now) {
     if (isPaused) return accumulatedSeconds;
@@ -50,7 +58,16 @@ class ActiveSpendSession {
         (currentSegment > 0 ? currentSegment ~/ 1000 : 0);
   }
 
-  ActiveSpendSession pauseAt(DateTime at) => ActiveSpendSession(
+  int remainingSeconds(DateTime now) {
+    final left = targetSeconds - elapsedSeconds(now);
+    if (left <= 0) return 0;
+    return left > targetSeconds ? targetSeconds : left;
+  }
+
+  ActiveSpendSession pauseAt(
+    DateTime at, {
+    SpendPauseReason reason = SpendPauseReason.eyeBreak,
+  }) => ActiveSpendSession(
     id: id,
     itemId: itemId,
     itemName: itemName,
@@ -59,6 +76,8 @@ class ActiveSpendSession {
     targetSeconds: targetSeconds,
     accumulatedSeconds: elapsedSeconds(at),
     isPaused: true,
+    pauseReason: reason,
+    targetReachedAcknowledged: targetReachedAcknowledged,
   );
 
   ActiveSpendSession resumeAt(DateTime at) => ActiveSpendSession(
@@ -70,6 +89,9 @@ class ActiveSpendSession {
     targetSeconds: targetSeconds,
     accumulatedSeconds: accumulatedSeconds,
     isPaused: false,
+    pauseReason: null,
+    targetReachedAcknowledged: targetReachedAcknowledged ||
+        pauseReason == SpendPauseReason.targetReached,
   );
 
   Map<String, Object> toJson() => {
@@ -81,6 +103,8 @@ class ActiveSpendSession {
     'targetSeconds': targetSeconds,
     'accumulatedSeconds': accumulatedSeconds,
     'isPaused': isPaused,
+    if (pauseReason != null) 'pauseReason': pauseReason!.name,
+    'targetReachedAcknowledged': targetReachedAcknowledged,
   };
 
   static ActiveSpendSession? tryParse(String? source) {
@@ -96,6 +120,21 @@ class ActiveSpendSession {
       final target = value['targetSeconds'];
       final accumulated = value['accumulatedSeconds'] ?? 0;
       final paused = value['isPaused'] ?? false;
+      final targetReachedAcknowledged =
+          value['targetReachedAcknowledged'] ?? false;
+      final rawPauseReason = value['pauseReason'];
+      SpendPauseReason? pauseReason;
+      if (rawPauseReason is String) {
+        for (final candidate in SpendPauseReason.values) {
+          if (candidate.name == rawPauseReason) {
+            pauseReason = candidate;
+            break;
+          }
+        }
+      } else if (paused == true) {
+        // Legacy paused sessions could only come from an interrupted Eye Break.
+        pauseReason = SpendPauseReason.eyeBreak;
+      }
       if (id is! String ||
           itemId is! String ||
           itemName is! String ||
@@ -104,6 +143,7 @@ class ActiveSpendSession {
           target is! int ||
           accumulated is! int ||
           paused is! bool ||
+          targetReachedAcknowledged is! bool ||
           id.trim().isEmpty ||
           itemId.trim().isEmpty ||
           itemName.trim().isEmpty ||
@@ -123,6 +163,8 @@ class ActiveSpendSession {
         targetSeconds: target,
         accumulatedSeconds: accumulated,
         isPaused: paused,
+        pauseReason: paused ? pauseReason : null,
+        targetReachedAcknowledged: targetReachedAcknowledged,
       );
     } catch (_) {
       return null;
@@ -327,14 +369,20 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
 
   /// Pauses only the active-time accounting for an Eye Break. Spend has no
   /// user-facing pause control; the reason is internal to the eye-rest flow.
-  Future<bool> pauseSpendSessionIfRunning() async {
+  Future<bool> pauseSpendSessionIfRunning({
+    SpendPauseReason reason = SpendPauseReason.eyeBreak,
+    String? expectedSessionId,
+  }) async {
     final session = _activeSpendSession;
     if (_isBusy || session == null || session.isPaused) return false;
+    if (expectedSessionId != null && session.id != expectedSessionId) {
+      return false;
+    }
 
     _isBusy = true;
     notifyListeners();
     try {
-      final paused = session.pauseAt(_clock.stamp());
+      final paused = session.pauseAt(_clock.stamp(), reason: reason);
       await _preferences.setActiveSpendSession(jsonEncode(paused.toJson()));
       _activeSpendSession = paused;
       return true;
@@ -509,13 +557,14 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
   /// Rule 1: 5 minutes playing Schulte table or Stroop effect = +10% focus.
   Future<FocusRecoveryOutcome> finishSchulte({
     required int elapsedSeconds,
+    String? operationKey,
   }) async {
     final score = FocusRules.schulteScore(elapsedSeconds: elapsedSeconds);
     return _applyTimeBasedBrainGameRecovery(
       score: score,
       elapsedSeconds: elapsedSeconds,
       detail: 'Schulte table',
-      operationKey: 'recover:schulte:${_idGenerator.next()}',
+      operationKey: operationKey ?? 'recover:schulte:${_idGenerator.next()}',
     );
   }
 
@@ -525,6 +574,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     required int totalRounds,
     required int averageMilliseconds,
     required int elapsedSeconds,
+    String? operationKey,
   }) async {
     final score = FocusRules.stroopScore(
       correctAnswers: correctAnswers,
@@ -535,7 +585,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       score: score,
       elapsedSeconds: elapsedSeconds,
       detail: 'Stroop effect',
-      operationKey: 'recover:stroop:${_idGenerator.next()}',
+      operationKey: operationKey ?? 'recover:stroop:${_idGenerator.next()}',
     );
   }
 

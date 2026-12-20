@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:life_game/core/clock.dart';
+import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/data/repositories/attention_repository.dart';
 import 'package:life_game/core/data/repositories/points_repository.dart';
@@ -16,8 +17,10 @@ import 'package:life_game/core/models/points_entry_model.dart';
 import 'package:life_game/core/models/progress_model.dart';
 import 'package:life_game/core/services/attention_service.dart';
 import 'package:life_game/core/services/points_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory tempDirectory;
   late Box<ProgressModel> progressBox;
   late Box<PointsEntryModel> pointsBox;
@@ -28,6 +31,7 @@ void main() {
   late GuardedClock clock;
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     tempDirectory = await Directory.systemTemp.createTemp(
       'life-game-progress-services-',
     );
@@ -63,6 +67,7 @@ void main() {
     attentionService = AttentionService(
       progressRepository: progressRepository,
       attentionRepository: attentionRepository,
+      preferences: PreferencesManager(await SharedPreferences.getInstance()),
       clock: clock,
       idGenerator: ids,
     );

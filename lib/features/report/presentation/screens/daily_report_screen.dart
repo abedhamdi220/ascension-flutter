@@ -15,19 +15,21 @@ import 'package:life_game/features/report/presentation/controllers/report_contro
 class DailyReportScreen extends StatelessWidget {
   const DailyReportScreen({required this.dayKey, super.key});
 
-  static const Color _darkScaffoldBg = Color(0xFF101114);
-  static const Color _darkTitleText = Color(0xFFF0ECE4);
-  static const Color _lightTitleText = Color(0xFF2E2922);
+  static const Color _darkScaffoldBg = AppColors.colorFF101114;
+  static const Color _darkTitleText = AppColors.focusSchulteHeaderDarkForeground;
+  static const Color _lightTitleText = AppColors.focusSchulteStatLightForeground;
 
   final String dayKey;
 
   static final NumberFormat _numbers = NumberFormat.decimalPattern('en');
 
   String _tierName(AppStrings strings, DayTierEnum tier) => switch (tier) {
-    DayTierEnum.low => strings.reportRankLow,
-    DayTierEnum.middle => strings.reportRankMiddle,
-    DayTierEnum.high => strings.reportRankHigh,
-    DayTierEnum.extraordinary => strings.reportRankExtraordinary,
+    DayTierEnum.blackIron => strings.reportRankBlackIron,
+    DayTierEnum.bronze => strings.reportRankBronze,
+    DayTierEnum.silver => strings.reportRankSilver,
+    DayTierEnum.gold => strings.reportRankGold,
+    DayTierEnum.epic => strings.reportRankEpic,
+    DayTierEnum.legendary => strings.reportRankLegendary,
   };
 
   String _zoneName(AppStrings strings, AttentionZoneEnum zone) =>
@@ -66,14 +68,14 @@ class DailyReportScreen extends StatelessWidget {
         ? AppColors.darkChipSelectedBorder
         : AppColors.lightChipSelectedBorder;
     final accentGold = isDark
-        ? const Color(0xFFC5A36D)
-        : const Color(0xFF936D38);
+        ? AppColors.onboardingLightCycleSelectedBorder
+        : AppColors.focusSchulteStatLightAccent;
     final textPrimary = isDark
-        ? const Color(0xFFEEEAE2)
-        : const Color(0xFF332E27);
+        ? AppColors.focusSchulteStatDarkForeground
+        : AppColors.skillTreeHeroLightTitle;
     final textMuted = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -145,6 +147,36 @@ class DailyReportScreen extends StatelessWidget {
                       fontWeight: FontWeight.w400,
                     ),
                   ),
+                  if (report.rank.nextTier == DayTierEnum.epic &&
+                      report.totalCharacterXp > 20 &&
+                      !report.rank.epicSalesMet) ...[
+                    AppSizes.gapH4,
+                    Text(
+                      strings.epicSalesHint(
+                        _money(report.rank.requirements.epicMinSalesCents)
+                            .replaceFirst('\$', ''),
+                      ),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: textMuted,
+                        fontSize: AppSizes.scale(12),
+                      ),
+                    ),
+                  ] else if (report.rank.nextTier == DayTierEnum.legendary &&
+                      report.totalCharacterXp > 25 &&
+                      !report.rank.legendaryHeartMet) ...[
+                    AppSizes.gapH4,
+                    Text(
+                      strings.legendaryHeartHint(
+                        report.rank.requirements.legendaryMinHeartSkillXp,
+                      ),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: textMuted,
+                        fontSize: AppSizes.scale(12),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -253,10 +285,12 @@ class DailyReportScreen extends StatelessWidget {
   }
 
   String _rankRange(AppStrings strings, DayTierEnum tier) => switch (tier) {
-    DayTierEnum.low => strings.reportRangeLow,
-    DayTierEnum.middle => strings.reportRangeMiddle,
-    DayTierEnum.high => strings.reportRangeHigh,
-    DayTierEnum.extraordinary => strings.reportRangeExtraordinary,
+    DayTierEnum.blackIron => strings.reportRangeBlackIron,
+    DayTierEnum.bronze => strings.reportRangeBronze,
+    DayTierEnum.silver => strings.reportRangeSilver,
+    DayTierEnum.gold => strings.reportRangeGold,
+    DayTierEnum.epic => strings.reportRangeEpic,
+    DayTierEnum.legendary => strings.reportRangeLegendary,
   };
 }
 
@@ -276,11 +310,11 @@ class _MetricRow extends StatelessWidget {
         ? AppColors.editorialCardDarkBorder
         : AppColors.editorialCardLightBorder;
     final textPrimary = isDark
-        ? const Color(0xFFEEEAE2)
-        : const Color(0xFF332E27);
+        ? AppColors.focusSchulteStatDarkForeground
+        : AppColors.skillTreeHeroLightTitle;
     final textMuted = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
 
     return AppCard(
       flat: true,

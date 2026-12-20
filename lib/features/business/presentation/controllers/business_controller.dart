@@ -241,7 +241,7 @@ class BusinessController extends ChangeNotifier with SafeNotifyMixin {
     // queue. Cached dashboard metrics may be one event behind another write.
     final latestMetrics = BusinessRules.metricsFor(
       project,
-      _transactionRepository.getAll(),
+      _transactionRepository.getForProject(projectId),
     );
     BusinessRules.validateTransaction(
       currentBalanceCents: latestMetrics.balanceCents,

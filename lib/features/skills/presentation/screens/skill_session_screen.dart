@@ -146,7 +146,8 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
 
   Future<void> _runEyeRestBreak() async {
     if (!mounted || _ending || _eyeRestDialogVisible) {
-      _screenTimeTracker.completeBreak();
+      // The overlay was not shown; preserve the pending break for a safe route.
+      _screenTimeTracker.deferPendingBreak();
       return;
     }
 
@@ -155,36 +156,81 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
     if (before == null || !_ownsSession(before)) {
       _screenTimeScope.setActive(false);
       _syncRefreshTimer(shouldRun: false);
-      _screenTimeTracker.completeBreak();
+      _screenTimeTracker.deferPendingBreak();
       return;
     }
 
     final sessionId = before.id;
+    final breakGeneration = _screenTimeTracker.breakGeneration;
+    final isInterruptedRecovery =
+        _screenTimeTracker.breakOrigin ==
+        EyeBreakRequestOrigin.interruptedSessionRecovery;
+    if (before.isPaused && !isInterruptedRecovery) {
+      // A manually paused session is not an Eye Break recovery obligation.
+      _screenTimeScope.setActive(false);
+      _screenTimeTracker.deferPendingBreak();
+      return;
+    }
     _eyeRestDialogVisible = true;
     _screenTimeScope.setActive(false);
     var pausedByReminder = false;
+    var shouldResumeAfterBreak = before.isPaused && isInterruptedRecovery;
+    var breakShown = false;
+    var pauseFailed = false;
+    var presentationFailed = false;
+    var breakCancelled = false;
 
     try {
+      // The reminder has already become due. Persist its recovery marker before
+      // awaiting session storage so disabling reminders or process death cannot
+      // discard this outstanding break.
+      final recoveryPersisted = await _screenTimeTracker
+          .markPendingBreakAsInterruptedSessionRecovery();
+      if (!recoveryPersisted) {
+        pauseFailed = true;
+        throw StateError(
+          'The eye-rest recovery state could not be saved. The session was not paused.',
+        );
+      }
+      if (!_screenTimeTracker.isBreakCurrent(breakGeneration)) {
+        breakCancelled = true;
+        return;
+      }
       if (!before.isPaused) {
         pausedByReminder = await service.pauseActiveSessionIfRunning();
+        shouldResumeAfterBreak = pausedByReminder;
       }
       _syncRefreshTimer(shouldRun: false);
       final latest = service.activeSession;
-      if (!pausedByReminder &&
-          latest != null &&
-          latest.id == sessionId &&
-          !latest.isPaused) {
+      if (latest == null ||
+          latest.id != sessionId ||
+          latest.skillId != widget.skillId) {
+        // The owning session ended or changed while the pause request was in
+        // flight. Do not display an Eye Break over a different route/session.
+        return;
+      }
+      if (!pausedByReminder && !latest.isPaused) {
+        pauseFailed = true;
         throw StateError('The practice session could not be paused for Eye Rest.');
+      }
+      if (!_screenTimeTracker.isBreakCurrent(breakGeneration)) {
+        breakCancelled = true;
+        return;
       }
 
       await _setWakelockEnabled(false);
-      if (mounted) {
-        await EyeBreakOverlay.show(
+      if (mounted && _screenTimeTracker.isBreakCurrent(breakGeneration)) {
+        final overlayResult = await EyeBreakOverlay.show(
           context,
           returnLabel: widget.skillName,
         );
+        breakShown = overlayResult != null;
+        presentationFailed = overlayResult == null;
+      } else {
+        breakCancelled = true;
       }
     } catch (error) {
+      presentationFailed = true;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not start the eye-rest break: $error')),
@@ -193,7 +239,7 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
     } finally {
       final current = service.activeSession;
       if (mounted &&
-          pausedByReminder &&
+          shouldResumeAfterBreak &&
           current != null &&
           current.id == sessionId &&
           current.skillId == widget.skillId &&
@@ -211,7 +257,18 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
 
       final currentAfterBreak = service.activeSession;
       _eyeRestDialogVisible = false;
-      _screenTimeTracker.completeBreak();
+      if (breakShown && _screenTimeTracker.isBreakCurrent(breakGeneration)) {
+        _screenTimeTracker.completeBreak();
+      } else if (breakCancelled ||
+          !_screenTimeTracker.isBreakCurrent(breakGeneration)) {
+        // A newer/cancelled break must not be completed by this stale route.
+      } else if (pauseFailed || presentationFailed) {
+        _screenTimeTracker.deferPendingBreak(
+          retryDelay: const Duration(seconds: 2),
+        );
+      } else {
+        _screenTimeTracker.deferPendingBreak();
+      }
       if (mounted) {
         setState(() {
           _lastPausedState = currentAfterBreak?.isPaused;

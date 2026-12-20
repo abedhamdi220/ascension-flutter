@@ -18,6 +18,8 @@ import 'package:life_game/core/models/goal_model.dart';
 import 'package:life_game/core/models/task_model.dart';
 import 'package:life_game/core/models/achievement_model.dart';
 import 'package:life_game/core/models/inventory_selection_model.dart';
+import 'package:life_game/core/models/daily_rank_snapshot_model.dart';
+import 'package:life_game/core/data/local/daily_rank_snapshot_hive_adapter.dart';
 import 'package:life_game/core/data/local/inventory_hive_adapter.dart';
 import 'package:life_game/core/data/local/plan_hive_adapters.dart';
 import 'package:life_game/core/data/local/business_hive_adapters.dart';
@@ -126,6 +128,9 @@ class HiveService {
     if (!Hive.isAdapterRegistered(HiveTypeIds.inventorySelection)) {
       Hive.registerAdapter(InventorySelectionModelAdapter());
     }
+    if (!Hive.isAdapterRegistered(HiveTypeIds.dailyRankSnapshot)) {
+      Hive.registerAdapter(DailyRankSnapshotModelAdapter());
+    }
   }
 
   static Future<void> _openBoxes(Set<String> openedByAttempt) async {
@@ -144,6 +149,7 @@ class HiveService {
     await _open<TaskModel>(BoxNames.task, openedByAttempt);
     await _open<AchievementModel>(BoxNames.achievement, openedByAttempt);
     await _open<InventorySelectionModel>(BoxNames.inventory, openedByAttempt);
+    await _open<DailyRankSnapshotModel>(BoxNames.dailyRankSnapshot, openedByAttempt);
   }
 
   static Future<Box<T>> _open<T>(

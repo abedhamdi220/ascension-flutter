@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/theme/app_font_sizes.dart';
-import 'package:life_game/core/domain/business_rules.dart';
 import 'package:life_game/core/enums/project_txn_type_enum.dart';
 import 'package:life_game/core/enums/request_status_enum.dart';
 import 'package:life_game/core/theme/app_theme.dart';
@@ -52,7 +51,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
 
   Future<void> _runEyeBreak() async {
     if (!mounted) {
-      _screenTimeTracker.completeBreak();
+      _screenTimeTracker.deferPendingBreak();
       return;
     }
     // A break can become due in the same frame that a transaction sheet is
@@ -62,8 +61,12 @@ class _ProjectScreenState extends State<ProjectScreen> {
       _screenTimeTracker.deferPendingBreak();
       return;
     }
-    if (_isEyeBreakOpen) return;
+    if (_isEyeBreakOpen) {
+      _screenTimeTracker.deferPendingBreak();
+      return;
+    }
 
+    final breakGeneration = _screenTimeTracker.breakGeneration;
     _isEyeBreakOpen = true;
     try {
       final returnLabel = context
@@ -71,7 +74,19 @@ class _ProjectScreenState extends State<ProjectScreen> {
               .projectById(widget.projectId)
               ?.name ??
           'your project';
-      await EyeBreakOverlay.show(context, returnLabel: returnLabel);
+      if (!_screenTimeTracker.isBreakCurrent(breakGeneration)) return;
+      final overlayResult = await EyeBreakOverlay.show(
+        context,
+        returnLabel: returnLabel,
+      );
+      if (!_screenTimeTracker.isBreakCurrent(breakGeneration)) return;
+      if (overlayResult != null) {
+        _screenTimeTracker.completeBreak();
+      } else {
+        _screenTimeTracker.deferPendingBreak(
+          retryDelay: const Duration(seconds: 2),
+        );
+      }
     } catch (error, stackTrace) {
       FlutterError.reportError(
         FlutterErrorDetails(
@@ -86,9 +101,13 @@ class _ProjectScreenState extends State<ProjectScreen> {
           const SnackBar(content: Text('Could not present the eye-rest break.')),
         );
       }
+      if (_screenTimeTracker.isBreakCurrent(breakGeneration)) {
+        _screenTimeTracker.deferPendingBreak(
+          retryDelay: const Duration(seconds: 2),
+        );
+      }
     } finally {
       _isEyeBreakOpen = false;
-      _screenTimeTracker.completeBreak();
     }
   }
 

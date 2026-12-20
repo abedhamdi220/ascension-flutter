@@ -59,14 +59,20 @@ class _NestedNavigatorHarnessState extends State<_NestedNavigatorHarness> {
 
   Widget _homePage(BuildContext context) => Scaffold(
     body: Center(
-      child: FilledButton(
-        onPressed: () => Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(
-            settings: const RouteSettings(name: '/profile'),
-            builder: _profilePage,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Home tab'),
+          FilledButton(
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/profile'),
+                builder: _profilePage,
+              ),
+            ),
+            child: const Text('Open profile'),
           ),
-        ),
-        child: const Text('Open profile'),
+        ],
       ),
     ),
   );

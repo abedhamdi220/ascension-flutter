@@ -306,12 +306,12 @@ class _SkillPageState extends State<SkillPage> {
                   decoration: BoxDecoration(
                     color: isDark
                         ? AppColors.skillDetailHeroBackground
-                        : const Color(0xFFFBF8F2),
+                        : AppColors.skillTreeNodeLightBackground,
                     borderRadius: BorderRadius.circular(AppSizes.scale(15)),
                     border: Border.all(
                       color: isDark
                           ? AppColors.skillDetailHeroBorder
-                          : const Color(0xFFDED6CA),
+                          : AppColors.skillTreeNodeLightBorder,
                       width: AppSizes.borderWidth,
                     ),
                   ),
@@ -324,12 +324,12 @@ class _SkillPageState extends State<SkillPage> {
                         decoration: BoxDecoration(
                           color: isDark
                               ? AppColors.skillDetailMedalBackground
-                              : const Color(0xFFF0E9DD),
+                              : AppColors.professionSkillLightIconBackground,
                           borderRadius: BorderRadius.circular(AppSizes.scale(13)),
                           border: Border.all(
                             color: isDark
                                 ? AppColors.skillDetailMedalBorder
-                                : const Color(0xFFD7C9B6),
+                                : AppColors.professionSkillLightIconBorder,
                           ),
                         ),
                         child: showStrengthArtwork
@@ -354,7 +354,7 @@ class _SkillPageState extends State<SkillPage> {
                             size: AppSizes.scale(28),
                             color: isDark
                                 ? AppColors.skillDetailMedalIcon
-                                : const Color(0xFF8F6C3B),
+                                : AppColors.professionSkillLightIconColor,
                           ),
                         ),
                       ),
@@ -456,7 +456,7 @@ class _SkillPageState extends State<SkillPage> {
                             : AppColors.skillDetailRingLightCenter,
                         borderColor: isDark
                             ? AppColors.skillDetailRingDarkBorder
-                            : const Color(0xFFA58757),
+                            : AppColors.focusSpendRingBorderLight,
                         borderWidth: AppSizes.scale(1),
                         showGlow: false,
                         child: FittedBox(
@@ -722,11 +722,11 @@ class _ActivityPill extends StatelessWidget {
         ? AppColors.skillDetailPillDark
         : AppColors.skillDetailPillLight;
     final text = isDark
-        ? (selected ? const Color(0xFFE5C88F) : AppColors.skillDetailPillDarkText)
-        : (selected ? const Color(0xFF4E3A1D) : AppColors.skillDetailPillLightText);
+        ? (selected ? AppColors.onboardingDarkCycleSelectedForeground : AppColors.skillDetailPillDarkText)
+        : (selected ? AppColors.onboardingLightCycleSelectedForeground : AppColors.skillDetailPillLightText);
     final border = isDark
-        ? (selected ? const Color(0xFF866B42) : AppColors.skillDetailPillDarkBorder)
-        : (selected ? const Color(0xFFC5A36D) : AppColors.skillDetailPillLightBorder);
+        ? (selected ? AppColors.onboardingDarkCycleSelectedBorder : AppColors.skillDetailPillDarkBorder)
+        : (selected ? AppColors.onboardingLightCycleSelectedBorder : AppColors.skillDetailPillLightBorder);
 
     return Semantics(
       button: true,
@@ -747,8 +747,8 @@ class _ActivityPill extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: selected
                       ? (isDark
-                      ? const Color(0xFF332B1D)
-                      : const Color(0xFFE7D7B9))
+                      ? AppColors.onboardingDarkCycleSelectedBackground
+                      : AppColors.onboardingLightCycleSelectedBackground)
                       : background,
                   border: Border.all(color: border, width: selected ? 1.2 : 1),
                   borderRadius: BorderRadius.circular(99),
@@ -1232,7 +1232,7 @@ class _FoundationTimerPanel extends StatelessWidget {
                   : AppColors.skillDetailRingLightCenter,
               borderColor: isDark
                   ? AppColors.skillSessionRingBorder
-                  : const Color(0xFFA58757),
+                  : AppColors.focusSpendRingBorderLight,
               borderWidth: AppSizes.scale(1),
               child: Padding(
                 padding: EdgeInsets.all(AppSizes.s8),

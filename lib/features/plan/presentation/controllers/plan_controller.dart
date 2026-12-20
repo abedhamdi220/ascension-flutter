@@ -545,7 +545,7 @@ class PlanController extends ChangeNotifier with SafeNotifyMixin {
         await _taskRepository.cancelTask(taskId);
       }
       final event = await _completeGoalIfReady(goal);
-      if (event == null) _reload();
+      _reload();
       return event;
     } catch (error, stackTrace) {
       await _attemptRollback(

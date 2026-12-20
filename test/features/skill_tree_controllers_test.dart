@@ -7,6 +7,7 @@ import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/data/repositories/characteristic_repository.dart';
 import 'package:life_game/core/data/repositories/points_repository.dart';
+import 'package:life_game/core/data/repositories/progress_repository.dart';
 import 'package:life_game/core/data/repositories/profession_repository.dart';
 import 'package:life_game/core/data/repositories/skill_repository.dart';
 import 'package:life_game/core/enums/points_source_enum.dart';
@@ -14,9 +15,11 @@ import 'package:life_game/core/enums/skill_kind_enum.dart';
 import 'package:life_game/core/id_generator.dart';
 import 'package:life_game/core/models/characteristic_model.dart';
 import 'package:life_game/core/models/points_entry_model.dart';
+import 'package:life_game/core/models/progress_model.dart';
 import 'package:life_game/core/models/profession_model.dart';
 import 'package:life_game/core/models/skill_model.dart';
 import 'package:life_game/core/services/skill_session_deletion_guard.dart';
+import 'package:life_game/core/services/points_service.dart';
 import 'package:life_game/features/foundation/presentation/controllers/foundation_controller.dart';
 import 'package:life_game/features/profession/presentation/controllers/profession_controller.dart';
 
@@ -26,6 +29,7 @@ void main() {
   late Box<ProfessionModel> professionBox;
   late Box<CharacteristicModel> characteristicBox;
   late Box<PointsEntryModel> pointsBox;
+  late Box<ProgressModel> progressBox;
   late _FaultInjectingSkillRepository skillRepository;
   late _FaultInjectingCharacteristicRepository characteristicRepository;
   late ProfessionRepository professionRepository;
@@ -53,6 +57,7 @@ void main() {
       HiveTypeIds.pointsEntry,
       PointsEntryModelAdapter(),
     );
+    _registerAdapter<ProgressModel>(HiveTypeIds.progress, ProgressModelAdapter());
 
     skillBox = await Hive.openBox<SkillModel>('skillBox');
     professionBox = await Hive.openBox<ProfessionModel>('professionBox');
@@ -60,6 +65,7 @@ void main() {
       'characteristicBox',
     );
     pointsBox = await Hive.openBox<PointsEntryModel>('ledgerBox');
+    progressBox = await Hive.openBox<ProgressModel>('progressBox');
 
     skillRepository = _FaultInjectingSkillRepository(skillBox);
     characteristicRepository = _FaultInjectingCharacteristicRepository(
@@ -67,13 +73,20 @@ void main() {
     );
     professionRepository = ProfessionRepository(professionBox);
     pointsRepository = PointsRepository(pointsBox);
+    final progressRepository = ProgressRepository(progressBox);
     sessionGuard = _FakeSkillSessionDeletionGuard();
     clock = GuardedClock(ManualClock(DateTime(2026, 12, 12, 10)));
     final ids = IdGenerator(clock: clock, random: Random(13));
+    final pointsService = PointsService(
+      progressRepository: progressRepository,
+      pointsRepository: pointsRepository,
+      clock: clock,
+    );
 
     foundationController = FoundationController(
       skillRepository: skillRepository,
       pointsRepository: pointsRepository,
+      pointsService: pointsService,
       sessionGuard: sessionGuard,
       idGenerator: ids,
       clock: clock,

@@ -77,7 +77,7 @@ class _GoalCompletePage extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // V11.4 Editorial Palette Tokens
-    final baseBg = isDark ? const Color(0xFF101114) : const Color(0xFFF4EFE6);
+    final baseBg = isDark ? AppColors.colorFF101114 : AppColors.lightPageBackgroundStart;
     final cardBg = isDark
         ? AppColors.editorialCardDarkBackground
         : AppColors.editorialCardLightBackground;
@@ -85,20 +85,20 @@ class _GoalCompletePage extends StatelessWidget {
         ? AppColors.editorialCardDarkBorder
         : AppColors.editorialCardLightBorder;
     final primaryText = isDark
-        ? const Color(0xFFF0E8DA)
-        : const Color(0xFF2E2922);
+        ? AppColors.colorFFF0E8DA
+        : AppColors.focusSchulteStatLightForeground;
     final mutedText = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final goldAccent = isDark
-        ? const Color(0xFFC5A36D)
-        : const Color(0xFF936D38);
+        ? AppColors.onboardingLightCycleSelectedBorder
+        : AppColors.focusSchulteStatLightAccent;
     final ringTrack = isDark
-        ? const Color(0xFF39332A)
-        : const Color(0xFFDED3C0);
+        ? AppColors.colorFF39332A
+        : AppColors.colorFFDED3C0;
     final ringInner = isDark
-        ? const Color(0xFF18191C)
-        : const Color(0xFFFBF7EF);
+        ? AppColors.colorFF18191C
+        : AppColors.skillDetailHistoryLight;
     final chipOnBg = isDark
         ? AppColors.darkChipSelectedBackground
         : AppColors.lightChipSelectedBackground;
@@ -160,7 +160,7 @@ class _GoalCompletePage extends StatelessWidget {
                                       child: CustomPaint(
                                         size: const Size(300, 300),
                                         painter: _AchievementRaysPainter(
-                                          color: const Color(0xFFD4AF37)
+                                          color: AppColors.skillTreeRingDarkColor
                                               .withValues(
                                                 alpha: isDark ? 0.19 : 0.22,
                                               ),
@@ -312,26 +312,26 @@ class _GoalCompletePage extends StatelessWidget {
                                 end: Alignment.bottomRight,
                                 colors: isDark
                                     ? const [
-                                        Color(0xFFE0BE73),
-                                        Color(0xFFA77B37),
+                                        AppColors.skillDetailActionDarkStart,
+                                        AppColors.skillDetailActionDarkEnd,
                                       ]
                                     : const [
-                                        Color(0xFFE2C27D),
-                                        Color(0xFFB98741),
+                                        AppColors.colorFFE2C27D,
+                                        AppColors.colorFFB98741,
                                       ],
                               ),
                               border: Border.all(
                                 color: isDark
-                                    ? const Color(0xFFE9CE8D)
+                                    ? AppColors.skillDetailActionDarkBorder
                                         .withValues(alpha: 0.55)
-                                    : const Color(0xFFC39B5C),
+                                    : AppColors.colorFFC39B5C,
                               ),
                             ),
                             child: Text(
                               strings.continueLabel,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: const Color(0xFF21190D),
+                                color: AppColors.skillDetailActionDarkText,
                                 fontSize: AppSizes.font(15, min: 14, max: 16),
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.3,

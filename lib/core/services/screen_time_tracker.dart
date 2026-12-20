@@ -4,12 +4,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/domain/screen_time_accumulator.dart';
+import 'package:life_game/core/services/eye_break_notification_service.dart';
+
+enum EyeBreakRequestOrigin { automaticReminder, interruptedSessionRecovery }
 
 class ScreenTimeTracker with WidgetsBindingObserver {
   ScreenTimeTracker({
     required this._preferences,
     ValueListenable<bool>? overlayVisibility,
     this._monotonicNow,
+    this._notificationService,
   }) : _overlayVisibility = overlayVisibility {
     _overlaySuspended = overlayVisibility?.value ?? false;
     overlayVisibility?.addListener(_handleOverlayVisibilityChanged);
@@ -17,26 +21,45 @@ class ScreenTimeTracker with WidgetsBindingObserver {
     final state = binding.lifecycleState;
     _isForeground = state == null || state == AppLifecycleState.resumed;
     binding.addObserver(this);
+    final notifications = _notificationService;
+    if (_isForeground && notifications != null) {
+      unawaited(_restoreBreakDueOrCancel(notifications));
+    }
   }
 
   final PreferencesManager _preferences;
   final ValueListenable<bool>? _overlayVisibility;
   final Duration Function()? _monotonicNow;
+  final EyeBreakNotificationService? _notificationService;
   final Stopwatch _stopwatch = Stopwatch()..start();
   final ScreenTimeAccumulator _accumulator = ScreenTimeAccumulator();
   final Map<Object, _ScreenTimeRegistration> _scopes = {};
 
   Timer? _timer;
+  Timer? _retryTimer;
+  Timer? _notificationPersistRetryTimer;
   bool _isForeground = true;
   bool _overlaySuspended = false;
   bool _breakPending = false;
   bool _breakDispatched = false;
+  bool _persistingBreakDue = false;
+  EyeBreakRequestOrigin? _breakOrigin;
+  int _breakGeneration = 0;
   bool _disposed = false;
 
   Duration _now() => _monotonicNow?.call() ?? _stopwatch.elapsed;
 
   int get activeSeconds => _accumulator.elapsed(_now()).inSeconds;
   bool get isBreakPending => _breakPending;
+  EyeBreakRequestOrigin? get breakOrigin => _breakOrigin;
+
+  /// A generation token protects async overlay flows from a break that was
+  /// cancelled, completed, or replaced while an awaited operation was running.
+  int get breakGeneration => _breakGeneration;
+
+  bool isBreakCurrent(int generation) =>
+      !_disposed && _breakPending && generation == _breakGeneration;
+
   bool get isTracking => _shouldTrack && _preferences.eyeBreakEnabled;
 
   bool get _hasActiveScope => _scopes.values.any((scope) => scope.active);
@@ -91,6 +114,14 @@ class ScreenTimeTracker with WidgetsBindingObserver {
 
   void _sync() {
     if (_breakPending) {
+      // Disabling reminders cancels only automatically generated reminders.
+      // A session already paused for Eye Break is an outstanding recovery
+      // obligation and must remain recoverable even while reminders are off.
+      if (!_preferences.eyeBreakEnabled &&
+          _breakOrigin == EyeBreakRequestOrigin.automaticReminder) {
+        _clearPendingBreak();
+        return;
+      }
       _accumulator.pause(_now());
       _timer?.cancel();
       _timer = null;
@@ -109,16 +140,169 @@ class ScreenTimeTracker with WidgetsBindingObserver {
     _timer = null;
   }
 
-  void requestBreak() {
-    if (_disposed || _breakPending) return;
+  void requestBreak({
+    EyeBreakRequestOrigin origin = EyeBreakRequestOrigin.automaticReminder,
+  }) {
+    if (_disposed) return;
+    if (_breakPending) {
+      // An interrupted session takes precedence over an automatic reminder.
+      // Never downgrade a recovery request back to an optional reminder.
+      if (origin == EyeBreakRequestOrigin.interruptedSessionRecovery) {
+        _notificationPersistRetryTimer?.cancel();
+        _notificationPersistRetryTimer = null;
+        if (_retryTimer != null) {
+          _retryTimer?.cancel();
+          _retryTimer = null;
+          _breakDispatched = false;
+        }
+        _breakOrigin = origin;
+        _persistBreakDue();
+        _sync();
+      }
+      return;
+    }
     _accumulator.pause(_now());
     _timer?.cancel();
     _timer = null;
     _breakPending = true;
     _breakDispatched = false;
+    _breakOrigin = origin;
+    _breakGeneration++;
+    if (origin == EyeBreakRequestOrigin.interruptedSessionRecovery ||
+        _preferences.eyeBreakEnabled) {
+      _persistBreakDue();
+    }
     // _sync dispatches once. Calling _dispatchPendingBreak before it would
     // retry immediately when the callback invokes deferPendingBreak().
     _sync();
+  }
+
+  /// Promotes a dispatched due reminder to a durable recovery obligation
+  /// before its owning session performs an asynchronous pause.
+  ///
+  /// Persisting this first closes the process-death window between the session
+  /// pause and recording why that pause must be recovered. If Settings disables
+  /// reminders while the pause is in flight, the due obligation is preserved.
+  Future<bool> markPendingBreakAsInterruptedSessionRecovery() async {
+    if (_disposed) return false;
+    _notificationPersistRetryTimer?.cancel();
+    _notificationPersistRetryTimer = null;
+    if (!_breakPending) {
+      _accumulator.pause(_now());
+      _timer?.cancel();
+      _timer = null;
+      _breakPending = true;
+      _breakDispatched = true;
+      _breakGeneration++;
+    }
+    _breakOrigin = EyeBreakRequestOrigin.interruptedSessionRecovery;
+
+    // This write is awaited before the owning session is paused. If the
+    // process dies immediately after the pause is persisted, Android already
+    // has a durable recovery marker and can restore the break on cold start.
+    final notifications = _notificationService;
+    if (notifications == null) return true;
+    try {
+      final persisted = await notifications.markRecoveryBreakDue();
+      if (!persisted) _persistBreakDue();
+      return persisted;
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'life game screen-time tracker',
+          context: ErrorDescription(
+            'while durably marking an interrupted-session Eye Break',
+          ),
+        ),
+      );
+      _persistBreakDue();
+      return false;
+    }
+  }
+
+  void _persistBreakDue({int attempt = 1}) {
+    final notifications = _notificationService;
+    final origin = _breakOrigin;
+    if (_disposed ||
+        notifications == null ||
+        _persistingBreakDue ||
+        !_breakPending ||
+        origin == null ||
+        (origin == EyeBreakRequestOrigin.automaticReminder &&
+            !_preferences.eyeBreakEnabled)) {
+      return;
+    }
+    _persistingBreakDue = true;
+    unawaited(() async {
+      var persisted = false;
+      try {
+        persisted = origin == EyeBreakRequestOrigin.interruptedSessionRecovery
+            ? await notifications.markRecoveryBreakDue()
+            : await notifications.markBreakDue();
+      } catch (error, stackTrace) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stackTrace,
+            library: 'life game screen-time tracker',
+            context: ErrorDescription('while persisting an Eye Break request'),
+          ),
+        );
+      } finally {
+        _persistingBreakDue = false;
+      }
+      if (_disposed || !_breakPending) {
+        // A reminder may have been acknowledged/cancelled while its native
+        // write was still in flight. Clear a late write after it completes so
+        // disabling or completing the break cannot leave a stale marker that
+        // resurrects on the next cold start. dispose() deliberately leaves
+        // _breakPending intact for outstanding recovery obligations, so only
+        // a marker whose request was already cleared is acknowledged here.
+        if (!_breakPending && persisted) {
+          if (origin == EyeBreakRequestOrigin.automaticReminder) {
+            await notifications.ackAutomaticBreakDue();
+          } else {
+            await notifications.ackBreakDue();
+          }
+        }
+        return;
+      }
+      // The request may have been promoted while the native write was in
+      // flight. Persist the new origin before considering the hand-off done.
+      if (_breakOrigin != origin) {
+        _persistBreakDue();
+        return;
+      }
+      if (origin == EyeBreakRequestOrigin.automaticReminder &&
+          !_preferences.eyeBreakEnabled) {
+        return;
+      }
+      if (persisted) {
+        _notificationPersistRetryTimer?.cancel();
+        _notificationPersistRetryTimer = null;
+        return;
+      }
+      if (attempt < 3) {
+        _notificationPersistRetryTimer?.cancel();
+        _notificationPersistRetryTimer = Timer(
+          Duration(seconds: attempt),
+          () {
+            _notificationPersistRetryTimer = null;
+            _persistBreakDue(attempt: attempt + 1);
+          },
+        );
+      } else {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: StateError('Could not persist the pending Eye Break.'),
+            library: 'life game screen-time tracker',
+            context: ErrorDescription('while persisting an Eye Break request'),
+          ),
+        );
+      }
+    }());
   }
 
   void _onTick(Timer timer) {
@@ -146,6 +330,8 @@ class ScreenTimeTracker with WidgetsBindingObserver {
     _accumulator.pause(_now());
     _breakPending = true;
     _breakDispatched = false;
+    _breakOrigin = EyeBreakRequestOrigin.automaticReminder;
+    _persistBreakDue();
     _timer?.cancel();
     _timer = null;
     _dispatchPendingBreak();
@@ -175,27 +361,140 @@ class ScreenTimeTracker with WidgetsBindingObserver {
         ),
       );
 
-      completeBreak();
+      deferPendingBreak(retryDelay: const Duration(seconds: 2));
     }
   }
 
-  void deferPendingBreak() {
+  void onEyeBreakEnabledChanged(bool enabled) {
+    if (_disposed) return;
+    if (!enabled &&
+        _breakOrigin == EyeBreakRequestOrigin.automaticReminder) {
+      _clearPendingBreak();
+      return;
+    }
+    // Recovery requests are not optional reminders. Disabling future
+    // reminders must not clear a break whose owning session was already
+    // paused and persisted for Eye Break.
+    _sync();
+  }
+
+  void _clearPendingBreak() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _notificationPersistRetryTimer?.cancel();
+    _notificationPersistRetryTimer = null;
+    _breakPending = false;
+    _breakDispatched = false;
+    _breakGeneration++;
+    final clearedOrigin = _breakOrigin;
+    _breakOrigin = null;
+    _accumulator.reset();
+    _timer?.cancel();
+    _timer = null;
+    final notifications = _notificationService;
+    if (notifications != null) {
+      if (clearedOrigin == EyeBreakRequestOrigin.automaticReminder) {
+        unawaited(notifications.ackAutomaticBreakDue());
+      }
+      unawaited(notifications.cancelAlarmOnly());
+    }
+  }
+
+  void deferPendingBreak({Duration? retryDelay}) {
     if (_disposed || !_breakPending) return;
+    _retryTimer?.cancel();
+    if (retryDelay != null && retryDelay > Duration.zero) {
+      _breakDispatched = true;
+      _retryTimer = Timer(retryDelay, () {
+        _retryTimer = null;
+        if (_disposed || !_breakPending) return;
+        _breakDispatched = false;
+        _sync();
+      });
+      return;
+    }
+    _retryTimer = null;
     _breakDispatched = false;
   }
 
   void completeBreak() {
     if (_disposed || !_breakPending) return;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _notificationPersistRetryTimer?.cancel();
+    _notificationPersistRetryTimer = null;
     _breakPending = false;
     _breakDispatched = false;
+    _breakOrigin = null;
+    _breakGeneration++;
     _accumulator.reset();
+    final notifications = _notificationService;
+    if (notifications != null) {
+      unawaited(notifications.ackBreakDue());
+      unawaited(notifications.cancelAlarmOnly());
+    }
     _sync();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final wasForeground = _isForeground;
     _isForeground = state == AppLifecycleState.resumed;
+    final notifications = _notificationService;
+    if (_isForeground) {
+      if (notifications != null) {
+        unawaited(_restoreBreakDueOrCancel(notifications));
+      }
+    } else if (wasForeground && notifications != null) {
+      if (_breakPending && _preferences.eyeBreakEnabled) {
+        unawaited(notifications.showNow());
+      } else if (!_disposed &&
+          !_overlaySuspended &&
+          _hasActiveScope &&
+          _preferences.eyeBreakEnabled) {
+        final totalSeconds = _preferences.eyeBreakEveryMinutes * 60;
+        final remaining = totalSeconds - activeSeconds;
+        unawaited(notifications.schedule(delaySeconds: remaining > 0 ? remaining : 0));
+      }
+    }
     _sync();
+  }
+
+  Future<void> _restoreBreakDueOrCancel(
+    EyeBreakNotificationService notifications,
+  ) async {
+    // Recovery obligations take precedence and survive a disabled reminder
+    // preference. Automatic reminders remain optional and are acknowledged
+    // when the user has disabled them.
+    final recoveryDue = await notifications.hasRecoveryBreakDue();
+    if (_disposed) return;
+    if (recoveryDue) {
+      requestBreak(
+        origin: EyeBreakRequestOrigin.interruptedSessionRecovery,
+      );
+      await notifications.cancelAlarmOnly();
+      if (_disposed) return;
+      if (!_isForeground) unawaited(notifications.showNow());
+      return;
+    }
+
+    final automaticDue = await notifications.hasAutomaticBreakDue();
+    if (_disposed) return;
+    if (automaticDue && _preferences.eyeBreakEnabled) {
+      if (!_breakPending) {
+        requestBreak(origin: EyeBreakRequestOrigin.automaticReminder);
+      }
+      await notifications.cancelAlarmOnly();
+      if (_disposed) return;
+      if (!_isForeground) unawaited(notifications.showNow());
+      return;
+    }
+
+    if (automaticDue && !_preferences.eyeBreakEnabled) {
+      await notifications.ackAutomaticBreakDue();
+      if (_disposed) return;
+    }
+    await notifications.cancelAlarmOnly();
   }
 
   void dispose() {
@@ -204,9 +503,15 @@ class ScreenTimeTracker with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _overlayVisibility?.removeListener(_handleOverlayVisibilityChanged);
     _timer?.cancel();
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _notificationPersistRetryTimer?.cancel();
+    _notificationPersistRetryTimer = null;
     _timer = null;
     _accumulator.pause(_now());
     _scopes.clear();
+    final notifications = _notificationService;
+    if (notifications != null) unawaited(notifications.cancelAlarmOnly());
   }
 }
 

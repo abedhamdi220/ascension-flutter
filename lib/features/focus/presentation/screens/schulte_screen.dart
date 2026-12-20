@@ -205,13 +205,13 @@ class _SchulteScreenState extends State<SchulteScreen>
     final backgroundColor = p.background;
     final cellBackground = isLightTheme ? Colors.white : p.surface;
     final gridBorderColor = isLightTheme
-        ? const Color(0xFF1F1F1F)
+        ? AppColors.colorFF1F1F1F
         : p.outline;
     final numberColor = isLightTheme
-        ? const Color(0xFF1A1A1A)
+        ? AppColors.colorFF1A1A1A
         : AppColors.focusSchulteCellDarkForeground;
-    final timerColor = isLightTheme ? const Color(0xFF1A1A1A) : p.onSurface;
-    final targetColor = isLightTheme ? const Color(0xFF1A1A1A) : p.onSurface;
+    final timerColor = isLightTheme ? AppColors.colorFF1A1A1A : p.onSurface;
+    final targetColor = isLightTheme ? AppColors.colorFF1A1A1A : p.onSurface;
 
     return AnimatedBuilder(
       animation: _game,
@@ -284,7 +284,7 @@ class _SchulteScreenState extends State<SchulteScreen>
                     decoration: BoxDecoration(
                       border: Border.all(
                         color: isLightTheme
-                            ? const Color(0xFF1F1F1F).withValues(alpha: 0.35)
+                            ? AppColors.colorFF1F1F1F.withValues(alpha: 0.35)
                             : p.outline,
                       ),
                       borderRadius: BorderRadius.circular(8),

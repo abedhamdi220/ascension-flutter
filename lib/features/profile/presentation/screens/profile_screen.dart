@@ -28,22 +28,22 @@ class ProfileScreen extends StatelessWidget {
 
   final Future<void> Function() onReplayOnboarding;
 
-  static const Color _darkScaffoldBg = Color(0xFF101114);
-  static const Color _darkIconColor = Color(0xFFC7A46D);
-  static const Color _lightIconColor = Color(0xFF8A6837);
+  static const Color _darkScaffoldBg = AppColors.colorFF101114;
+  static const Color _darkIconColor = AppColors.focusSchulteHeaderArrow;
+  static const Color _lightIconColor = AppColors.colorFF8A6837;
 
-  static const Color _darkChipBg = Color(0xFF332B1D);
-  static const Color _darkChipBorder = Color(0xFF866B42);
-  static const Color _darkChipText = Color(0xFFE5C88F);
+  static const Color _darkChipBg = AppColors.onboardingDarkCycleSelectedBackground;
+  static const Color _darkChipBorder = AppColors.onboardingDarkCycleSelectedBorder;
+  static const Color _darkChipText = AppColors.onboardingDarkCycleSelectedForeground;
 
-  static const Color _lightChipBg = Color(0xFFE7D7B9);
-  static const Color _lightChipBorder = Color(0xFFC5A36D);
-  static const Color _lightChipText = Color(0xFF4E3A1D);
+  static const Color _lightChipBg = AppColors.onboardingLightCycleSelectedBackground;
+  static const Color _lightChipBorder = AppColors.onboardingLightCycleSelectedBorder;
+  static const Color _lightChipText = AppColors.onboardingLightCycleSelectedForeground;
 
-  static const Color _darkRowTitle = Color(0xFFEEEAE2);
-  static const Color _darkRowSubtitle = Color(0xFF969188);
-  static const Color _lightRowTitle = Color(0xFF332E27);
-  static const Color _lightRowSubtitle = Color(0xFF7F776B);
+  static const Color _darkRowTitle = AppColors.focusSchulteStatDarkForeground;
+  static const Color _darkRowSubtitle = AppColors.focusMutedDark;
+  static const Color _lightRowTitle = AppColors.skillTreeHeroLightTitle;
+  static const Color _lightRowSubtitle = AppColors.focusMutedLight;
 
   Future<void> _open(BuildContext context, Widget page, String route) async {
     await Navigator.of(context).push<void>(
@@ -74,10 +74,12 @@ class ProfileScreen extends StatelessWidget {
   };
 
   String _reportRankName(AppStrings strings, DayTierEnum tier) => switch (tier) {
-    DayTierEnum.low => strings.reportRankLow,
-    DayTierEnum.middle => strings.reportRankMiddle,
-    DayTierEnum.high => strings.reportRankHigh,
-    DayTierEnum.extraordinary => strings.reportRankExtraordinary,
+    DayTierEnum.blackIron => strings.reportRankBlackIron,
+    DayTierEnum.bronze => strings.reportRankBronze,
+    DayTierEnum.silver => strings.reportRankSilver,
+    DayTierEnum.gold => strings.reportRankGold,
+    DayTierEnum.epic => strings.reportRankEpic,
+    DayTierEnum.legendary => strings.reportRankLegendary,
   };
 
   @override
@@ -156,7 +158,7 @@ class ProfileScreen extends StatelessWidget {
             fontFamily: AppFontFamilies.brand,
             fontWeight: FontWeight.w700,
             fontSize: AppSizes.font(21, min: 19, max: 22),
-            color: isDark ? const Color(0xFFF0ECE4) : const Color(0xFF2E2922),
+            color: isDark ? AppColors.focusSchulteHeaderDarkForeground : AppColors.focusSchulteStatLightForeground,
           ),
         ),
         actions: [
@@ -350,8 +352,8 @@ class _ProfileCoverBackdrop extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0x22090A0B), // #090A0B22
-                    Color(0x70090A0B), // #090A0B70
+                    AppColors.color22090A0B, // #090A0B22
+                    AppColors.color70090A0B, // #090A0B70
                   ],
                 ),
               ),
@@ -483,8 +485,6 @@ class _ProfileDestination extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-
     return AppCard(
       flat: true,
       onTap: onTap,
@@ -533,7 +533,7 @@ class _ProfileDestination extends StatelessWidget {
           ),
           SizedBox(width: AppSizes.scale(10)),
           AppSvgIcon(
-            isRtl ? AppAssets.iconChevronLeft : AppAssets.iconArrowRight,
+            AppAssets.iconArrowRight,
             size: AppSizes.scale(22),
             color: iconColor,
           ),

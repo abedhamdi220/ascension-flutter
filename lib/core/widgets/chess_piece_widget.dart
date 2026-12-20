@@ -65,8 +65,8 @@ class ChessPieceWidget extends StatelessWidget {
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            Color(0x18C4A16A), // #C4A16A18
-                            Color(0x00C4A16A),
+                            AppColors.color18C4A16A, // #C4A16A18
+                            AppColors.color00C4A16A,
                           ],
                           stops: [0.0, 0.68],
                         ),

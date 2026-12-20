@@ -4,7 +4,9 @@ import 'dart:convert';
 
 import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/clock.dart';
+import 'package:flutter/foundation.dart';
 import 'package:life_game/core/constants/economy_config.dart';
+import 'package:life_game/core/domain/day_tier_rules.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 
@@ -13,6 +15,7 @@ class PreferencesManager {
 
   final SharedPreferences _prefs;
   Map<String, int>? _activityBonusXpCache;
+  ValueNotifier<DailyTierRequirements>? _dailyTierRequirementsNotifier;
   Future<void> _activityBonusMutationTail = Future<void>.value();
   Future<void> _activeSessionMutationTail = Future<void>.value();
   Future<void> _activeSpendSessionMutationTail = Future<void>.value();
@@ -249,6 +252,59 @@ class PreferencesManager {
       );
     }
     return _writeInt(PrefKeys.eyeBreakEveryMinutes, minutes);
+  }
+
+  // ── Daily rank requirements ─────────────────────────────────────
+  int get epicMinSalesCents {
+    final value = _read<int>(PrefKeys.epicMinSalesCents);
+    if (value == null || value < 0 || value > EconomyConfig.maxMoneyCents) {
+      return EconomyConfig.dayTierEpicMinSalesCentsDefault;
+    }
+    return value;
+  }
+
+  int get legendaryMinHeartSkillXp {
+    final value = _read<int>(PrefKeys.legendaryMinHeartSkillXp);
+    if (value == null || value < 0) {
+      return EconomyConfig.dayTierLegendaryMinHeartSkillXpDefault;
+    }
+    return value;
+  }
+
+  DailyTierRequirements get dailyTierRequirements => DailyTierRequirements(
+    epicMinSalesCents: epicMinSalesCents,
+    legendaryMinHeartSkillXp: legendaryMinHeartSkillXp,
+  );
+
+  ValueListenable<DailyTierRequirements> get dailyTierRequirementsListenable =>
+      _dailyTierRequirementsNotifier ??= ValueNotifier<DailyTierRequirements>(
+        dailyTierRequirements,
+      );
+
+  Future<void> setEpicMinSalesCents(int cents) async {
+    if (cents < 0 || cents > EconomyConfig.maxMoneyCents) {
+      throw ArgumentError.value(
+        cents,
+        'cents',
+        'must be between 0 and ${EconomyConfig.maxMoneyCents}',
+      );
+    }
+    await _writeInt(PrefKeys.epicMinSalesCents, cents);
+    _notifyDailyTierRequirementsChanged();
+  }
+
+  Future<void> setLegendaryMinHeartSkillXp(int xp) async {
+    if (xp < 0) {
+      throw ArgumentError.value(xp, 'xp', 'must be non-negative');
+    }
+    await _writeInt(PrefKeys.legendaryMinHeartSkillXp, xp);
+    _notifyDailyTierRequirementsChanged();
+  }
+
+  void _notifyDailyTierRequirementsChanged() {
+    final notifier = _dailyTierRequirementsNotifier;
+    if (notifier == null) return;
+    notifier.value = dailyTierRequirements;
   }
 
   // ── مكافأة XP لأنشطة المهارات (القرار 7) ─────────────────────────

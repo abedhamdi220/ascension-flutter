@@ -15,12 +15,15 @@ void main() {
 
       for (var round = 0; round < FocusRules.stroopRounds; round++) {
         expect(controller.wordIndex, isNot(controller.inkIndex));
-        controller.chooseInk((controller.inkIndex + 1) % 4);
+        final expectedIndex = controller.isColorRound
+            ? controller.inkIndex
+            : controller.wordIndex;
+        controller.chooseInk((expectedIndex + 1) % controller.colorCount);
       }
       expect(controller.correctAnswers, 0);
     });
 
-    test('records ten responses and completes only on the tenth round', () {
+    test('records all responses and completes only on the fifteenth round', () {
       final controller = StroopController(
         random: Random(17),
         initiallyResumed: true,
@@ -28,11 +31,17 @@ void main() {
       addTearDown(controller.dispose);
 
       for (var round = 1; round < FocusRules.stroopRounds; round++) {
-        expect(controller.chooseInk(controller.inkIndex), isFalse);
+        final correctIndex = controller.isColorRound
+            ? controller.inkIndex
+            : controller.wordIndex;
+        expect(controller.chooseInk(correctIndex), isFalse);
         expect(controller.roundNumber, round + 1);
       }
 
-      expect(controller.chooseInk(controller.inkIndex), isTrue);
+      final finalCorrectIndex = controller.isColorRound
+          ? controller.inkIndex
+          : controller.wordIndex;
+      expect(controller.chooseInk(finalCorrectIndex), isTrue);
       expect(controller.isComplete, isTrue);
       expect(controller.correctAnswers, FocusRules.stroopRounds);
       expect(controller.totalRounds, FocusRules.stroopRounds);
@@ -48,12 +57,15 @@ void main() {
       addTearDown(controller.dispose);
 
       expect(controller.chooseInk(-1), isFalse);
-      expect(controller.chooseInk(4), isFalse);
+      expect(controller.chooseInk(controller.colorCount), isFalse);
 
       controller.setAppResumed(false);
       expect(controller.chooseInk(controller.inkIndex), isFalse);
       controller.setAppResumed(true);
-      expect(controller.chooseInk(controller.inkIndex), isFalse);
+      final correctIndex = controller.isColorRound
+          ? controller.inkIndex
+          : controller.wordIndex;
+      expect(controller.chooseInk(correctIndex), isFalse);
       expect(controller.correctAnswers, 1);
     });
   });

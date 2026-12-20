@@ -6,7 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/data/local/business_hive_adapters.dart';
+import 'package:life_game/core/data/local/daily_rank_snapshot_hive_adapter.dart';
 import 'package:life_game/core/data/local/plan_hive_adapters.dart';
+import 'package:life_game/core/data/repositories/daily_rank_snapshot_repository.dart';
+import 'package:life_game/core/enums/day_tier_enum.dart';
+import 'package:life_game/core/models/daily_rank_snapshot_model.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/data/repositories/attention_repository.dart';
 import 'package:life_game/core/data/repositories/goal_repository.dart';
@@ -29,11 +33,13 @@ void main() {
   late Box<ProjectTxnModel> transactionBox;
   late Box<GoalModel> goalBox;
   late Box<SkillModel> skillBox;
+  late Box<DailyRankSnapshotModel> snapshotBox;
   late PointsRepository pointsRepository;
   late AttentionRepository attentionRepository;
   late ProjectTxnRepository transactionRepository;
   late GoalRepository goalRepository;
   late SkillRepository skillRepository;
+  late DailyRankSnapshotRepository snapshotRepository;
   late PreferencesManager preferences;
   late GuardedClock clock;
   late ReportController controller;
@@ -58,18 +64,25 @@ void main() {
     if (!Hive.isAdapterRegistered(HiveTypeIds.skill)) {
       Hive.registerAdapter(SkillModelAdapter());
     }
+    if (!Hive.isAdapterRegistered(HiveTypeIds.dailyRankSnapshot)) {
+      Hive.registerAdapter(DailyRankSnapshotModelAdapter());
+    }
 
     pointsBox = await Hive.openBox<PointsEntryModel>(BoxNames.ledger);
     attentionBox = await Hive.openBox<AttentionRecordModel>(BoxNames.attentionLog);
     transactionBox = await Hive.openBox<ProjectTxnModel>(BoxNames.projectTxn);
     goalBox = await Hive.openBox<GoalModel>(BoxNames.goal);
     skillBox = await Hive.openBox<SkillModel>(BoxNames.skill);
+    snapshotBox = await Hive.openBox<DailyRankSnapshotModel>(
+      BoxNames.dailyRankSnapshot,
+    );
 
     pointsRepository = PointsRepository(pointsBox);
     attentionRepository = AttentionRepository(attentionBox);
     transactionRepository = ProjectTxnRepository(transactionBox);
     goalRepository = GoalRepository(goalBox);
     skillRepository = SkillRepository(skillBox);
+    snapshotRepository = DailyRankSnapshotRepository(snapshotBox);
     preferences = await PreferencesManager.create();
     clock = GuardedClock(ManualClock(DateTime(2026, 12, 12, 9)));
 
@@ -81,6 +94,7 @@ void main() {
       skillRepository: skillRepository,
       preferences: preferences,
       clock: clock,
+      snapshotRepository: snapshotRepository,
     );
   });
 
@@ -205,5 +219,58 @@ void main() {
     await controller.refresh();
     final historicalReport = controller.reportForDay('2026-12-11');
     expect(historicalReport.foundationCharacterXp, 2);
+  });
+
+  test('keeps historical daily rank frozen when settings change later', () async {
+    await skillRepository.save(
+      SkillModel.fromKind(
+        id: 'heart-root',
+        kind: SkillKindEnum.foundation,
+        systemKey: 'heart',
+        name: 'Heart',
+        order: 0,
+        remainderSeconds: 0,
+        customActivities: const [],
+        createdAt: 1,
+      ),
+    );
+    await pointsRepository.save(
+      'xp-yesterday-legendary',
+      PointsEntryModel.fromSource(
+        dayKey: '2026-12-11',
+        at: DateTime(2026, 12, 11, 14).millisecondsSinceEpoch,
+        source: PointsSourceEnum.skillSession,
+        skillId: 'heart-root',
+        skillKindKey: SkillKindEnum.foundation.name,
+        skillXp: 4,
+        characterXp: 26,
+        weight: 1,
+      ),
+    );
+    await transactionRepository.save(const ProjectTxnModel(
+      id: 'sale-epic',
+      projectId: 'project-1',
+      typeKey: 'sell',
+      amountCents: 500,
+      at: 2,
+      dayKey: '2026-12-11',
+    ));
+    await snapshotRepository.save(
+      const DailyRankSnapshotModel(
+        dayKey: '2026-12-11',
+        epicMinSalesCents: 500,
+        legendaryMinHeartSkillXp: 4,
+        recordedAt: 100,
+      ),
+    );
+
+    await preferences.setEpicMinSalesCents(2000);
+    await preferences.setLegendaryMinHeartSkillXp(10);
+    await controller.refresh();
+
+    final pastReport = controller.reportForDay('2026-12-11');
+    expect(pastReport.rank.tier, DayTierEnum.legendary);
+    expect(pastReport.rank.requirements.epicMinSalesCents, 500);
+    expect(pastReport.rank.requirements.legendaryMinHeartSkillXp, 4);
   });
 }

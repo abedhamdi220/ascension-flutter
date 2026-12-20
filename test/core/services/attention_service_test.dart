@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/constants/constants.dart';
+import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/data/repositories/attention_repository.dart';
 import 'package:life_game/core/data/repositories/progress_repository.dart';
 import 'package:life_game/core/enums/attention_event_enum.dart';
@@ -12,8 +13,10 @@ import 'package:life_game/core/id_generator.dart';
 import 'package:life_game/core/models/attention_record_model.dart';
 import 'package:life_game/core/models/progress_model.dart';
 import 'package:life_game/core/services/attention_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory tempDirectory;
   late Box<ProgressModel> progressBox;
   late Box<AttentionRecordModel> attentionBox;
@@ -23,6 +26,7 @@ void main() {
   late GuardedClock clock;
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     tempDirectory = await Directory.systemTemp.createTemp(
       'life-game-attention-',
     );
@@ -43,6 +47,7 @@ void main() {
     service = AttentionService(
       progressRepository: progressRepository,
       attentionRepository: attentionRepository,
+      preferences: PreferencesManager(await SharedPreferences.getInstance()),
       clock: clock,
       idGenerator: IdGenerator(clock: clock, random: Random(7)),
     );
@@ -114,30 +119,42 @@ void main() {
     },
   );
 
-  test('Recover is limited to five games per local day', () async {
-    for (var index = 0; index < 5; index++) {
+  test('Recover games are unlimited per local day and all rewards are recorded', () async {
+    for (var index = 0; index < 6; index++) {
       await service.apply(
         event: AttentionEventEnum.recover,
         delta: 1,
-        detail: 'Schulte table',
+        detail: index.isEven ? 'Schulte table' : 'Stroop effect',
         operationKey: 'recover:$index',
         score: 10,
       );
     }
 
-    expect(service.recoverGamesToday, 5);
-    expect(service.recoverGamesRemaining, 0);
-    await expectLater(
-      service.apply(
-        event: AttentionEventEnum.recover,
-        delta: 1,
-        detail: 'Stroop effect',
-        operationKey: 'recover:6',
-        score: 10,
-      ),
-      throwsA(isA<RecoveryLimitReachedException>()),
+    expect(service.recoverGamesToday, 6);
+    expect(service.recoverGamesRemaining, greaterThan(0));
+
+    final seventh = await service.apply(
+      event: AttentionEventEnum.recover,
+      delta: 1,
+      detail: 'Schulte table',
+      operationKey: 'recover:6',
+      score: 10,
     );
-    expect(attentionRepository.getAll(), hasLength(5));
+
+    expect(seventh.isDuplicate, isFalse);
+    expect(service.recoverGamesToday, 7);
+    expect(attentionRepository.getAll(), hasLength(7));
+
+    final retry = await service.apply(
+      event: AttentionEventEnum.recover,
+      delta: 1,
+      detail: 'Schulte table',
+      operationKey: 'recover:6',
+      score: 10,
+    );
+    expect(retry.isDuplicate, isTrue);
+    expect(service.recoverGamesToday, 7);
+    expect(attentionRepository.getAll(), hasLength(7));
   });
 
   test('skill progress restores focus without consuming a Recover game', () async {

@@ -18,6 +18,7 @@ import 'package:life_game/features/focus/presentation/controllers/focus_controll
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory tempDirectory;
   late Box<SpendItemModel> spendBox;
   late Box<ProgressModel> progressBox;
@@ -59,6 +60,7 @@ void main() {
     final attentionService = AttentionService(
       progressRepository: progressRepository,
       attentionRepository: attentionRepository,
+      preferences: preferences,
       clock: clock,
       idGenerator: idGenerator,
     );
@@ -131,6 +133,142 @@ void main() {
     expect(controller.activeSpendSession?.itemName, 'Updated name');
     expect(controller.activeSpendSession?.lossPer10Min, 12);
     expect(controller.activeSpendSession?.itemId, 'learning');
+  });
+
+  test('does not pause a replacement session for a stale expected session ID', () async {
+    const activity = SpendItemModel(
+      id: 'expected-session-activity',
+      presetKey: 'expected-session-activity',
+      name: 'Expected Session Activity',
+      lossPer10Min: 5,
+      archived: false,
+      order: 0,
+    );
+    await spendRepository.save(activity);
+    await controller.startSpend(item: activity, targetSeconds: 600);
+    final currentId = controller.activeSpendSession!.id;
+
+    expect(
+      await controller.pauseSpendSessionIfRunning(
+        reason: SpendPauseReason.targetReached,
+        expectedSessionId: 'stale-session-id',
+      ),
+      isFalse,
+    );
+    expect(controller.activeSpendSession!.id, currentId);
+    expect(controller.activeSpendSession!.isPaused, isFalse);
+
+    expect(
+      await controller.pauseSpendSessionIfRunning(
+        reason: SpendPauseReason.targetReached,
+        expectedSessionId: currentId,
+      ),
+      isTrue,
+    );
+    expect(controller.activeSpendSession!.pauseReason, SpendPauseReason.targetReached);
+  });
+
+  test('persists the target-reached resume decision with the active session', () async {
+    const activity = SpendItemModel(
+      id: 'target-reading',
+      presetKey: 'target-reading',
+      name: 'Target Reading',
+      lossPer10Min: 5,
+      archived: false,
+      order: 0,
+    );
+    await spendRepository.save(activity);
+    await controller.startSpend(item: activity, targetSeconds: 600);
+    final sessionId = controller.activeSpendSession!.id;
+
+    manualClock.advance(const Duration(seconds: 600));
+    expect(
+      await controller.pauseSpendSessionIfRunning(
+        reason: SpendPauseReason.targetReached,
+        expectedSessionId: sessionId,
+      ),
+      isTrue,
+    );
+    expect(
+      await controller.resumeSpendSessionIfPaused(expectedSessionId: sessionId),
+      isTrue,
+    );
+
+    final active = controller.activeSpendSession!;
+    expect(active.targetReachedAcknowledged, isTrue);
+    final restored = ActiveSpendSession.tryParse(preferences.activeSpendSession);
+    expect(restored, isNotNull);
+    expect(restored!.targetReachedAcknowledged, isTrue);
+  });
+
+  test('does not resume a Spend session for a stale expected session ID', () async {
+    const activity = SpendItemModel(
+      id: 'resume-identity',
+      presetKey: 'resume-identity',
+      name: 'Resume Identity',
+      lossPer10Min: 5,
+      archived: false,
+      order: 0,
+    );
+    await spendRepository.save(activity);
+    await controller.startSpend(item: activity, targetSeconds: 600);
+    final sessionId = controller.activeSpendSession!.id;
+    expect(
+      await controller.pauseSpendSessionIfRunning(
+        reason: SpendPauseReason.eyeBreak,
+        expectedSessionId: sessionId,
+      ),
+      isTrue,
+    );
+
+    expect(
+      await controller.resumeSpendSessionIfPaused(
+        expectedSessionId: 'stale-session-id',
+      ),
+      isFalse,
+    );
+    expect(controller.activeSpendSession!.id, sessionId);
+    expect(controller.activeSpendSession!.isPaused, isTrue);
+    expect(preferences.activeSpendSession, isNotNull);
+  });
+
+  test('a new Spend session starts with an unacknowledged target decision', () async {
+    const activity = SpendItemModel(
+      id: 'target-reset',
+      presetKey: 'target-reset',
+      name: 'Target Reset',
+      lossPer10Min: 5,
+      archived: false,
+      order: 0,
+    );
+    await spendRepository.save(activity);
+
+    await controller.startSpend(item: activity, targetSeconds: 5);
+    final firstSessionId = controller.activeSpendSession!.id;
+    manualClock.advance(const Duration(seconds: 5));
+    expect(
+      await controller.pauseSpendSessionIfRunning(
+        reason: SpendPauseReason.targetReached,
+        expectedSessionId: firstSessionId,
+      ),
+      isTrue,
+    );
+    expect(
+      await controller.resumeSpendSessionIfPaused(
+        expectedSessionId: firstSessionId,
+      ),
+      isTrue,
+    );
+    expect(controller.activeSpendSession!.targetReachedAcknowledged, isTrue);
+
+    manualClock.advance(const Duration(seconds: 5));
+    await controller.finishSpend();
+    await controller.startSpend(item: activity, targetSeconds: 600);
+
+    final nextSession = controller.activeSpendSession!;
+    expect(nextSession.id, isNot(firstSessionId));
+    expect(nextSession.targetReachedAcknowledged, isFalse);
+    expect(nextSession.isPaused, isFalse);
   });
 
   test(

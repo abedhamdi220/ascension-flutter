@@ -101,6 +101,7 @@ void main() {
     attentionService = AttentionService(
       progressRepository: progressRepository,
       attentionRepository: attentionRepository,
+      preferences: preferences,
       clock: clock,
       idGenerator: idGenerator,
     );
@@ -313,8 +314,12 @@ void main() {
     expect(completion.session.activeSeconds, 600);
     expect(completion.session.skillXp, 1);
     expect(completion.session.characterXp, 1);
-    expect(sessionService.activeSession, isNull);
+    // The completed session remains persisted until the result UI acknowledges
+    // the presentation (including any Level Up overlay).
+    expect(sessionService.activeSession?.id, started.id);
     expect(pointsRepository.totalCharacterXp, 1);
+    await sessionService.acknowledgeCompletion();
+    expect(sessionService.activeSession, isNull);
   });
 
   test('finishing the same active session twice never awards XP twice', () async {
@@ -324,14 +329,18 @@ void main() {
     final firstCompletion = await sessionService.finishActiveSession(weight: 1);
     expect(firstCompletion.session.skillXp, 1);
 
-    await expectLater(
-      sessionService.finishActiveSession(weight: 1),
-      throwsA(isA<StateError>()),
+    final retryCompletion = await sessionService.finishActiveSession(
+      weight: 3,
     );
+    expect(retryCompletion.session.id, firstCompletion.session.id);
+    expect(retryCompletion.session.skillXp, firstCompletion.session.skillXp);
+    expect(sessionService.activeSession?.id, firstCompletion.session.id);
 
     expect(pointsBox.length, 1);
     expect(pointsRepository.totalCharacterXp, 1);
     expect(sessionRepository.getAll(), hasLength(1));
+    await sessionService.acknowledgeCompletion();
+    expect(sessionService.activeSession, isNull);
   });
 
   test(
@@ -459,6 +468,7 @@ void main() {
         skillRepository.getById(skillId)?.remainderSeconds,
         expectedRemainder,
       );
+      await sessionService.acknowledgeCompletion();
     }
 
     expect(pointsRepository.totalCharacterXp, 2);
@@ -560,6 +570,7 @@ void main() {
         manualClock.advance(const Duration(minutes: 10));
         final completion = await sessionService.finishActiveSession(weight: 2);
         appliedWeights.add(completion.appliedWeight);
+        await sessionService.acknowledgeCompletion();
       }
 
       expect(appliedWeights, [2, 2, 2, 1]);
@@ -634,6 +645,8 @@ void main() {
       );
       expect(attentionRepository.getAll(), hasLength(1));
       expect(sessionRepository.getById(sessionId), isNotNull);
+      expect(restartedService.activeSession?.id, sessionId);
+      await restartedService.acknowledgeCompletion();
       expect(restartedService.activeSession, isNull);
     },
   );

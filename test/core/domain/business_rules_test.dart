@@ -77,7 +77,7 @@ void main() {
       );
     });
 
-    test('18 customers and 12000 dollars is Established at 45 percent', () {
+    test('18 customers remain in Level 1 with 18 percent progress', () {
       final transactions = <ProjectTxnModel>[
         for (var index = 0; index < 18; index++)
           txn('c$index', ProjectTxnTypeEnum.newCustomer, 0),
@@ -85,12 +85,14 @@ void main() {
       ];
       final metrics = BusinessRules.metricsFor(project, transactions);
 
-      expect(metrics.levelName, 'Established');
-      expect(metrics.levelNumber, 3);
-      expect(metrics.progressToNextLevel, closeTo(0.45, 0.000001));
+      expect(metrics.levelNumber, 1);
+      expect(metrics.customerCount, 18);
+      expect(metrics.nextLevelCustomers, 100);
+      expect(metrics.remainingCustomersForNextLevel, 82);
+      expect(metrics.progressToNextLevel, closeTo(0.18, 0.000001));
     });
 
-    test('14 customers cannot reach Established despite sufficient sales', () {
+    test('14 customers remain in Level 1 despite sufficient sales', () {
       final transactions = <ProjectTxnModel>[
         for (var index = 0; index < 14; index++)
           txn('c$index', ProjectTxnTypeEnum.newCustomer, 0),
@@ -98,7 +100,8 @@ void main() {
       ];
       final metrics = BusinessRules.metricsFor(project, transactions);
 
-      expect(metrics.levelName, 'Growing');
+      expect(metrics.levelNumber, 1);
+      expect(metrics.progressToNextLevel, closeTo(0.14, 0.000001));
     });
 
     test(
@@ -244,7 +247,7 @@ void main() {
         createdAt: 0,
       );
       final transactions = <ProjectTxnModel>[
-        for (var index = 0; index < 18; index++)
+        for (var index = 0; index < 300; index++)
           txn('c$index', ProjectTxnTypeEnum.newCustomer, 0),
         txn('sale', ProjectTxnTypeEnum.sell, 1200000),
       ];
