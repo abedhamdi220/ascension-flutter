@@ -9,7 +9,6 @@ fi
 
 flutter pub get
 dart format lib test tool
-flutter gen-l10n
 flutter pub run build_runner build --delete-conflicting-outputs
 flutter pub run tool/check_architecture.dart
 flutter analyze

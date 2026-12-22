@@ -22,7 +22,6 @@ if (-not (Get-Command dart -ErrorAction SilentlyContinue)) {
 
 Invoke-CheckedCommand 'flutter' @('pub', 'get')
 Invoke-CheckedCommand 'dart' @('format', 'lib', 'test', 'tool')
-Invoke-CheckedCommand 'flutter' @('gen-l10n')
 
 # Hive CE native-asset hooks target the Windows host for build_runner/test.
 # Fail early with a useful message rather than letting a hook produce a long stack trace.
