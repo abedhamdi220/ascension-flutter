@@ -1,4 +1,3 @@
-
 class ProfessionSkillPreset {
   const ProfessionSkillPreset({
     required this.presetKey,

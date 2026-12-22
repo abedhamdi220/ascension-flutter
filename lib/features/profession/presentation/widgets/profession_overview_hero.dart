@@ -67,7 +67,8 @@ class ProfessionOverviewHero extends StatelessWidget {
             height: AppSizes.scale(52),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: ProfessionScreenColors.professionOverviewHeroIconBackground,
+              color:
+                  ProfessionScreenColors.professionOverviewHeroIconBackground,
               borderRadius: BorderRadius.circular(AppSizes.scale(14)),
               border: Border.all(
                 color: ProfessionScreenColors.professionOverviewHeroIconBorder,
@@ -92,7 +93,8 @@ class ProfessionOverviewHero extends StatelessWidget {
                   style: textTheme.labelSmall?.copyWith(
                     color: isDark
                         ? AppColors.professionOverviewHeroEyebrow
-                        : ProfessionScreenColors.professionOverviewHeroLightEyebrow,
+                        : ProfessionScreenColors
+                              .professionOverviewHeroLightEyebrow,
                     fontSize: 8,
                     letterSpacing: 1.7,
                     fontWeight: FontWeight.w700,
@@ -118,7 +120,8 @@ class ProfessionOverviewHero extends StatelessWidget {
                   style: textTheme.labelSmall?.copyWith(
                     color: isDark
                         ? ProfessionScreenColors.professionOverviewHeroSubtitle
-                        : ProfessionScreenColors.professionOverviewHeroLightSubtitle,
+                        : ProfessionScreenColors
+                              .professionOverviewHeroLightSubtitle,
                     fontSize: 9,
                   ),
                 ),

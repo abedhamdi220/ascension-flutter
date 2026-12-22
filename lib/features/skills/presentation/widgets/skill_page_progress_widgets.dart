@@ -40,19 +40,27 @@ class SkillChildTile extends StatelessWidget {
         onTap: onTap,
         child: Row(
           children: [
-            LevelRing(value: SkillCurve.progressFor(xp), size: AppSizes.ringSizeS,
-                child: Text('$level', style: Theme.of(context).textTheme.labelLarge)),
+            LevelRing(
+              value: SkillCurve.progressFor(xp),
+              size: AppSizes.ringSizeS,
+              child: Text(
+                '$level',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
             AppSizes.gapW12,
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(skill.name, style: Theme.of(context).textTheme.titleSmall),
+                  Text(
+                    skill.name,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
                   Text(
                     '$currentLevelXp/$xpForNextLevel XP',
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: context.palette.muted,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: context.palette.muted),
                   ),
                 ],
               ),
@@ -60,9 +68,8 @@ class SkillChildTile extends StatelessWidget {
             AppSizes.gapW8,
             Text(
               strings.xpValue(xp),
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: context.palette.muted,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: context.palette.muted),
             ),
             PopupMenuButton<String>(
               onSelected: (value) {
@@ -70,8 +77,14 @@ class SkillChildTile extends StatelessWidget {
                 if (value == 'delete') onDelete();
               },
               itemBuilder: (_) => [
-                PopupMenuItem(value: 'rename', child: Text(strings.stageThreeText('rename'))),
-                PopupMenuItem(value: 'delete', child: Text(strings.stageThreeText('delete'))),
+                PopupMenuItem(
+                  value: 'rename',
+                  child: Text(strings.commonRename),
+                ),
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Text(strings.commonDelete),
+                ),
               ],
             ),
           ],
@@ -96,7 +109,8 @@ class SkillSessionHistoryTile extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final strings = AppStrings.instance;
     final dateLabel = session.dayKey;
-    final title = (session.activity != null && session.activity!.trim().isNotEmpty)
+    final title =
+        (session.activity != null && session.activity!.trim().isNotEmpty)
         ? session.activity!
         : fallbackTitle;
 
@@ -127,7 +141,7 @@ class SkillSessionHistoryTile extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: isDark
                         ? SkillsPalette.skillDetailHistoryTitleDark
                         : SkillsPalette.skillDetailHistoryTitleLight,
@@ -140,7 +154,7 @@ class SkillSessionHistoryTile extends StatelessWidget {
                   '$dateLabel · ${strings.minutesValue(session.activeSeconds)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: isDark
                         ? AppColors.foundationIntroMetaDark
                         : AppColors.foundationIntroMetaLight,
@@ -154,7 +168,7 @@ class SkillSessionHistoryTile extends StatelessWidget {
           Text(
             '+${session.skillXp} XP',
             maxLines: 1,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: isDark
                   ? SkillsPalette.skillDetailHistoryGoldDark
                   : SkillsPalette.skillDetailHistoryGoldLight,
@@ -196,7 +210,7 @@ class FoundationTimerPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final stageThreeText = AppStrings.instance.stageThreeText;
+    final strings = AppStrings.instance;
     final safeRemainder = remainderSeconds
         .clamp(0, EconomyConfig.secondsPerPoint - 1)
         .toInt();
@@ -233,7 +247,7 @@ class FoundationTimerPanel extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: isDark
                   ? SkillsPalette.skillSessionMuted
                   : AppColors.foundationIntroMetaLight,
@@ -271,7 +285,7 @@ class FoundationTimerPanel extends StatelessWidget {
                     children: [
                       Text(
                         _formatDuration(safeRemainder),
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: isDark
                               ? SkillsPalette.skillSessionText
                               : SkillsPalette.skillDetailRingLightText,
@@ -282,9 +296,9 @@ class FoundationTimerPanel extends StatelessWidget {
                       ),
                       AppSizes.gapH4,
                       Text(
-                        '${stageThreeText('session_next_point')} ${_formatDuration(nextPointSeconds)}',
+                        '${strings.sessionNextPoint} ${_formatDuration(nextPointSeconds)}',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: isDark
                               ? SkillsPalette.skillSessionMuted
                               : AppColors.foundationIntroMetaLight,
@@ -301,7 +315,7 @@ class FoundationTimerPanel extends StatelessWidget {
           Text(
             'Every 10 minutes of active practice = 1 point',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: isDark
                   ? SkillsPalette.skillSessionMuted
                   : AppColors.foundationIntroMetaLight,
@@ -311,7 +325,7 @@ class FoundationTimerPanel extends StatelessWidget {
           ),
           AppSizes.gapH12,
           SkillStartButton(
-            label: stageThreeText('skill_start_session'),
+            label: strings.skillStartSession,
             loading: starting,
             onPressed: onStart,
           ),

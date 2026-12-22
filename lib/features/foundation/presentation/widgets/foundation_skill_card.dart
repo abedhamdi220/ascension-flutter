@@ -129,10 +129,10 @@ class FoundationSkillCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(
-                              color: titleColor,
-                              fontSize: AppSizes.font(11, min: 10, max: 12),
-                              fontWeight: FontWeight.w700,
-                            ),
+                                  color: titleColor,
+                                  fontSize: AppSizes.font(11, min: 10, max: 12),
+                                  fontWeight: FontWeight.w700,
+                                ),
                           ),
                         ),
                         AppSizes.gapW8,
@@ -143,12 +143,12 @@ class FoundationSkillCard extends StatelessWidget {
                           textDirection: TextDirection.ltr,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
-                            color: isDark
-                                ? AppColors.foundationIntroMetaDark
-                                : AppColors.foundationIntroMetaLight,
-                            fontSize: AppSizes.font(10, min: 10, max: 10),
-                            fontWeight: FontWeight.w500,
-                          ),
+                                color: isDark
+                                    ? AppColors.foundationIntroMetaDark
+                                    : AppColors.foundationIntroMetaLight,
+                                fontSize: AppSizes.font(10, min: 10, max: 10),
+                                fontWeight: FontWeight.w500,
+                              ),
                         ),
                       ],
                     ),
@@ -174,9 +174,9 @@ class FoundationSkillCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.labelSmall
                                 ?.copyWith(
-                              color: metaColor,
-                              fontSize: AppSizes.font(8, min: 8, max: 8),
-                            ),
+                                  color: metaColor,
+                                  fontSize: AppSizes.font(8, min: 8, max: 8),
+                                ),
                           ),
                         ),
                         Text(
@@ -187,11 +187,13 @@ class FoundationSkillCard extends StatelessWidget {
                           textDirection: TextDirection.ltr,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
-                            color: pointsColor,
-                            fontSize: AppSizes.font(8, min: 8, max: 8),
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
+                                color: pointsColor,
+                                fontSize: AppSizes.font(8, min: 8, max: 8),
+                                fontWeight: FontWeight.w600,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                         ),
                       ],
                     ),
@@ -199,10 +201,7 @@ class FoundationSkillCard extends StatelessWidget {
                 ),
               ),
               SizedBox(width: AppSizes.scale(8)),
-              _FoundationAddPointButton(
-                tooltip: '+1',
-                onPressed: onAddPoint,
-              ),
+              _FoundationAddPointButton(tooltip: '+1', onPressed: onAddPoint),
             ],
           ),
         ),

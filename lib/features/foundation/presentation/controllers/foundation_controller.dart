@@ -72,23 +72,24 @@ class FoundationController extends ChangeNotifier with SafeNotifyMixin {
   int skillXp(String skillId) => _pointsRepository.sumSkillXpForSkill(skillId);
 
   /// Awards +1 skill XP and +1 character XP directly without a session timer.
-  Future<PointsAwardResult> addSkillPoint(String skillId) => _serialize(() async {
-    final skill = _skillRepository.getById(skillId);
-    if (skill == null || skill.kind != SkillKindEnum.foundation) {
-      throw StateError('Foundation skill not found.');
-    }
-    final result = await _pointsService.award(
-      skillXp: 1,
-      characterXp: 1,
-      source: PointsSourceEnum.skillSession,
-      weight: EconomyConfig.weightTimeOnly,
-      idempotencyKey: 'foundation_point:${skill.id}:${_idGenerator.next()}',
-      skillId: skill.id,
-      skillKindKey: skill.kindKey,
-    );
-    notifyListeners();
-    return result;
-  });
+  Future<PointsAwardResult> addSkillPoint(String skillId) =>
+      _serialize(() async {
+        final skill = _skillRepository.getById(skillId);
+        if (skill == null || skill.kind != SkillKindEnum.foundation) {
+          throw StateError('Foundation skill not found.');
+        }
+        final result = await _pointsService.award(
+          skillXp: 1,
+          characterXp: 1,
+          source: PointsSourceEnum.skillSession,
+          weight: EconomyConfig.weightTimeOnly,
+          idempotencyKey: 'foundation_point:${skill.id}:${_idGenerator.next()}',
+          skillId: skill.id,
+          skillKindKey: skill.kindKey,
+        );
+        notifyListeners();
+        return result;
+      });
 
   Future<SkillModel> addSubskill({
     required String rootSkillId,

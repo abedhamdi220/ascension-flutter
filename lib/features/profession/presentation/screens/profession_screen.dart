@@ -46,7 +46,7 @@ class ProfessionScreen extends StatelessWidget {
   Future<void> _addCharacteristic(BuildContext context) async {
     final name = await _askName(
       context,
-      AppStrings.instance.stageThreeText('profession_add_characteristic'),
+      AppStrings.instance.professionAddCharacteristic,
     );
     if (name == null || name.trim().isEmpty || !context.mounted) return;
     await context.read<ProfessionController>().addCharacteristic(name);
@@ -105,7 +105,7 @@ class ProfessionScreen extends StatelessWidget {
       useRootNavigator: false,
       builder: (dialogContext) => AlertDialog(
         title: Text(strings.commonConfirmDelete),
-        content: Text(strings.stageThreeText('delete_characteristic_confirm')),
+        content: Text(strings.professionDeleteCharacteristicConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -153,7 +153,7 @@ class ProfessionScreen extends StatelessWidget {
         title: Text(title),
         actions: [
           IconButton(
-            tooltip: strings.stageThreeText('profession_add_characteristic'),
+            tooltip: strings.professionAddCharacteristic,
             onPressed: () =>
                 _runAction(context, () => _addCharacteristic(context)),
             icon: AppSvgIcon(AppAssets.iconPlus, size: AppSizes.iconM),
@@ -190,11 +190,7 @@ class ProfessionScreen extends StatelessWidget {
                   AppCard(
                     child: Column(
                       children: [
-                        Text(
-                          strings.stageThreeText(
-                            'profession_no_characteristics',
-                          ),
-                        ),
+                        Text(strings.professionNoCharacteristics),
                         AppSizes.gapH8,
                         FilledButton.icon(
                           onPressed: () => _runAction(
@@ -205,11 +201,7 @@ class ProfessionScreen extends StatelessWidget {
                             AppAssets.iconPlus,
                             size: AppSizes.iconM,
                           ),
-                          label: Text(
-                            strings.stageThreeText(
-                              'profession_add_characteristic',
-                            ),
-                          ),
+                          label: Text(strings.professionAddCharacteristic),
                         ),
                       ],
                     ),

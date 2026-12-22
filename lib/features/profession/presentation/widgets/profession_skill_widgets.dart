@@ -179,12 +179,13 @@ class ProfessionSkillTile extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: titleColor,
-                          fontSize: 10,
-                          height: 1.15,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: titleColor,
+                              fontSize: 10,
+                              height: 1.15,
+                              fontWeight: FontWeight.w700,
+                            ),
                       ),
                       const SizedBox(height: 3),
                       Row(
@@ -194,20 +195,19 @@ class ProfessionSkillTile extends StatelessWidget {
                               'Level $level',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: metaColor,
-                                fontSize: 9,
-                              ),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(color: metaColor, fontSize: 9),
                             ),
                           ),
                           Text(
                             '$progressOutOfHundred/100',
                             textDirection: TextDirection.ltr,
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: valueColor,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: valueColor,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                ),
                           ),
                         ],
                       ),
@@ -230,24 +230,24 @@ class ProfessionSkillTile extends StatelessWidget {
                 ),
                 SizedBox(width: AppSizes.scale(2)),
                 ProfessionOptionsMenu(
-                  tooltip: strings.stageThreeText('rename'),
+                  tooltip: strings.commonRename,
                   size: 24,
                   showBorder: false,
                   items: [
                     if (isTreeRoot)
                       ProfessionMenuOption(
                         value: 'tree',
-                        label: strings.stageThreeText('skill_tree'),
+                        label: strings.skillTreeTitle,
                         icon: Icons.account_tree_outlined,
                       ),
                     ProfessionMenuOption(
                       value: 'rename',
-                      label: strings.stageThreeText('rename'),
+                      label: strings.commonRename,
                       icon: Icons.edit_outlined,
                     ),
                     ProfessionMenuOption(
                       value: 'delete',
-                      label: strings.stageThreeText('delete'),
+                      label: strings.commonDelete,
                       icon: Icons.delete_outline,
                       isDestructive: true,
                     ),
@@ -274,7 +274,6 @@ class ProfessionSkillTile extends StatelessWidget {
     );
   }
 }
-
 
 class ProfessionAddSkillButton extends StatelessWidget {
   const ProfessionAddSkillButton({
@@ -338,7 +337,6 @@ class ProfessionAddSkillButton extends StatelessWidget {
   }
 }
 
-
 class ProfessionMenuOption {
   const ProfessionMenuOption({
     required this.value,
@@ -348,11 +346,11 @@ class ProfessionMenuOption {
   }) : isDivider = false;
 
   const ProfessionMenuOption.divider()
-      : value = '',
-        label = '',
-        icon = Icons.more_horiz,
-        isDestructive = false,
-        isDivider = true;
+    : value = '',
+      label = '',
+      icon = Icons.more_horiz,
+      isDestructive = false,
+      isDivider = true;
 
   final String value;
   final String label;
@@ -360,7 +358,6 @@ class ProfessionMenuOption {
   final bool isDestructive;
   final bool isDivider;
 }
-
 
 class ProfessionOptionsMenu extends StatelessWidget {
   const ProfessionOptionsMenu({
@@ -383,8 +380,8 @@ class ProfessionOptionsMenu extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final buttonBg = showBorder
         ? (isDark
-        ? AppColors.professionSkillDarkIconBackground
-        : AppColors.professionSkillLightIconBackground)
+              ? AppColors.professionSkillDarkIconBackground
+              : AppColors.professionSkillLightIconBackground)
         : Colors.transparent;
     final buttonBorder = isDark
         ? AppColors.professionSkillDarkIconBorder
@@ -416,35 +413,35 @@ class ProfessionOptionsMenu extends StatelessWidget {
       onSelected: onSelected,
       itemBuilder: (_) => items
           .map<PopupMenuEntry<String>>((item) {
-        if (item.isDivider) {
-          return const PopupMenuDivider(height: 8);
-        }
-        return PopupMenuItem<String>(
-          value: item.value,
-          height: AppSizes.scale(42),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                item.icon,
-                size: AppSizes.scale(17),
-                color: item.isDestructive ? errorColor : iconColor,
-              ),
-              SizedBox(width: AppSizes.scale(10)),
-              Flexible(
-                child: Text(
-                  item.label,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: item.isDestructive ? errorColor : textColor,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+            if (item.isDivider) {
+              return const PopupMenuDivider(height: 8);
+            }
+            return PopupMenuItem<String>(
+              value: item.value,
+              height: AppSizes.scale(42),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    item.icon,
+                    size: AppSizes.scale(17),
+                    color: item.isDestructive ? errorColor : iconColor,
                   ),
-                ),
+                  SizedBox(width: AppSizes.scale(10)),
+                  Flexible(
+                    child: Text(
+                      item.label,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: item.isDestructive ? errorColor : textColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        );
-      })
+            );
+          })
           .toList(growable: false),
       child: Container(
         width: AppSizes.scale(size),

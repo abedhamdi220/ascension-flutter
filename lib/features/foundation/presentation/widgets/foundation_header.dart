@@ -115,10 +115,26 @@ class FoundationHeroBanner extends StatelessWidget {
                 opacity: 0.86,
                 child: ColorFiltered(
                   colorFilter: const ColorFilter.matrix([
-                    0.884645, 0.168353, 0.016996, 0, -8.96,
-                    0.050047, 1.002058, 0.016996, 0, -8.96,
-                    0.050047, 0.168353, 0.851596, 0, -8.96,
-                    0, 0, 0, 1, 0,
+                    0.884645,
+                    0.168353,
+                    0.016996,
+                    0,
+                    -8.96,
+                    0.050047,
+                    1.002058,
+                    0.016996,
+                    0,
+                    -8.96,
+                    0.050047,
+                    0.168353,
+                    0.851596,
+                    0,
+                    -8.96,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
                   ]),
                   child: Image.asset(
                     AppAssets.artworkFoundationStrength,
@@ -136,22 +152,22 @@ class FoundationHeroBanner extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     // V11.4 dark art copy is on the right; its overlay fades left.
-                    begin: isDark ? Alignment.centerRight : Alignment.centerLeft,
+                    begin: isDark
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
                     end: isDark ? Alignment.centerLeft : Alignment.centerRight,
                     colors: isDark
                         ? [
-                      AppColors.foundationBannerOverlayStart,
-                      AppColors.foundationBannerOverlayMiddle,
-                      AppColors.foundationBannerOverlayEnd,
-                    ]
+                            AppColors.foundationBannerOverlayStart,
+                            AppColors.foundationBannerOverlayMiddle,
+                            AppColors.foundationBannerOverlayEnd,
+                          ]
                         : [
-                      AppColors.foundationBannerLightOverlayStart,
-                      AppColors.foundationBannerLightOverlayMiddle,
-                      AppColors.foundationBannerLightOverlayEnd,
-                    ],
-                    stops: isDark
-                        ? const [0, 0.44, 1]
-                        : const [0, 0.42, 1],
+                            AppColors.foundationBannerLightOverlayStart,
+                            AppColors.foundationBannerLightOverlayMiddle,
+                            AppColors.foundationBannerLightOverlayEnd,
+                          ],
+                    stops: isDark ? const [0, 0.44, 1] : const [0, 0.42, 1],
                   ),
                 ),
               ),
@@ -205,7 +221,11 @@ class FoundationHeroBanner extends StatelessWidget {
                                   style: textTheme.titleMedium?.copyWith(
                                     color: AppColors.foundationBannerTitle,
                                     fontFamily: 'PlayfairDisplay',
-                                    fontSize: AppSizes.font(17, min: 15, max: 18),
+                                    fontSize: AppSizes.font(
+                                      17,
+                                      min: 15,
+                                      max: 18,
+                                    ),
                                     height: 1.2,
                                     fontWeight: FontWeight.w700,
                                   ),

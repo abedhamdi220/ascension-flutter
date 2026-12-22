@@ -62,7 +62,6 @@ class FoundationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.instance;
-    final stageThreeText = strings.stageThreeText;
     final controller = context.watch<FoundationController>();
     final roots = controller.rootSkills;
 
@@ -93,7 +92,7 @@ class FoundationScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(stageThreeText('foundation_title')),
+        title: Text(strings.foundationTitle),
         actions: [
           IconButton(
             tooltip: strings.professionAddSkill,

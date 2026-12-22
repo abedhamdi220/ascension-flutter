@@ -221,20 +221,11 @@ class SkillTreeNodeCard extends StatelessWidget {
     final screenSize = MediaQuery.sizeOf(context);
     final items = <PopupMenuEntry<String>>[
       if (onAdd != null)
-        PopupMenuItem(
-          value: 'add',
-          child: Text(strings.stageThreeText('profession_add_skill')),
-        ),
+        PopupMenuItem(value: 'add', child: Text(strings.professionAddSkill)),
       if (onRename != null)
-        PopupMenuItem(
-          value: 'rename',
-          child: Text(strings.stageThreeText('rename')),
-        ),
+        PopupMenuItem(value: 'rename', child: Text(strings.commonRename)),
       if (onDelete != null)
-        PopupMenuItem(
-          value: 'delete',
-          child: Text(strings.stageThreeText('delete')),
-        ),
+        PopupMenuItem(value: 'delete', child: Text(strings.commonDelete)),
     ];
     final action = await showMenu<String>(
       context: context,
@@ -264,17 +255,16 @@ class SkillTreeNodeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stageThreeText = AppStrings.instance.stageThreeText;
+    final strings = AppStrings.instance;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final unlocked = state?.isUnlocked ?? true;
     final required = state?.requiredLevel ?? 1;
     final title = AppStrings.instance.presetName(skill.presetKey, skill.name);
     final subtitle = depth == 0
-        ? stageThreeText('skill_tree_unlock')
+        ? strings.skillTreeUnlock
         : unlocked
-        ? '${stageThreeText('skill_tree_depth').replaceFirst('{depth}', '$depth')} · ${stageThreeText('skill_tree_unlock')}'
-        : stageThreeText('skill_tree_locked')
-              .replaceFirst('{level}', '$required');
+        ? '${strings.skillTreeDepth.replaceFirst('{depth}', '$depth')} · ${strings.skillTreeUnlock}'
+        : strings.skillTreeLocked.replaceFirst('{level}', '$required');
 
     final nodeSurface = isDark
         ? unlocked

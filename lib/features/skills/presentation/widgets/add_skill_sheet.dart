@@ -7,7 +7,6 @@ import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/widgets/app_button_loading_indicator.dart';
 import 'package:life_game/core/widgets/skill_operation_feedback.dart';
 
-
 /// Shared bottom sheet for adding a skill, sub-skill, or characteristic.
 class AddSkillSheet extends StatefulWidget {
   const AddSkillSheet({
@@ -91,7 +90,6 @@ class _AddSkillSheetState extends State<AddSkillSheet> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.instance;
-    final stageThreeText = strings.stageThreeText;
     final viewportHeight = MediaQuery.sizeOf(context).height;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final availableHeight = (viewportHeight - bottomInset)
@@ -119,17 +117,20 @@ class _AddSkillSheetState extends State<AddSkillSheet> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    widget.title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                   AppSizes.gapH16,
                   TextFormField(
                     controller: _controller,
                     autofocus: true,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: InputDecoration(
-                      labelText: widget.hint ?? stageThreeText('enter_name'),
+                      labelText: widget.hint ?? strings.commonEnterName,
                     ),
                     validator: (value) => value == null || value.trim().isEmpty
-                        ? stageThreeText('enter_name')
+                        ? strings.commonEnterName
                         : null,
                     onFieldSubmitted: (_) => _submit(),
                   ),
@@ -152,7 +153,7 @@ class _AddSkillSheetState extends State<AddSkillSheet> {
                         size: AppSizes.iconM,
                         color: Theme.of(context).colorScheme.primary,
                       ),
-                      label: Text(stageThreeText('profession_add_characteristic')),
+                      label: Text(strings.professionAddCharacteristic),
                     ),
                   ],
                   AppSizes.gapH12,
@@ -160,10 +161,18 @@ class _AddSkillSheetState extends State<AddSkillSheet> {
                     onPressed: _saving ? null : _submit,
                     style: _saving
                         ? FilledButton.styleFrom(
-                            backgroundColor: Theme.of(context).colorScheme.primary,
-                            foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                            disabledBackgroundColor: Theme.of(context).colorScheme.primary,
-                            disabledForegroundColor: Theme.of(context).colorScheme.onPrimary,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .onPrimary,
+                            disabledBackgroundColor: Theme.of(context)
+                                .colorScheme
+                                .primary,
+                            disabledForegroundColor: Theme.of(context)
+                                .colorScheme
+                                .onPrimary,
                           )
                         : null,
                     child: _saving
@@ -171,7 +180,7 @@ class _AddSkillSheetState extends State<AddSkillSheet> {
                             color: Theme.of(context).colorScheme.onPrimary,
                             size: AppSizes.scale(18),
                           )
-                        : Text(stageThreeText('add')),
+                        : Text(strings.commonAdd),
                   ),
                 ],
               ),

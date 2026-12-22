@@ -96,19 +96,19 @@ class _SessionRecoveryCoordinatorState
           useRootNavigator: false,
           barrierDismissible: false,
           builder: (dialogContext) => AlertDialog(
-            title: Text(strings.stageThreeText('session_recovery_title')),
+            title: Text(strings.sessionRecoveryTitle),
             content: Text(
-              '${strings.stageThreeText('session_recovery_body')}\n\n'
+              '${strings.sessionRecoveryBody}\n\n'
               '${skill.name} · ${strings.minutesValue(elapsedSeconds)}',
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(strings.stageThreeText('session_discard')),
+                child: Text(strings.sessionDiscard),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(strings.stageThreeText('session_count_time')),
+                child: Text(strings.sessionCountTime),
               ),
             ],
           ),

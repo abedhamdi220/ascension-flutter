@@ -6,7 +6,11 @@ import 'package:life_game/core/widgets/app_svg_icon.dart';
 import 'package:life_game/features/foundation/presentation/theme/foundation_palette.dart';
 
 class FoundationSummaryCard extends StatelessWidget {
-  const FoundationSummaryCard({super.key, required this.level, required this.progress});
+  const FoundationSummaryCard({
+    super.key,
+    required this.level,
+    required this.progress,
+  });
 
   final int level;
   final double progress;
@@ -21,15 +25,15 @@ class FoundationSummaryCard extends StatelessWidget {
     final radius = BorderRadius.circular(AppSizes.scale(16));
     final backgroundColors = isDark
         ? [
-      FoundationPalette.foundationSummaryDarkStart,
-      FoundationPalette.foundationSummaryDarkMiddle,
-      FoundationPalette.foundationSummaryDarkEnd,
-    ]
+            FoundationPalette.foundationSummaryDarkStart,
+            FoundationPalette.foundationSummaryDarkMiddle,
+            FoundationPalette.foundationSummaryDarkEnd,
+          ]
         : [
-      FoundationPalette.foundationSummaryLightStart,
-      FoundationPalette.foundationSummaryLightMiddle,
-      FoundationPalette.foundationSummaryLightEnd,
-    ];
+            FoundationPalette.foundationSummaryLightStart,
+            FoundationPalette.foundationSummaryLightMiddle,
+            FoundationPalette.foundationSummaryLightEnd,
+          ];
     final borderColor = isDark
         ? FoundationPalette.foundationSummaryDarkBorder
         : FoundationPalette.foundationSummaryLightBorder;
@@ -146,7 +150,8 @@ class FoundationSummaryCard extends StatelessWidget {
                     AppProgressBar(
                       value: safeProgress,
                       height: AppSizes.scale(5),
-                      trackColor: FoundationPalette.foundationSummaryProgressTrack,
+                      trackColor:
+                          FoundationPalette.foundationSummaryProgressTrack,
                       gradient: const LinearGradient(
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,

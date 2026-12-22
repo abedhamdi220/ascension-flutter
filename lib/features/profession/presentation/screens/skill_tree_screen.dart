@@ -90,7 +90,6 @@ class SkillTreeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.instance;
-    final stageThreeText = strings.stageThreeText;
     final controller = context.watch<ProfessionController>();
     final root = controller.skillById(rootSkillId);
 
@@ -106,13 +105,13 @@ class SkillTreeScreen extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: context.palette.background,
           surfaceTintColor: Colors.transparent,
-          title: Text(stageThreeText('skill_tree')),
+          title: Text(strings.skillTreeTitle),
         ),
         body: Center(
           child: Padding(
             padding: AppSizes.screenPadding,
             child: Text(
-              stageThreeText('profession_empty_skills'),
+              strings.professionEmptySkills,
               textAlign: TextAlign.center,
             ),
           ),

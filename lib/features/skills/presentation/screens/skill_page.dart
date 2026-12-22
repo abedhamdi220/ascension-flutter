@@ -43,8 +43,8 @@ class _SkillPageState extends State<SkillPage> {
     final strings = AppStrings.instance;
     await AddSkillSheet.show(
       context,
-      title: strings.stageThreeText('skill_add_activity'),
-      hint: strings.stageThreeText('skill_activity_hint'),
+      title: strings.skillAddActivity,
+      hint: strings.skillActivityHint,
       onSave: (name) async {
         if (skill.kind == SkillKindEnum.foundation) {
           await context.read<FoundationController>().addActivity(
@@ -65,7 +65,7 @@ class _SkillPageState extends State<SkillPage> {
     final strings = AppStrings.instance;
     await AddSkillSheet.show(
       context,
-      title: strings.stageThreeText('skill_add_subskill'),
+      title: strings.skillAddSubskill,
       onSave: (name) async {
         await context.read<FoundationController>().addSubskill(
           rootSkillId: skill.id,
@@ -188,9 +188,7 @@ class _SkillPageState extends State<SkillPage> {
       }
       if (mounted && messenger?.mounted == true) {
         messenger!.showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.instance.stageThreeText('session_error')),
-          ),
+          SnackBar(content: Text(AppStrings.instance.sessionError)),
         );
       }
     } finally {
@@ -211,7 +209,6 @@ class _SkillPageState extends State<SkillPage> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.instance;
-    final stageThreeText = strings.stageThreeText;
     // Subscribe only to this skill's model, XP and child/activity structure.
     // Unrelated Foundation/Profession mutations no longer rebuild this page.
     final foundationSelection = context
@@ -247,9 +244,9 @@ class _SkillPageState extends State<SkillPage> {
         appBar: AppBar(
           backgroundColor: context.palette.background,
           surfaceTintColor: Colors.transparent,
-          title: Text(stageThreeText('skill_page')),
+          title: Text(strings.skillPageTitle),
         ),
-        body: Center(child: Text(stageThreeText('session_no_active'))),
+        body: Center(child: Text(strings.sessionNoActive)),
       );
     }
 
@@ -397,29 +394,40 @@ class _SkillPageState extends State<SkillPage> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               textDirection: TextDirection.ltr,
-                              style: TextStyle(
-                                color: isDark
-                                    ? SkillsPalette.skillDetailEyebrow
-                                    : SkillsPalette.skillDetailHistoryGoldLight,
-                                fontSize: AppSizes.font(8, min: 8, max: 9.2),
-                                letterSpacing: 1.7,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: isDark
+                                        ? SkillsPalette.skillDetailEyebrow
+                                        : SkillsPalette
+                                              .skillDetailHistoryGoldLight,
+                                    fontSize: AppSizes.font(
+                                      8,
+                                      min: 8,
+                                      max: 9.2,
+                                    ),
+                                    letterSpacing: 1.7,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                             ),
                             SizedBox(height: AppSizes.s4),
                             Text(
                               name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: isDark
-                                    ? SkillsPalette.skillDetailHeroText
-                                    : SkillsPalette
-                                          .skillDetailHistoryTitleLight,
-                                fontSize: AppSizes.font(17, min: 15, max: 18),
-                                fontWeight: FontWeight.w700,
-                                height: 1.15,
-                              ),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    color: isDark
+                                        ? SkillsPalette.skillDetailHeroText
+                                        : SkillsPalette
+                                              .skillDetailHistoryTitleLight,
+                                    fontSize: AppSizes.font(
+                                      17,
+                                      min: 15,
+                                      max: 18,
+                                    ),
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.15,
+                                  ),
                             ),
                             if (showStrengthArtwork) ...[
                               SizedBox(height: AppSizes.s4),
@@ -427,12 +435,17 @@ class _SkillPageState extends State<SkillPage> {
                                 'Build strength with consistency',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: isDark
-                                      ? SkillsPalette.skillDetailSubtitle
-                                      : AppColors.foundationIntroMetaLight,
-                                  fontSize: AppSizes.font(10, min: 10, max: 10),
-                                ),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: isDark
+                                          ? SkillsPalette.skillDetailSubtitle
+                                          : AppColors.foundationIntroMetaLight,
+                                      fontSize: AppSizes.font(
+                                        10,
+                                        min: 10,
+                                        max: 10,
+                                      ),
+                                    ),
                               ),
                             ],
                             SizedBox(height: AppSizes.s8),
@@ -443,23 +456,35 @@ class _SkillPageState extends State<SkillPage> {
                                   '$currentLevelXp / $nextLevelXp XP',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: isDark
-                                        ? SkillsPalette.skillDetailXpText
-                                        : AppColors.foundationIntroMetaLight,
-                                    fontSize: AppSizes.font(9, min: 9, max: 10),
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        color: isDark
+                                            ? SkillsPalette.skillDetailXpText
+                                            : AppColors
+                                                  .foundationIntroMetaLight,
+                                        fontSize: AppSizes.font(
+                                          9,
+                                          min: 9,
+                                          max: 10,
+                                        ),
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                 ),
                                 const Spacer(),
                                 Text(
                                   '${(progress * 100).round()}%',
-                                  style: TextStyle(
-                                    color: isDark
-                                        ? SkillsPalette.skillDetailXpText
-                                        : AppColors.foundationIntroMetaLight,
-                                    fontSize: AppSizes.font(9, min: 9, max: 10),
-                                  ),
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        color: isDark
+                                            ? SkillsPalette.skillDetailXpText
+                                            : AppColors
+                                                  .foundationIntroMetaLight,
+                                        fontSize: AppSizes.font(
+                                          9,
+                                          min: 9,
+                                          max: 10,
+                                        ),
+                                      ),
                                 ),
                               ],
                             ),
@@ -490,13 +515,14 @@ class _SkillPageState extends State<SkillPage> {
                           fit: BoxFit.scaleDown,
                           child: Text(
                             'Lv $level',
-                            style: TextStyle(
-                              color: isDark
-                                  ? SkillsPalette.skillDetailRingDarkText
-                                  : SkillsPalette.skillDetailRingLightText,
-                              fontSize: AppSizes.font(10, min: 9, max: 11),
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: isDark
+                                      ? SkillsPalette.skillDetailRingDarkText
+                                      : SkillsPalette.skillDetailRingLightText,
+                                  fontSize: AppSizes.font(10, min: 9, max: 11),
+                                  fontWeight: FontWeight.w700,
+                                ),
                           ),
                         ),
                       ),
@@ -540,35 +566,42 @@ class _SkillPageState extends State<SkillPage> {
                                 'Activities linked to $name',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: isDark
-                                      ? AppColors.foundationSectionTitleDark
-                                      : AppColors.foundationSectionTitleLight,
-                                  fontSize: AppSizes.font(
-                                    12,
-                                    min: 11,
-                                    max: 12.5,
-                                  ),
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.1,
-                                ),
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(
+                                      color: isDark
+                                          ? AppColors.foundationSectionTitleDark
+                                          : AppColors
+                                                .foundationSectionTitleLight,
+                                      fontSize: AppSizes.font(
+                                        12,
+                                        min: 11,
+                                        max: 12.5,
+                                      ),
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.1,
+                                    ),
                               ),
                             ),
                             Text(
                               'Choose one',
-                              style: TextStyle(
-                                color: isDark
-                                    ? AppColors.foundationIntroMetaDark
-                                    : AppColors.foundationIntroMetaLight,
-                                fontSize: AppSizes.font(10, min: 9, max: 10.5),
-                              ),
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: isDark
+                                        ? AppColors.foundationIntroMetaDark
+                                        : AppColors.foundationIntroMetaLight,
+                                    fontSize: AppSizes.font(
+                                      10,
+                                      min: 9,
+                                      max: 10.5,
+                                    ),
+                                  ),
                             ),
                           ],
                         ),
                         SizedBox(height: AppSizes.scale(9)),
                         if (activities.isEmpty)
                           Text(
-                            stageThreeText('skill_activity_hint'),
+                            strings.skillActivityHint,
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: isDark
@@ -595,7 +628,7 @@ class _SkillPageState extends State<SkillPage> {
                           ),
                         SizedBox(height: AppSizes.scale(11)),
                         SkillStartButton(
-                          label: stageThreeText('skill_start_session'),
+                          label: strings.skillStartSession,
                           loading: _startingSession,
                           onPressed: _startingSession
                               ? null
@@ -607,8 +640,8 @@ class _SkillPageState extends State<SkillPage> {
                 if (isFoundationRoot && children.isNotEmpty) ...[
                   AppSizes.gapH24,
                   SkillSectionTitle(
-                    title: stageThreeText('skill_subskills'),
-                    action: stageThreeText('skill_add_subskill'),
+                    title: strings.skillSubskills,
+                    action: strings.skillAddSubskill,
                     onAction: () => _addSubskill(context, skill),
                   ),
                   AppSizes.gapH8,
@@ -633,15 +666,13 @@ class _SkillPageState extends State<SkillPage> {
                   OutlinedButton.icon(
                     onPressed: widget.onOpenSkillTree,
                     icon: AppSvgIcon(AppAssets.iconTree, size: AppSizes.iconM),
-                    label: Text(stageThreeText('skill_tree')),
+                    label: Text(strings.skillTreeTitle),
                   ),
                 ],
                 SizedBox(height: AppSizes.scale(11)),
                 SkillSectionTitle(
-                  title: stageThreeText('skill_history'),
-                  action: isFoundationSkill
-                      ? null
-                      : stageThreeText('skill_add_activity'),
+                  title: strings.skillHistory,
+                  action: isFoundationSkill ? null : strings.skillAddActivity,
                   onAction: isFoundationSkill
                       ? null
                       : () => _addActivity(context, skill),
@@ -662,7 +693,7 @@ class _SkillPageState extends State<SkillPage> {
                       ),
                     ),
                     child: Text(
-                      stageThreeText('skill_no_history'),
+                      strings.skillNoHistory,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: isDark
                             ? AppColors.foundationIntroMetaDark

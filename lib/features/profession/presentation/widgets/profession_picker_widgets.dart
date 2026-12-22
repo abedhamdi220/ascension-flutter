@@ -32,7 +32,6 @@ class ProfessionPickerHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return Container(
       constraints: const BoxConstraints(minHeight: 146),
       padding: const EdgeInsets.all(14),
@@ -55,7 +54,10 @@ class ProfessionPickerHero extends StatelessWidget {
                     gradient: RadialGradient(
                       center: Alignment.center,
                       radius: 0.75,
-                      colors: [ProfessionPalettes.selectionGlow, Colors.transparent],
+                      colors: [
+                        ProfessionPalettes.selectionGlow,
+                        Colors.transparent,
+                      ],
                       stops: [0.0, 0.65],
                     ),
                   ),
@@ -137,7 +139,6 @@ class ProfessionPickerHero extends StatelessWidget {
         ],
       ),
     );
-
   }
 }
 
@@ -153,7 +154,6 @@ class ProfessionSelectedPath extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return Container(
       width: double.infinity,
       padding: const EdgeInsetsDirectional.fromSTEB(11, 9, 11, 9),
@@ -166,10 +166,8 @@ class ProfessionSelectedPath extends StatelessWidget {
         children: [
           Text(
             'Selected path',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: visuals.summaryText,
-              fontSize: 10,
-            ),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: visuals.summaryText, fontSize: 10),
           ),
           const Spacer(),
           Flexible(
@@ -188,7 +186,6 @@ class ProfessionSelectedPath extends StatelessWidget {
         ],
       ),
     );
-
   }
 }
 
@@ -204,7 +201,6 @@ class ProfessionCustomProfessionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     final strings = AppStrings.instance;
     final radius = BorderRadius.circular(12);
     return CustomPaint(
@@ -238,7 +234,7 @@ class ProfessionCustomProfessionButton extends StatelessWidget {
                     ),
                     const SizedBox(width: 7),
                     Text(
-                      strings.stageThreeText('profession_custom'),
+                      strings.professionCustom,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: visuals.customText,
                         fontWeight: FontWeight.w700,
@@ -253,7 +249,6 @@ class ProfessionCustomProfessionButton extends StatelessWidget {
         ),
       ),
     );
-
   }
 }
 
@@ -285,103 +280,101 @@ class ProfessionOptionCard extends StatelessWidget {
       selected: selected,
       label: '$name. $description',
       child: Container(
-          decoration: BoxDecoration(
-            color: selected
-                ? visuals.selectedCardBackground
-                : visuals.cardBackground,
-            border: Border.all(
-              color: selected
-                  ? visuals.selectedCardBorder
-                  : visuals.cardBorder,
-            ),
-            borderRadius: radius,
+        decoration: BoxDecoration(
+          color: selected
+              ? visuals.selectedCardBackground
+              : visuals.cardBackground,
+          border: Border.all(
+            color: selected ? visuals.selectedCardBorder : visuals.cardBorder,
           ),
-          child: Material(
-            color: Colors.transparent,
+          borderRadius: radius,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
             borderRadius: radius,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: radius,
-              child: Stack(
-                children: [
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: compact ? 7 : 10,
-                      vertical: compact ? 8 : 9,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: visuals.glyphBackground,
-                            border: Border.all(color: visuals.glyphBorder),
-                            borderRadius: BorderRadius.circular(11),
-                          ),
-                          alignment: Alignment.center,
-                          child: AppSvgIcon(
-                            iconAsset,
-                            size: 18,
-                            color: visuals.accent,
-                          ),
-                        ),
-                        SizedBox(width: compact ? 6 : 8),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.labelMedium
-                                    ?.copyWith(
-                                      color: visuals.cardTitle,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.2,
-                                    ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                description,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(
-                                      color: visuals.cardSubtitle,
-                                      fontSize: 8,
-                                      height: 1.35,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+            child: Stack(
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 7 : 10,
+                    vertical: compact ? 8 : 9,
                   ),
-                  if (selected)
-                    PositionedDirectional(
-                      top: 7,
-                      end: 7,
-                      child: Container(
-                        width: 7,
-                        height: 7,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
                         decoration: BoxDecoration(
-                          color: visuals.selectionAccent,
-                          shape: BoxShape.circle,
+                          color: visuals.glyphBackground,
+                          border: Border.all(color: visuals.glyphBorder),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        alignment: Alignment.center,
+                        child: AppSvgIcon(
+                          iconAsset,
+                          size: 18,
+                          color: visuals.accent,
                         ),
                       ),
+                      SizedBox(width: compact ? 6 : 8),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: visuals.cardTitle,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.2,
+                                  ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              description,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelSmall
+                                  ?.copyWith(
+                                    color: visuals.cardSubtitle,
+                                    fontSize: 8,
+                                    height: 1.35,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (selected)
+                  PositionedDirectional(
+                    top: 7,
+                    end: 7,
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: visuals.selectionAccent,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
+      ),
     );
   }
 }

@@ -104,7 +104,7 @@ class _ProfessionTabState extends State<ProfessionTab> {
         appBar: AppBar(
           backgroundColor: context.palette.background,
           surfaceTintColor: Colors.transparent,
-          title: Text(AppStrings.instance.stageThreeText('profession_title')),
+          title: Text(AppStrings.instance.professionTitle),
         ),
         body: Center(
           child: Padding(
@@ -168,10 +168,8 @@ class _ProfessionPickerScreenState extends State<ProfessionPickerScreen> {
     try {
       final name = await AppTextEntryDialog.show(
         context,
-        title: strings.stageThreeText('profession_custom'),
-        decoration: InputDecoration(
-          labelText: strings.stageThreeText('profession_custom_hint'),
-        ),
+        title: strings.professionCustom,
+        decoration: InputDecoration(labelText: strings.professionCustomHint),
         cancelLabel: strings.commonCancel,
         saveLabel: strings.commonSave,
         textCapitalization: TextCapitalization.words,
@@ -217,7 +215,7 @@ class _ProfessionPickerScreenState extends State<ProfessionPickerScreen> {
             ),
             const SizedBox(width: 8),
             Text(
-              strings.stageThreeText('profession_title'),
+              strings.professionTitle,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontFamily: AppFontFamilies.brand,
                 fontSize: 21,
@@ -251,7 +249,7 @@ class _ProfessionPickerScreenState extends State<ProfessionPickerScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              strings.stageThreeText('profession_choose'),
+                              strings.professionChoose,
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(
                                     fontWeight: FontWeight.w700,

@@ -58,7 +58,7 @@ class AddFoundationSkillCard extends StatelessWidget {
                     SizedBox(width: AppSizes.scale(7)),
                     Flexible(
                       child: Text(
-                        AppStrings.instance.stageThreeText('profession_add_skill'),
+                        AppStrings.instance.professionAddSkill,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
@@ -77,7 +77,6 @@ class AddFoundationSkillCard extends StatelessWidget {
       ),
     );
   }
-
 }
 
 class _DashedRoundedBorderPainter extends CustomPainter {
@@ -94,9 +93,7 @@ class _DashedRoundedBorderPainter extends CustomPainter {
     final rect = Offset.zero & size;
     final borderRect = rect.deflate(0.75);
     final borderPath = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(borderRect, Radius.circular(radius)),
-      );
+      ..addRRect(RRect.fromRectAndRadius(borderRect, Radius.circular(radius)));
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke

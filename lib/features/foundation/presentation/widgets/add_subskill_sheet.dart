@@ -8,11 +8,7 @@ import 'package:life_game/core/widgets/skill_operation_feedback.dart';
 import 'package:life_game/features/foundation/presentation/controllers/foundation_controller.dart';
 
 class AddSubskillSheet extends StatefulWidget {
-  const AddSubskillSheet({
-    super.key,
-    required this.roots,
-    this.initialRootId,
-  });
+  const AddSubskillSheet({super.key, required this.roots, this.initialRootId});
 
   final List<SkillModel> roots;
   final String? initialRootId;
@@ -99,7 +95,7 @@ class _AddSubskillSheetState extends State<AddSubskillSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  strings.stageThreeText('profession_add_skill'),
+                  strings.professionAddSkill,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 AppSizes.gapH16,
@@ -108,9 +104,7 @@ class _AddSubskillSheetState extends State<AddSubskillSheet> {
                   enabled: !_saving,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
-                    labelText: strings.stageThreeText(
-                      'foundation_subskill_name',
-                    ),
+                    labelText: strings.foundationSubskillName,
                   ),
                 ),
                 AppSizes.gapH16,
@@ -118,18 +112,26 @@ class _AddSubskillSheetState extends State<AddSubskillSheet> {
                   onPressed: _saving ? null : _save,
                   style: _saving
                       ? FilledButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                    disabledBackgroundColor: Theme.of(context).colorScheme.primary,
-                    disabledForegroundColor: Theme.of(context).colorScheme.onPrimary,
-                  )
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onPrimary,
+                          disabledBackgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                          disabledForegroundColor: Theme.of(context)
+                              .colorScheme
+                              .onPrimary,
+                        )
                       : null,
                   child: _saving
                       ? AppButtonLoadingIndicator(
-                    color: Theme.of(context).colorScheme.onPrimary,
-                    size: AppSizes.scale(18),
-                  )
-                      : Text(strings.stageThreeText('save')),
+                          color: Theme.of(context).colorScheme.onPrimary,
+                          size: AppSizes.scale(18),
+                        )
+                      : Text(strings.commonSave),
                 ),
               ],
             ),

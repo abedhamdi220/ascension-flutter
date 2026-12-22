@@ -1143,6 +1143,42 @@ class AppStrings {
   String get commonRename => stageThreeText('rename');
   String get commonEnterName => stageThreeText('enter_name');
   String get professionAddSkill => stageThreeText('profession_add_skill');
+  String get professionDeleteCharacteristicConfirm =>
+      stageThreeText('delete_characteristic_confirm');
+  String get professionAddCharacteristic =>
+      stageThreeText('profession_add_characteristic');
+  String get professionCharacteristics =>
+      stageThreeText('profession_characteristics');
+  String get professionChoose => stageThreeText('profession_choose');
+  String get professionCustom => stageThreeText('profession_custom');
+  String get professionCustomHint => stageThreeText('profession_custom_hint');
+  String get professionEmptySkills => stageThreeText('profession_empty_skills');
+  String get professionNoCharacteristics =>
+      stageThreeText('profession_no_characteristics');
+  String get professionTitle => stageThreeText('profession_title');
+  String get sessionError => stageThreeText('session_error');
+  String get sessionNoActive => stageThreeText('session_no_active');
+  String get skillActivityHint => stageThreeText('skill_activity_hint');
+  String get skillAddActivity => stageThreeText('skill_add_activity');
+  String get skillAddSubskill => stageThreeText('skill_add_subskill');
+  String get skillHistory => stageThreeText('skill_history');
+  String get skillNoHistory => stageThreeText('skill_no_history');
+  String get skillPageTitle => stageThreeText('skill_page');
+  String get skillStartSession => stageThreeText('skill_start_session');
+  String get skillSubskills => stageThreeText('skill_subskills');
+  String get skillTreeTitle => stageThreeText('skill_tree');
+  String get skillTreeDepth => stageThreeText('skill_tree_depth');
+  String get skillTreeLocked => stageThreeText('skill_tree_locked');
+  String get skillTreeUnlock => stageThreeText('skill_tree_unlock');
+  String get commonAdd => stageThreeText('add');
+  String get foundationTitle => stageThreeText('foundation_title');
+  String get foundationSubskillName =>
+      stageThreeText('foundation_subskill_name');
+  String get sessionRecoveryTitle => stageThreeText('session_recovery_title');
+  String get sessionRecoveryBody => stageThreeText('session_recovery_body');
+  String get sessionDiscard => stageThreeText('session_discard');
+  String get sessionCountTime => stageThreeText('session_count_time');
+  String get sessionNextPoint => stageThreeText('session_next_point');
 
   String stageThreeText(String key) => _stageThreeCopy[key] ?? key;
 

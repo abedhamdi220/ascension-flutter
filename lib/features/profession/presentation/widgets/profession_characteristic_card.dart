@@ -83,35 +83,33 @@ class ProfessionCharacteristicCard extends StatelessWidget {
               Text(
                 '${skills.length} skills',
                 maxLines: 1,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: groupMeta,
-                  fontSize: 10,
-                ),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: groupMeta, fontSize: 10),
               ),
               AppSizes.gapW8,
               ProfessionOptionsMenu(
-                tooltip: strings.stageThreeText('profession_characteristics'),
+                tooltip: strings.professionCharacteristics,
                 size: 30,
                 items: [
                   ProfessionMenuOption(
                     value: 'add_skill',
-                    label: strings.stageThreeText('profession_add_skill'),
+                    label: strings.professionAddSkill,
                     icon: Icons.add_rounded,
                   ),
                   ProfessionMenuOption(
                     value: 'add_characteristic',
-                    label: strings.stageThreeText('profession_add_characteristic'),
+                    label: strings.professionAddCharacteristic,
                     icon: Icons.playlist_add_rounded,
                   ),
                   const ProfessionMenuOption.divider(),
                   ProfessionMenuOption(
                     value: 'rename',
-                    label: strings.stageThreeText('rename'),
+                    label: strings.commonRename,
                     icon: Icons.edit_outlined,
                   ),
                   ProfessionMenuOption(
                     value: 'delete',
-                    label: strings.stageThreeText('delete'),
+                    label: strings.commonDelete,
                     icon: Icons.delete_outline,
                     isDestructive: true,
                   ),
@@ -157,16 +155,14 @@ class ProfessionCharacteristicCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      strings.stageThreeText('profession_empty_skills'),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: groupMeta,
-                        fontSize: 11,
-                      ),
+                      strings.professionEmptySkills,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: groupMeta, fontSize: 11),
                     ),
                   ),
                   AppSizes.gapW8,
                   ProfessionAddSkillButton(
-                    label: strings.stageThreeText('profession_add_skill'),
+                    label: strings.professionAddSkill,
                     onTap: onAddSkill,
                   ),
                 ],
@@ -182,9 +178,7 @@ class ProfessionCharacteristicCard extends StatelessWidget {
                 final columns = constraints.maxWidth < 280 || textScale > 1.25
                     ? 1
                     : 2;
-                final extent = (60 * textScale)
-                    .clamp(60.0, 92.0)
-                    .toDouble();
+                final extent = (60 * textScale).clamp(60.0, 92.0).toDouble();
                 return GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -203,7 +197,8 @@ class ProfessionCharacteristicCard extends StatelessWidget {
                       onDelete: () => onDeleteSkill(skill),
                       onOpenTree: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => SkillTreeScreen(rootSkillId: skill.id),
+                          builder: (_) =>
+                              SkillTreeScreen(rootSkillId: skill.id),
                         ),
                       ),
                     );
@@ -215,7 +210,7 @@ class ProfessionCharacteristicCard extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: ProfessionAddSkillButton(
-                label: strings.stageThreeText('profession_add_skill'),
+                label: strings.professionAddSkill,
                 onTap: onAddSkill,
               ),
             ),
