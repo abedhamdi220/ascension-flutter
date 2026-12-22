@@ -121,6 +121,105 @@ void main() {
     createdAt: 1,
   );
 
+  test('Foundation exposes only direct children of the same kind', () async {
+    final root = foundationRoot();
+    await skillRepository.save(root);
+
+    final directChild = SkillModel.fromKind(
+      id: 'foundation-direct-child',
+      kind: SkillKindEnum.foundation,
+      name: 'Push strength',
+      order: 0,
+      remainderSeconds: 0,
+      customActivities: const [],
+      createdAt: 2,
+      parentSkillId: root.id,
+    );
+    final otherCharacteristicChild = SkillModel.fromKind(
+      id: 'foundation-other-characteristic',
+      kind: SkillKindEnum.foundation,
+      name: 'Different branch',
+      order: 1,
+      remainderSeconds: 0,
+      customActivities: const [],
+      createdAt: 3,
+      characteristicId: 'different-characteristic',
+      parentSkillId: root.id,
+    );
+    final otherKindChild = SkillModel.fromKind(
+      id: 'profession-child-under-foundation',
+      kind: SkillKindEnum.profession,
+      name: 'Invalid cross-kind child',
+      order: 2,
+      remainderSeconds: 0,
+      customActivities: const [],
+      createdAt: 4,
+      parentSkillId: root.id,
+    );
+    await skillRepository.saveMany([
+      directChild,
+      otherCharacteristicChild,
+      otherKindChild,
+    ]);
+
+    expect(
+      foundationController.childrenOf(root.id).map((skill) => skill.id),
+      [directChild.id],
+    );
+  });
+
+  test('Foundation skill point awards one skill XP', () async {
+    await skillRepository.save(foundationRoot());
+
+    final result = await foundationController.addSkillPoint(
+      'foundation-muscles',
+    );
+
+    expect(result.isDuplicate, isFalse);
+    expect(pointsRepository.sumSkillXpForSkill('foundation-muscles'), 1);
+  });
+
+  test('Foundation trims names and keeps custom activities case-insensitively unique', () async {
+    await skillRepository.save(foundationRoot());
+    final child = await foundationController.addSubskill(
+      rootSkillId: 'foundation-muscles',
+      name: '  Push strength  ',
+    );
+
+    await foundationController.addActivity(
+      skillId: child.id,
+      activity: '  Mobility flow  ',
+    );
+    await foundationController.addActivity(
+      skillId: child.id,
+      activity: 'mobility FLOW',
+    );
+    await foundationController.renameSkill(
+      skillId: child.id,
+      name: '  Upper-body strength  ',
+    );
+
+    final saved = skillRepository.getById(child.id)!;
+    expect(saved.name, 'Upper-body strength');
+    expect(saved.customActivities, ['Mobility flow']);
+  });
+
+  test('Foundation does not allow fixed root skills to be renamed or deleted', () async {
+    final root = foundationRoot();
+    await skillRepository.save(root);
+
+    await expectLater(
+      foundationController.renameSkill(skillId: root.id, name: 'Renamed'),
+      throwsA(isA<StateError>()),
+    );
+    await expectLater(
+      foundationController.deleteSubskill(root.id),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(skillRepository.getById(root.id), isNotNull);
+  });
+
   test(
     'Foundation refuses to delete a branch used by the active session',
     () async {
