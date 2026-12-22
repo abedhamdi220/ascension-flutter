@@ -22,3 +22,8 @@ android/app/profile/
 android/app/release/
 *.jks
 *.keystore
+
+# Local archives and shortcuts
+life_game.zip
+*.lnk
+.flutter-plugins-dependencies
