@@ -57,7 +57,7 @@ class SchulteGameAppBar extends StatelessWidget implements PreferredSizeWidget {
                   child: Text(
                     '$size×$size  (1–${size * size})',
                     textDirection: TextDirection.ltr,
-                    style: TextStyle(
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: timerColor,
                       fontWeight: size == gridSize
                           ? FontWeight.w700
@@ -78,7 +78,7 @@ class SchulteGameAppBar extends StatelessWidget implements PreferredSizeWidget {
               child: Text(
                 '$gridSize×$gridSize',
                 textDirection: TextDirection.ltr,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: timerColor,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -147,14 +147,15 @@ class SchulteBoard extends StatelessWidget {
                           child: Text(
                             '$number',
                             textDirection: TextDirection.ltr,
-                            style: TextStyle(
-                              color: numberColor,
-                              fontSize: numberFontSize,
-                              fontWeight: FontWeight.w400,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: numberColor,
+                                  fontSize: numberFontSize,
+                                  fontWeight: FontWeight.w400,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                           ),
                         ),
                       ),

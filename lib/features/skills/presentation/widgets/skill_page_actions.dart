@@ -30,11 +30,19 @@ class SkillActivityPill extends StatelessWidget {
         ? SkillsPalette.skillDetailPillDark
         : SkillsPalette.skillDetailPillLight;
     final text = isDark
-        ? (selected ? AppColors.onboardingDarkCycleSelectedForeground : SkillsPalette.skillDetailPillDarkText)
-        : (selected ? AppColors.onboardingLightCycleSelectedForeground : SkillsPalette.skillDetailPillLightText);
+        ? (selected
+              ? AppColors.onboardingDarkCycleSelectedForeground
+              : SkillsPalette.skillDetailPillDarkText)
+        : (selected
+              ? AppColors.onboardingLightCycleSelectedForeground
+              : SkillsPalette.skillDetailPillLightText);
     final border = isDark
-        ? (selected ? AppColors.onboardingDarkCycleSelectedBorder : SkillsPalette.skillDetailPillDarkBorder)
-        : (selected ? AppColors.onboardingLightCycleSelectedBorder : SkillsPalette.skillDetailPillLightBorder);
+        ? (selected
+              ? AppColors.onboardingDarkCycleSelectedBorder
+              : SkillsPalette.skillDetailPillDarkBorder)
+        : (selected
+              ? AppColors.onboardingLightCycleSelectedBorder
+              : SkillsPalette.skillDetailPillLightBorder);
 
     return Semantics(
       button: true,
@@ -55,8 +63,8 @@ class SkillActivityPill extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: selected
                       ? (isDark
-                      ? AppColors.onboardingDarkCycleSelectedBackground
-                      : AppColors.onboardingLightCycleSelectedBackground)
+                            ? AppColors.onboardingDarkCycleSelectedBackground
+                            : AppColors.onboardingLightCycleSelectedBackground)
                       : background,
                   border: Border.all(color: border, width: selected ? 1.2 : 1),
                   borderRadius: BorderRadius.circular(99),
@@ -69,7 +77,7 @@ class SkillActivityPill extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: text,
                     fontSize: AppSizes.font(10, min: 9, max: 10.5),
                     fontWeight: FontWeight.w500,
@@ -103,7 +111,7 @@ class SkillSectionTitle extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: isDark
                   ? AppColors.foundationSectionTitleDark
                   : AppColors.foundationSectionTitleLight,
@@ -163,7 +171,7 @@ class _DashedActionChip extends StatelessWidget {
                       SizedBox(width: AppSizes.s4),
                       Text(
                         label,
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: accent,
                           fontSize: AppSizes.font(9, min: 9, max: 10),
                           fontWeight: FontWeight.w600,
@@ -202,7 +210,9 @@ class _DashedPillBorderPainter extends CustomPainter {
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
       while (distance < metric.length) {
-        final end = math.min(distance + AppSizes.scale(4), metric.length).toDouble();
+        final end = math
+            .min(distance + AppSizes.scale(4), metric.length)
+            .toDouble();
         canvas.drawPath(metric.extractPath(distance, end), paint);
         distance += AppSizes.scale(7);
       }
@@ -253,13 +263,13 @@ class SkillStartButton extends StatelessWidget {
                     end: Alignment.centerRight,
                     colors: isDark
                         ? [
-                      AppColors.skillDetailActionDarkStart,
-                      AppColors.skillDetailActionDarkEnd,
-                    ]
+                            AppColors.skillDetailActionDarkStart,
+                            AppColors.skillDetailActionDarkEnd,
+                          ]
                         : [
-                      SkillsPalette.skillDetailActionLightStart,
-                      SkillsPalette.skillDetailActionLightEnd,
-                    ],
+                            SkillsPalette.skillDetailActionLightStart,
+                            SkillsPalette.skillDetailActionLightEnd,
+                          ],
                   ),
                   border: Border.all(
                     color: isDark
@@ -280,24 +290,29 @@ class SkillStartButton extends StatelessWidget {
                 child: Center(
                   child: loading
                       ? AppButtonLoadingIndicator(
-                    color: isDark
-                        ? AppColors.skillDetailActionDarkText
-                        : SkillsPalette.skillDetailActionLightText,
-                    size: AppSizes.scale(17),
-                  )
+                          color: isDark
+                              ? AppColors.skillDetailActionDarkText
+                              : SkillsPalette.skillDetailActionLightText,
+                          size: AppSizes.scale(17),
+                        )
                       : Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: isDark
-                          ? AppColors.skillDetailActionDarkText
-                          : SkillsPalette.skillDetailActionLightText,
-                      fontSize: AppSizes.font(12, min: 11.5, max: 12.5),
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0,
-                    ),
-                  ),
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: isDark
+                                    ? AppColors.skillDetailActionDarkText
+                                    : SkillsPalette.skillDetailActionLightText,
+                                fontSize: AppSizes.font(
+                                  12,
+                                  min: 11.5,
+                                  max: 12.5,
+                                ),
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0,
+                              ),
+                        ),
                 ),
               ),
             ),

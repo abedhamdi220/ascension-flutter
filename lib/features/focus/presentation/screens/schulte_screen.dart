@@ -231,7 +231,7 @@ class _SchulteScreenState extends State<SchulteScreen>
               builder: (context, ms, _) => Text(
                 _formatSecondsDecimal(ms),
                 textDirection: TextDirection.ltr,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: timerColor,
                   fontSize: 22,
                   fontWeight: FontWeight.w500,
@@ -263,7 +263,7 @@ class _SchulteScreenState extends State<SchulteScreen>
                       Text(
                         'Round ${_game.cycle}',
                         textDirection: TextDirection.ltr,
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: p.muted,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -275,7 +275,7 @@ class _SchulteScreenState extends State<SchulteScreen>
                     Text(
                       '$targetNumber',
                       textDirection: TextDirection.ltr,
-                      style: TextStyle(
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: targetColor,
                         fontSize: 30,
                         fontWeight: FontWeight.w400,

@@ -72,7 +72,7 @@ class DailyPerformance extends StatelessWidget {
                       remainingLabel,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: p.muted,
                         fontSize: AppSizes.font(9, min: 9, max: 10),
                         height: 1.25,
@@ -98,7 +98,7 @@ class DailyPerformance extends StatelessWidget {
                         textAlign: TextAlign.end,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: p.muted,
                           fontSize: AppSizes.font(9, min: 9, max: 10),
                           height: 1.25,
@@ -137,7 +137,7 @@ class _DailyPerformanceDetails extends StatelessWidget {
           strings.homeDailyPerformance.toUpperCase(),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: muted,
             fontSize: AppSizes.font(9, min: 9, max: 10),
             letterSpacing: 1.0,
@@ -150,7 +150,7 @@ class _DailyPerformanceDetails extends StatelessWidget {
           strings.homeDailyXp(xp, tierName),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: foreground,
             fontSize: AppSizes.font(12, min: 11, max: 13),
             fontWeight: FontWeight.w700,

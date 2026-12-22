@@ -490,7 +490,7 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
             padding: EdgeInsets.symmetric(vertical: AppSizes.scale(2)),
             child: Text(
               '↓',
-              style: TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontSize: AppSizes.scale(26),
                 color: goldText,
                 height: 1.0,

@@ -58,7 +58,7 @@ class StroopScoreHeader extends StatelessWidget {
           children: [
             Text(
               'SCORE',
-              style: TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: mutedTextColor,
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
@@ -68,7 +68,7 @@ class StroopScoreHeader extends StatelessWidget {
             Text(
               '$score',
               textDirection: TextDirection.ltr,
-              style: TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: primaryTextColor,
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
@@ -91,11 +91,11 @@ class StroopScoreHeader extends StatelessWidget {
             Text(
               '$streak',
               textDirection: TextDirection.ltr,
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.colorFFF5A623,
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
-                fontFeatures: [FontFeature.tabularFigures()],
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
@@ -168,7 +168,7 @@ class StroopPrompt extends StatelessWidget {
         text,
         key: ValueKey<String>(animationKey),
         textAlign: TextAlign.center,
-        style: TextStyle(
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: textColor.withValues(alpha: 0.85),
           fontSize: 15,
           fontWeight: FontWeight.w600,
@@ -203,7 +203,7 @@ class StroopWordDisplay extends StatelessWidget {
           word,
           textAlign: TextAlign.center,
           textDirection: TextDirection.ltr,
-          style: TextStyle(
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             color: inkColor,
             fontSize: 60,
             fontWeight: FontWeight.w900,
@@ -325,7 +325,7 @@ class _StroopColorButton extends StatelessWidget {
                 child: Text(
                   label,
                   textDirection: TextDirection.ltr,
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: textColor,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -357,7 +357,7 @@ class StroopProgressLabel extends StatelessWidget {
       text,
       textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
-      style: TextStyle(
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
         color: textColor,
         fontSize: 13,
         fontWeight: FontWeight.w600,

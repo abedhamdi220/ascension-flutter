@@ -78,7 +78,7 @@ class PlanHero extends StatelessWidget {
                 'PLAN · COMMIT · ACHIEVE',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: AppColors.foundationBannerEyebrow,
                   fontSize: 8,
                   letterSpacing: 1.75,
@@ -90,7 +90,7 @@ class PlanHero extends StatelessWidget {
                 'Turn goals into achievements',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: AppColors.foundationBannerTitle,
                   fontFamily: Theme.of(context)
                       .textTheme
@@ -102,11 +102,11 @@ class PlanHero extends StatelessWidget {
                 ),
               ),
               SizedBox(height: AppSizes.scale(4)),
-              const Text(
+              Text(
                 'One deliberate step at a time',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: AppColors.foundationBannerSubtitle,
                   fontSize: 9,
                 ),

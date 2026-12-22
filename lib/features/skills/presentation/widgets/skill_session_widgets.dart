@@ -38,7 +38,7 @@ class SkillSessionMetricCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               fontFamily: AppFontFamilies.body,
               fontSize: AppSizes.font(10, min: 10, max: 10),
               color: SkillsPalette.skillSessionMuted,
@@ -50,13 +50,9 @@ class SkillSessionMetricCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontFamily: AppFontFamilies.body,
-                fontSize: AppSizes.font(
-                  22,
-                  min: 22,
-                  max: 22,
-                ),
+                fontSize: AppSizes.font(22, min: 22, max: 22),
                 color: SkillsPalette.skillSessionMetricValue,
                 fontWeight: FontWeight.w700,
                 fontFeatures: const [FontFeature.tabularFigures()],
@@ -103,7 +99,9 @@ class SkillSessionEndButton extends StatelessWidget {
                       SkillsPalette.skillSessionEndEnd,
                     ]
                   : [
-                      SkillsPalette.skillSessionEndStart.withValues(alpha: 0.45),
+                      SkillsPalette.skillSessionEndStart.withValues(
+                        alpha: 0.45,
+                      ),
                       SkillsPalette.skillSessionEndEnd.withValues(alpha: 0.45),
                     ],
             ),

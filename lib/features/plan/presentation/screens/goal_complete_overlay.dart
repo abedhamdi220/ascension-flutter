@@ -204,16 +204,19 @@ class _GoalCompletePage extends StatelessWidget {
                                       SizedBox(width: AppSizes.s6),
                                       Text(
                                         strings.planAchievementBadge,
-                                        style: TextStyle(
-                                          color: chipOnText,
-                                          fontSize: AppSizes.font(
-                                            11,
-                                            min: 10,
-                                            max: 12,
-                                          ),
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 0.6,
-                                        ),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                              color: chipOnText,
+                                              fontSize: AppSizes.font(
+                                                11,
+                                                min: 10,
+                                                max: 12,
+                                              ),
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 0.6,
+                                            ),
                                       ),
                                     ],
                                   ),
@@ -321,12 +324,17 @@ class _GoalCompletePage extends StatelessWidget {
                             child: Text(
                               strings.continueLabel,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: AppColors.skillDetailActionDarkText,
-                                fontSize: AppSizes.font(15, min: 14, max: 16),
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.3,
-                              ),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: AppColors.skillDetailActionDarkText,
+                                    fontSize: AppSizes.font(
+                                      15,
+                                      min: 14,
+                                      max: 16,
+                                    ),
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.3,
+                                  ),
                             ),
                           ),
                         ),

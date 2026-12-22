@@ -34,7 +34,7 @@ class PlanPriorityBadge extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: foreground,
           fontSize: AppSizes.scale(9),
           height: 1,

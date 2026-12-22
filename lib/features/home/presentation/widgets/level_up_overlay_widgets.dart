@@ -66,7 +66,7 @@ class LevelUpEditorialChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: textColor,
           fontSize: AppSizes.font(11, min: 10, max: 12),
           fontWeight: FontWeight.w700,
@@ -133,7 +133,7 @@ class LevelUpEditorialPrimaryButton extends StatelessWidget {
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: AppColors.skillDetailActionDarkText,
               fontSize: AppSizes.font(15, min: 14, max: 16),
               fontWeight: FontWeight.w700,

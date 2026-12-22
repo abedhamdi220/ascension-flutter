@@ -95,14 +95,15 @@ class _SpendSheetState extends State<SpendSheet> {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: Text(
               AppStrings.instance.commonCancel,
-              style: TextStyle(color: palette.muted),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: palette.muted),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: Text(
               AppStrings.instance.commonDelete,
-              style: TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: palette.danger,
                 fontWeight: FontWeight.w700,
               ),

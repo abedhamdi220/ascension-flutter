@@ -52,7 +52,7 @@ class BusinessVisualCard extends StatelessWidget {
               eyebrow.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.businessVisualEyebrow,
                 fontSize: 8,
                 height: 1.2,
@@ -65,7 +65,7 @@ class BusinessVisualCard extends StatelessWidget {
               title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.businessVisualTitle,
                 fontFamily: AppFontFamilies.brand,
                 fontSize: 17,
@@ -78,7 +78,7 @@ class BusinessVisualCard extends StatelessWidget {
               subtitle,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.businessVisualSubtitle,
                 fontSize: 9,
                 height: 1.35,
@@ -91,11 +91,11 @@ class BusinessVisualCard extends StatelessWidget {
               height: 70,
               child: CustomPaint(painter: _BusinessTrendPainter()),
             ),
-            const Row(
+            Row(
               children: [
                 Text(
                   'FINANCIAL OVERVIEW',
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.businessVisualFooter,
                     fontSize: 7,
                     height: 1.2,
@@ -103,16 +103,16 @@ class BusinessVisualCard extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                Spacer(),
-                Icon(
+                const Spacer(),
+                const Icon(
                   Icons.circle,
                   size: 6,
                   color: AppColors.businessVisualChartPoint,
                 ),
-                SizedBox(width: 4),
+                const SizedBox(width: 4),
                 Text(
                   'Growth trend',
-                  style: TextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.businessVisualChartLine,
                     fontSize: 8,
                     height: 1.2,
