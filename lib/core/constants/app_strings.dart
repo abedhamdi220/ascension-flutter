@@ -250,8 +250,9 @@ class AppStrings {
 
   String get homeJourneyTagline => 'PLAY · PLAN · ACHIEVE';
 
-  String homeGreeting(String? name) =>
-      name == null || name.trim().isEmpty ? 'Welcome back' : 'Welcome back, $name';
+  String homeGreeting(String? name) => name == null || name.trim().isEmpty
+      ? 'Welcome back'
+      : 'Welcome back, $name';
 
   String get homeJourneyContinues => 'Your journey continues';
 
@@ -358,8 +359,8 @@ class AppStrings {
   String get businessConfirmDelete => 'Confirm Delete';
   String businessDeleteProjectConfirm(String name, int transactionCount) =>
       transactionCount == 0
-          ? 'Delete "$name"? This action cannot be undone.'
-          : 'Delete "$name" and its $transactionCount recorded ${transactionCount == 1 ? 'transaction' : 'transactions'}? This action cannot be undone.';
+      ? 'Delete "$name"? This action cannot be undone.'
+      : 'Delete "$name" and its $transactionCount recorded ${transactionCount == 1 ? 'transaction' : 'transactions'}? This action cannot be undone.';
   String get businessNoProjects => 'No projects yet';
   String get businessNoProjectsBody =>
       'Create your first project and start building your business.';
@@ -507,10 +508,9 @@ class AppStrings {
 
   String profileDaysStreak(int days) => '$days Days Streak';
 
-  String achievementsStreakSummary(int? nextMilestone) =>
-      nextMilestone == null
-          ? 'Days Streak · All milestones reached'
-          : 'Days Streak · Next $nextMilestone days';
+  String achievementsStreakSummary(int? nextMilestone) => nextMilestone == null
+      ? 'Days Streak · All milestones reached'
+      : 'Days Streak · Next $nextMilestone days';
 
   String achievementsBestStreak(int days) => 'Best Streak: $days days';
   String get profileAchievements => 'Achievements';
@@ -1113,6 +1113,37 @@ class AppStrings {
   String get session_back_confirmation =>
       'Do you want to finish this session before leaving?';
 
+  // Focus sheets
+  String get spendDeleteActivityTitle => 'Delete activity?';
+  String spendDeleteActivityMessage(String name) =>
+      'Remove "$name" from your Spend Focus list?';
+  String get spendAddInvalidInput =>
+      'Enter a name and a loss rate from 1% to 50%.';
+  String get spendAddNewActivity => 'New activity';
+  String get spendAddExampleLabel => 'Example';
+  String get spendAddPerTenMin => 'per 10 min';
+  String recoverCouldNotOpenUrl(String url) => 'Could not open $url';
+  String recoverCouldNotOpenLink(Object error) => 'Could not open link: $error';
+  String recoverTodayRewards(int count) =>
+      'Today: $count ${count == 1 ? 'reward' : 'rewards'}';
+  String get recoverDailyResetNotice =>
+      'Daily reset: focus decreases by 20% every day at 6:00 AM.';
+  String get focusCriticalTitle => 'Critical Focus';
+  String focusCriticalRangeLabel(int upperBound) =>
+      'Critical Focus · $upperBound–0';
+  String get focusCriticalGuidance =>
+      'Guidance only — this notice does not block activities or '
+      'deduct points. Recover Focus can help restore your attention.';
+
+  String get commonCancel => stageThreeText('cancel');
+  String get commonSave => stageThreeText('save');
+  String get commonDelete => stageThreeText('delete');
+  String get commonConfirmDelete => stageThreeText('confirm_delete');
+  String get skillDeleteConfirm => stageThreeText('delete_skill_confirm');
+  String get commonRename => stageThreeText('rename');
+  String get commonEnterName => stageThreeText('enter_name');
+  String get professionAddSkill => stageThreeText('profession_add_skill');
+
   String stageThreeText(String key) => _stageThreeCopy[key] ?? key;
 
   String skillOperationError(Object error) {
@@ -1161,7 +1192,7 @@ class AppStrings {
 const Map<String, String> _stageThreeCopy = {
   'foundation_title': 'Foundation',
   'foundation_subtitle':
-  'Build your physical foundation across five fixed skills',
+      'Build your physical foundation across five fixed skills',
   'foundation_overall_level': 'Overall level',
   'foundation_parent_skill': 'Parent skill',
   'foundation_subskill_name': 'Sub-skill name',
@@ -1173,7 +1204,7 @@ const Map<String, String> _stageThreeCopy = {
   'profession_characteristics': 'Characteristics',
   'profession_add_characteristic': 'Add characteristic',
   'profession_no_characteristics':
-  'Start by adding a characteristic to your profession.',
+      'Start by adding a characteristic to your profession.',
   'profession_skills': 'Skills',
   'profession_add_skill': 'Add skill',
   'profession_empty_skills': 'No skills in this characteristic yet.',
@@ -1207,7 +1238,7 @@ const Map<String, String> _stageThreeCopy = {
   'session_result': 'Session result',
   'session_what_done': 'What did you accomplish?',
   'session_weight_note':
-  'Choose the highest achievement that applies to this session.',
+      'Choose the highest achievement that applies to this session.',
   'weight_time': 'Skill practice only · ×1',
   'weight_lesson': 'Completed a lesson or task · ×2',
   'weight_goal': 'Achieved a training goal · ×3',
@@ -1219,14 +1250,14 @@ const Map<String, String> _stageThreeCopy = {
   'session_weight_limit': 'The three weighted sessions for this skill have been used today; this session was counted as ×1.',
   'session_recovery_title': 'You have an unfinished session',
   'session_recovery_body':
-  'Count the elapsed time (up to 4 hours) or discard the session?',
+      'Count the elapsed time (up to 4 hours) or discard the session?',
   'session_count_time': 'Count elapsed time',
   'session_discard': 'Discard session',
   'session_no_active': 'There is no active session.',
   'session_back_confirmation':
-  'Do you want to finish this session before leaving?',
+      'Do you want to finish this session before leaving?',
   'session_error':
-  'Could not finish the session. Its data is preserved; try again.',
+      'Could not finish the session. Its data is preserved; try again.',
   'add': 'Add',
   'rename': 'Rename',
   'delete': 'Delete',

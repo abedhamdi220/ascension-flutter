@@ -30,7 +30,7 @@ class PreferencesManager {
     return value is T ? value : null;
   }
 
-  // ── مظهر التطبيق ────────────────────────────────────────────────
+  // ── Appearance ─────────────────────────────────────────────────
   bool get isDarkMode => _read<bool>(PrefKeys.isDarkMode) ?? true;
 
   Future<void> setDarkMode(bool value) async {
@@ -38,7 +38,7 @@ class PreferencesManager {
     if (!saved) throw StateError('Could not persist theme preference.');
   }
 
-  // ── الجولة ──────────────────────────────────────────────────────
+  // ── Onboarding ─────────────────────────────────────────────────
   bool get onboardingComplete =>
       _read<bool>(PrefKeys.onboardingComplete) ?? false;
 
@@ -47,7 +47,7 @@ class PreferencesManager {
     if (!saved) throw StateError('Could not persist onboarding state.');
   }
 
-  // ── التقرير اليومي (القرار 42) ──────────────────────────────────
+  // ── Daily report (Decision 42) ─────────────────────────────────
   String? get lastReportDay {
     final value = _read<String>(PrefKeys.lastReportDay);
     if (value == null) return null;
@@ -65,7 +65,7 @@ class PreferencesManager {
     if (!saved) throw StateError('Could not persist report day.');
   }
 
-  // ── الجلسة الجارية (JSON) ───────────────────────────────────────
+  // ── Active session (JSON) ──────────────────────────────────────
   String? get activeSession => _read<String>(PrefKeys.activeSession);
 
   Future<T> _serializeActiveSessionMutation<T>(Future<T> Function() operation) {
@@ -97,7 +97,7 @@ class PreferencesManager {
         if (!removed) throw StateError('Could not clear active session.');
       });
 
-  // ── جلسة Spend الجارية ─────────────────────────────────────────
+  // ── Active Spend session ───────────────────────────────────────
   String? get activeSpendSession => _read<String>(PrefKeys.activeSpendSession);
 
   Future<T> _serializeActiveSpendSessionMutation<T>(
@@ -135,7 +135,7 @@ class PreferencesManager {
         if (!removed) throw StateError('Could not clear active Spend session.');
       });
 
-  // ── جلسة الشطرنج الجارية (JSON) ────────────────────────────────
+  // ── Active chess session (JSON) ────────────────────────────────
   String? get activeChessSession => _read<String>(PrefKeys.activeChessSession);
 
   Future<T> _serializeActiveChessSessionMutation<T>(
@@ -173,7 +173,7 @@ class PreferencesManager {
         if (!removed) throw StateError('Could not clear active chess session.');
       });
 
-  // ── تراكم وقت ألعاب التركيز (Stroop / Schulte) ──────────────────
+  // ── Accumulated brain-game time (Stroop / Schulte) ─────────────
   int get brainGameAccumulatedSeconds {
     final value = _read<int>(PrefKeys.brainGameAccumulatedSeconds);
     return value != null && value >= 0 ? value : 0;
@@ -184,7 +184,7 @@ class PreferencesManager {
     await _writeInt(PrefKeys.brainGameAccumulatedSeconds, seconds);
   }
 
-  // ── تراكم وقت الشطرنج (لعب / تدريب) ────────────────────────────
+  // ── Accumulated chess time (play / training) ───────────────────
   int get chessAccumulatedSeconds {
     final value = _read<int>(PrefKeys.chessAccumulatedSeconds);
     return value != null && value >= 0 ? value : 0;
@@ -195,7 +195,7 @@ class PreferencesManager {
     await _writeInt(PrefKeys.chessAccumulatedSeconds, seconds);
   }
 
-  // ── آخر يوم طُبق فيه التراجع اليومي للتركيز (6 صباحاً) ────────────
+  // ── Last day when daily attention decay was applied (6 a.m.) ──
   String? get lastDailyDecayDay {
     final value = _read<String>(PrefKeys.lastDailyDecayDay);
     if (value == null) return null;
@@ -213,7 +213,7 @@ class PreferencesManager {
     if (!saved) throw StateError('Could not persist daily decay day.');
   }
 
-  // ── الشولتة: أفضل زمن بالملّي ثانية ─────────────────────────────
+  // ── Schulte: best time in milliseconds ─────────────────────────
   int? get schulteBestMs {
     final value = _read<int>(PrefKeys.schulteBestMs);
     return value != null && value > 0 ? value : null;
@@ -235,7 +235,7 @@ class PreferencesManager {
     if (!saved) throw StateError('Could not persist eye-break preference.');
   }
 
-  // ── راحة العين: 15 أو 20 أو 30 (القرار 15) ──────────────────────
+  // ── Eye-break interval: 15, 20, or 30 minutes (Decision 15) ──
   int get eyeBreakEveryMinutes {
     final value = _read<int>(PrefKeys.eyeBreakEveryMinutes);
     return EconomyConfig.eyeBreakEveryMinutesOptions.contains(value)
@@ -307,7 +307,7 @@ class PreferencesManager {
     notifier.value = dailyTierRequirements;
   }
 
-  // ── مكافأة XP لأنشطة المهارات (القرار 7) ─────────────────────────
+  // ── Skill activity XP bonuses (Decision 7) ─────────────────────
 
   Map<String, int> get activityBonusXpMap {
     final cached = _activityBonusXpCache;
@@ -364,7 +364,7 @@ class PreferencesManager {
     return completer.future;
   }
 
-  // ── إصدار البنية (خطة الترحيل في المرحلة 9) ─────────────────────
+  // ── Schema version (migration plan, Phase 9) ───────────────────
   int get schemaVersion {
     final value = _prefs.get(PrefKeys.schemaVersion);
     if (value == null) return 0;

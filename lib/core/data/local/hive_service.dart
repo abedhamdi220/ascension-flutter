@@ -24,8 +24,8 @@ import 'package:life_game/core/data/local/inventory_hive_adapter.dart';
 import 'package:life_game/core/data/local/plan_hive_adapters.dart';
 import 'package:life_game/core/data/local/business_hive_adapters.dart';
 
-/// المكان الوحيد لتهيئة Hive وتسجيل المحوّلات وفتح الصناديق.
-/// تُضاف النماذج اللاحقة هنا مع الحفاظ على typeId المحدد في الخطة.
+/// The only place where Hive is initialized, adapters are registered, and boxes are opened.
+/// Add future models here while preserving the typeId defined in the plan.
 class HiveService {
   const HiveService._();
 
