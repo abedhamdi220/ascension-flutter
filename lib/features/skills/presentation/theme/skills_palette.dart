@@ -1,60 +1,93 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:life_game/core/theme/app_colors.dart';
 
 /// Colors owned exclusively by the Skills feature.
 /// Shared design tokens remain in the Core theme.
 abstract final class SkillsPalette {
-  static const Color skillSessionScrim = Color(0x4D000000);
-  static const Color skillSessionCardBackground = Color(0xFF17181B);
-  static const Color skillSessionCardBorder = Color(0xFF2C2D31);
-  static const Color skillSessionProgressTrack = Color(0xFF303136);
-  static const Color skillSessionProgressStart = Color(0xFF927145);
-  static const Color skillSessionProgressEnd = Color(0xFFD1B277);
-  static const Color skillSessionText = Color(0xFFEEE9DF);
-  static const Color skillSessionMuted = Color(0xFF969188);
-  static const Color skillSessionMetricValue = Color(0xFFC5A36D);
-  static const Color skillSessionPauseBackground = Color(0xFF17181B);
-  static const Color skillSessionPauseBorder = Color(0xFF51432F);
-  static const Color skillSessionPauseText = Color(0xFFC7A873);
-  static const Color skillSessionEndStart = Color(0xFFD1B078);
-  static const Color skillSessionEndEnd = Color(0xFFA9844C);
-  static const Color skillSessionEndBorder = Color(0xFFD7B77D);
-  static const Color skillDetailHeroBackground = Color(0xFF17191B);
-  static const Color skillDetailHeroBorder = Color(0xFF33343A);
-  static const Color skillDetailHeroText = Color(0xFFF0ECE4);
-  static const Color skillDetailEyebrow = Color(0xFFB99A67);
-  static const Color skillDetailSubtitle = Color(0xFF928D84);
-  static const Color skillDetailMedalBackground = Color(0xFF24231F);
-  static const Color skillDetailMedalBorder = Color(0xFF5B4A31);
-  static const Color skillDetailMedalIcon = Color(0xFFD0AE71);
-  static const Color skillDetailRingDark = Color(0xFFD4AF37);
-  static const Color skillDetailRingDarkTrack = Color(0xFF51472F);
-  static const Color skillDetailRingDarkCenter = Color(0xFF18191D);
-  static const Color skillDetailRingDarkBorder = Color(0xFF80643B);
-  static const Color skillDetailRingDarkText = Color(0xFFF4D987);
-  static const Color skillDetailRingLight = Color(0xFFAA8249);
-  static const Color skillDetailRingLightTrack = Color(0xFFDED7CB);
-  static const Color skillDetailRingLightCenter = Color(0xFFFBF8F2);
-  static const Color skillDetailRingLightText = Color(0xFF332D24);
-  static const Color skillDetailPanelDark = Color(0xFF17181B);
-  static const Color skillDetailPanelDarkBorder = Color(0xFF303136);
-  static const Color skillDetailPanelLight = Color(0xFFFBF7EF);
-  static const Color skillDetailPanelLightBorder = Color(0xFFD9CCB8);
-  static const Color skillDetailPillDark = Color(0xFF202226);
-  static const Color skillDetailPillDarkBorder = Color(0xFF37393E);
-  static const Color skillDetailPillDarkText = Color(0xFFBEB7AB);
-  static const Color skillDetailPillLight = Color(0xFFF1E7D6);
-  static const Color skillDetailPillLightBorder = Color(0xFFD7C6A9);
-  static const Color skillDetailPillLightText = Color(0xFF574A37);
-  static const Color skillDetailHistoryDark = Color(0xFF17181B);
-  static const Color skillDetailHistoryDarkBorder = Color(0xFF2E2F33);
-  static const Color skillDetailHistoryLightBorder = Color(0xFFD9CCB8);
-  static const Color skillDetailHistoryGoldDark = Color(0xFFE0BC70);
-  static const Color skillDetailHistoryGoldLight = Color(0xFF936D38);
-  static const Color skillDetailHistoryTitleDark = Color(0xFFF0ECE4);
-  static const Color skillDetailHistoryTitleLight = Color(0xFF332E27);
-  static const Color skillDetailActionLightStart = Color(0xFFD5B983);
-  static const Color skillDetailActionLightEnd = Color(0xFFB58C52);
-  static const Color skillDetailActionLightBorder = Color(0xFFC5A36D);
-  static const Color skillDetailActionLightText = Color(0xFF241B0F);
-  static const Color skillDetailXpText = Color(0xFFD5C5A4);
+  static const Color skillSessionScrim = AppColors.skillSessionScrim;
+  static const Color skillSessionCardBackground =
+      AppColors.skillSessionCardBackground;
+  static const Color skillSessionCardBorder = AppColors.skillSessionCardBorder;
+  static const Color skillSessionProgressTrack =
+      AppColors.skillSessionProgressTrack;
+  static const Color skillSessionProgressStart =
+      AppColors.skillSessionProgressStart;
+  static const Color skillSessionProgressEnd =
+      AppColors.skillSessionProgressEnd;
+  static const Color skillSessionText = AppColors.skillSessionText;
+  static const Color skillSessionMuted = AppColors.skillSessionMuted;
+  static const Color skillSessionMetricValue =
+      AppColors.skillSessionMetricValue;
+  static const Color skillSessionPauseBackground =
+      AppColors.skillSessionPauseBackground;
+  static const Color skillSessionPauseBorder =
+      AppColors.skillSessionPauseBorder;
+  static const Color skillSessionPauseText = AppColors.skillSessionPauseText;
+  static const Color skillSessionEndStart = AppColors.skillSessionEndStart;
+  static const Color skillSessionEndEnd = AppColors.skillSessionEndEnd;
+  static const Color skillSessionEndBorder = AppColors.skillSessionEndBorder;
+  static const Color skillDetailHeroBackground =
+      AppColors.skillDetailHeroBackground;
+  static const Color skillDetailHeroBorder = AppColors.skillDetailHeroBorder;
+  static const Color skillDetailHeroText = AppColors.skillDetailHeroText;
+  static const Color skillDetailEyebrow = AppColors.skillDetailEyebrow;
+  static const Color skillDetailSubtitle = AppColors.skillDetailSubtitle;
+  static const Color skillDetailMedalBackground =
+      AppColors.skillDetailMedalBackground;
+  static const Color skillDetailMedalBorder = AppColors.skillDetailMedalBorder;
+  static const Color skillDetailMedalIcon = AppColors.skillDetailMedalIcon;
+  static const Color skillDetailRingDark = AppColors.skillDetailRingDark;
+  static const Color skillDetailRingDarkTrack =
+      AppColors.skillDetailRingDarkTrack;
+  static const Color skillDetailRingDarkCenter =
+      AppColors.skillDetailRingDarkCenter;
+  static const Color skillDetailRingDarkBorder =
+      AppColors.skillDetailRingDarkBorder;
+  static const Color skillDetailRingDarkText =
+      AppColors.skillDetailRingDarkText;
+  static const Color skillDetailRingLight = AppColors.skillDetailRingLight;
+  static const Color skillDetailRingLightTrack =
+      AppColors.skillDetailRingLightTrack;
+  static const Color skillDetailRingLightCenter =
+      AppColors.skillDetailRingLightCenter;
+  static const Color skillDetailRingLightText =
+      AppColors.skillDetailRingLightText;
+  static const Color skillDetailPanelDark = AppColors.skillDetailPanelDark;
+  static const Color skillDetailPanelDarkBorder =
+      AppColors.skillDetailPanelDarkBorder;
+  static const Color skillDetailPanelLight = AppColors.skillDetailPanelLight;
+  static const Color skillDetailPanelLightBorder =
+      AppColors.skillDetailPanelLightBorder;
+  static const Color skillDetailPillDark = AppColors.skillDetailPillDark;
+  static const Color skillDetailPillDarkBorder =
+      AppColors.skillDetailPillDarkBorder;
+  static const Color skillDetailPillDarkText =
+      AppColors.skillDetailPillDarkText;
+  static const Color skillDetailPillLight = AppColors.skillDetailPillLight;
+  static const Color skillDetailPillLightBorder =
+      AppColors.skillDetailPillLightBorder;
+  static const Color skillDetailPillLightText =
+      AppColors.skillDetailPillLightText;
+  static const Color skillDetailHistoryDark = AppColors.skillDetailHistoryDark;
+  static const Color skillDetailHistoryDarkBorder =
+      AppColors.skillDetailHistoryDarkBorder;
+  static const Color skillDetailHistoryLightBorder =
+      AppColors.skillDetailHistoryLightBorder;
+  static const Color skillDetailHistoryGoldDark =
+      AppColors.skillDetailHistoryGoldDark;
+  static const Color skillDetailHistoryGoldLight =
+      AppColors.skillDetailHistoryGoldLight;
+  static const Color skillDetailHistoryTitleDark =
+      AppColors.skillDetailHistoryTitleDark;
+  static const Color skillDetailHistoryTitleLight =
+      AppColors.skillDetailHistoryTitleLight;
+  static const Color skillDetailActionLightStart =
+      AppColors.skillDetailActionLightStart;
+  static const Color skillDetailActionLightEnd =
+      AppColors.skillDetailActionLightEnd;
+  static const Color skillDetailActionLightBorder =
+      AppColors.skillDetailActionLightBorder;
+  static const Color skillDetailActionLightText =
+      AppColors.skillDetailActionLightText;
+  static const Color skillDetailXpText = AppColors.skillDetailXpText;
 }
