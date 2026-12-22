@@ -1,43 +1,36 @@
 import 'dart:async';
-import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:life_game/app/navigation/main_shell_route_observer.dart';
-import 'package:life_game/core/assets/app_assets.dart';
+import 'package:life_game/app/navigation/widgets/shell_navigation_bar.dart';
 import 'package:life_game/core/clock.dart';
+import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
-import 'package:life_game/core/widgets/app_svg_icon.dart';
-import 'package:life_game/features/skills/presentation/widgets/session_recovery_coordinator.dart';
-import 'package:life_game/core/constants/app_sizes.dart';
-import 'package:life_game/core/theme/app_colors.dart';
+import 'package:life_game/core/domain/focus_rules.dart';
 import 'package:life_game/core/enums/attention_zone_enum.dart';
 import 'package:life_game/core/enums/day_tier_enum.dart';
 import 'package:life_game/core/services/eye_break_notification_service.dart';
 import 'package:life_game/core/services/home_widget_service.dart';
 import 'package:life_game/core/services/overlay_queue.dart';
 import 'package:life_game/core/services/screen_time_tracker.dart';
-import 'package:life_game/features/focus/presentation/focus_navigation.dart';
-import 'package:life_game/features/home/presentation/screens/home_screen.dart';
-import 'package:life_game/features/foundation/presentation/screens/foundation_screen.dart';
-import 'package:life_game/features/profession/presentation/screens/profession_picker_screen.dart';
 import 'package:life_game/features/business/presentation/screens/business_screen.dart';
-import 'package:life_game/core/constants/app_strings.dart';
-import 'package:life_game/features/plan/presentation/screens/plan_screen.dart';
-import 'package:life_game/core/domain/focus_rules.dart';
 import 'package:life_game/features/focus/presentation/controllers/focus_controller.dart';
-import 'package:life_game/features/report/presentation/controllers/report_controller.dart';
+import 'package:life_game/features/focus/presentation/focus_navigation.dart';
+import 'package:life_game/features/foundation/presentation/screens/foundation_screen.dart';
 import 'package:life_game/features/home/presentation/controllers/home_controller.dart';
-import 'package:life_game/features/report/presentation/screens/daily_report_screen.dart';
+import 'package:life_game/features/home/presentation/screens/home_screen.dart';
+import 'package:life_game/features/plan/presentation/screens/plan_screen.dart';
+import 'package:life_game/features/profession/presentation/screens/profession_picker_screen.dart';
 import 'package:life_game/features/profile/presentation/screens/profile_screen.dart';
-
+import 'package:life_game/features/report/presentation/controllers/report_controller.dart';
+import 'package:life_game/features/report/presentation/screens/daily_report_screen.dart';
+import 'package:life_game/features/skills/presentation/widgets/session_recovery_coordinator.dart';
 
 class MainShell extends StatefulWidget {
-  const MainShell({
-    required this.onReplayOnboarding,
-    super.key,
-  });
+  const MainShell({required this.onReplayOnboarding, super.key});
 
   final Future<void> Function() onReplayOnboarding;
 
@@ -51,12 +44,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   final _selectedIndex = ValueNotifier<int>(0);
   final _subrouteOpen = ValueNotifier<bool>(false);
   final _hideNavigation = ValueNotifier<bool>(false);
+  bool _routeStateUpdateScheduled = false;
+  bool _pendingSubrouteOpen = false;
+  bool _pendingHideNavigation = false;
   late final _routeObserver = MainShellRouteObserver(
-    onRouteStateChanged: (hasSubroute, shouldHideNavigation) {
-      if (!mounted) return;
-      _subrouteOpen.value = hasSubroute;
-      _hideNavigation.value = shouldHideNavigation;
-    },
+    onRouteStateChanged: _handleRouteStateChanged,
   );
 
   final List<Widget?> _pageCache = List<Widget?>.filled(5, null);
@@ -72,6 +64,40 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   HomeController? _widgetHomeController;
   StreamSubscription<HomeWidgetAction>? _widgetActionSubscription;
   bool _widgetActionHandling = false;
+
+  void _handleRouteStateChanged(bool hasSubroute, bool shouldHideNavigation) {
+    if (!mounted) return;
+    _pendingSubrouteOpen = hasSubroute;
+    _pendingHideNavigation = shouldHideNavigation;
+
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    final mustDefer =
+        phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks ||
+        phase == SchedulerPhase.transientCallbacks;
+
+    if (mustDefer) {
+      if (_routeStateUpdateScheduled) return;
+      _routeStateUpdateScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _routeStateUpdateScheduled = false;
+        if (!mounted) return;
+        _applyRouteState(_pendingSubrouteOpen, _pendingHideNavigation);
+      });
+      return;
+    }
+
+    _applyRouteState(hasSubroute, shouldHideNavigation);
+  }
+
+  void _applyRouteState(bool hasSubroute, bool shouldHideNavigation) {
+    if (_subrouteOpen.value != hasSubroute) {
+      _subrouteOpen.value = hasSubroute;
+    }
+    if (_hideNavigation.value != shouldHideNavigation) {
+      _hideNavigation.value = shouldHideNavigation;
+    }
+  }
 
   @override
   void initState() {
@@ -216,8 +242,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     unawaited(_refreshAfterResume());
   }
 
-
-
   void _scheduleDayBoundaryCheck() {
     _dayBoundaryTimer?.cancel();
     if (!mounted || !_sessionRecoveryReady) return;
@@ -306,14 +330,15 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   }
 
   Future<void> _maybePresentYesterdayReport() async {
-    if (!mounted || !_sessionRecoveryReady ||
-        _reportCheckRunning || _reportRouteOpen) {
+    if (!mounted ||
+        !_sessionRecoveryReady ||
+        _reportCheckRunning ||
+        _reportRouteOpen) {
       return;
     }
 
     _reportCheckRunning = true;
     try {
-
       final navigator = _contentNavigatorKey.currentState;
       if (navigator == null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -341,7 +366,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             exception: error,
             stack: stackTrace,
             library: 'life game MainShell',
-            context: ErrorDescription('while recording Daily Report presentation'),
+            context: ErrorDescription(
+              'while recording Daily Report presentation',
+            ),
           ),
         );
       }
@@ -360,7 +387,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       _reportRouteOpen = false;
       _reportCheckRunning = false;
     }
-
 
     if (mounted) {
       await _maybePresentYesterdayReport();
@@ -386,7 +412,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     await navigator.push<void>(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/profile'),
-        builder: (_) => ProfileScreen(onReplayOnboarding: widget.onReplayOnboarding),
+        builder: (_) =>
+            ProfileScreen(onReplayOnboarding: widget.onReplayOnboarding),
       ),
     );
   }
@@ -465,10 +492,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                     valueListenable: _hideNavigation,
                     builder: (context, hideNavigation, _) {
                       return ValueListenableBuilder<bool>(
-                        valueListenable:
-                            context.read<OverlayQueue>().visibility,
+                        valueListenable: context
+                            .read<OverlayQueue>()
+                            .visibility,
                         builder: (context, overlayVisible, _) {
-                          final canSwipeBetweenTabs = !subrouteOpen &&
+                          final canSwipeBetweenTabs =
+                              !subrouteOpen &&
                               !hideNavigation &&
                               !overlayVisible;
 
@@ -501,8 +530,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       ),
       bottomNavigationBar: ValueListenableBuilder<bool>(
         valueListenable: _hideNavigation,
-        builder: (context, hideNavigation, _) =>
-            ValueListenableBuilder<bool>(
+        builder: (context, hideNavigation, _) => ValueListenableBuilder<bool>(
           valueListenable: context.read<OverlayQueue>().visibility,
           builder: (context, overlayVisible, _) {
             if (hideNavigation || overlayVisible) {
@@ -512,12 +540,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               valueListenable: _subrouteOpen,
               builder: (context, subrouteOpen, _) =>
                   ValueListenableBuilder<int>(
-                valueListenable: _selectedIndex,
-                builder: (context, selectedIndex, _) => _ShellNavigationBar(
-                  selectedIndex: subrouteOpen ? null : selectedIndex,
-                  onDestinationSelected: _selectTab,
-                ),
-              ),
+                    valueListenable: _selectedIndex,
+                    builder: (context, selectedIndex, _) => ShellNavigationBar(
+                      selectedIndex: subrouteOpen ? null : selectedIndex,
+                      onDestinationSelected: _selectTab,
+                    ),
+                  ),
             );
           },
         ),
@@ -525,139 +553,6 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     );
   }
 }
-
-class _ShellNavigationBar extends StatelessWidget {
-  const _ShellNavigationBar({
-    required this.selectedIndex,
-    required this.onDestinationSelected,
-  });
-
-  final int? selectedIndex;
-  final ValueChanged<int> onDestinationSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings.instance;
-    final labels = [
-      strings.homeTab,
-      strings.tabFoundation,
-      strings.tabProfession,
-      strings.tabBusiness,
-      strings.tabPlan,
-    ];
-    final icons = AppAssets.navigationIcons;
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    final inactiveColor = isLight
-        ? AppColors.navigationLightInactive
-        : AppColors.navigationDarkInactive;
-    final activeColor = isLight
-        ? AppColors.navigationLightActive
-        : AppColors.navigationDarkActive;
-    final backgroundColor = isLight
-        ? AppColors.navigationLightBackground
-        : AppColors.navigationDarkBackground;
-    final borderColor = isLight
-        ? AppColors.navigationLightBorder
-        : AppColors.navigationDarkBorder;
-
-    final viewportWidth = MediaQuery.sizeOf(context).width;
-    final iconSize = AppSizes.bottomNavigationIconSizeForWidth(viewportWidth);
-    final labelFontSize =
-        AppSizes.bottomNavigationLabelSizeForWidth(viewportWidth);
-    final itemGap = AppSizes.bottomNavigationGapForWidth(viewportWidth);
-    final navigationPadding =
-        AppSizes.bottomNavigationPaddingForWidth(viewportWidth);
-    final textScaler = MediaQuery.textScalerOf(context);
-    final scaledLabelFontSize = textScaler.scale(labelFontSize);
-    final labelLineCount = scaledLabelFontSize > labelFontSize * 1.3 ? 2 : 1;
-    final scaledLabelHeight = scaledLabelFontSize * 1.1 * labelLineCount;
-    final contentHeight = iconSize + itemGap + scaledLabelHeight;
-    final navigationHeight = math.max(
-      AppSizes.bottomNavigationHeightForWidth(viewportWidth),
-      contentHeight + navigationPadding.vertical,
-    ).toDouble();
-
-    return Container(
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        border: Border(
-          top: BorderSide(color: borderColor, width: AppSizes.borderWidth),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Align(
-          alignment: Alignment.center,
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: SizedBox(
-              height: navigationHeight,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: navigationPadding.left,
-                ),
-                child: Row(
-                  children: List.generate(labels.length, (index) {
-                    final isSelected = selectedIndex == index;
-                    final color = isSelected ? activeColor : inactiveColor;
-
-                    return Expanded(
-                      child: Semantics(
-                        button: true,
-                        selected: isSelected,
-                        label: labels[index],
-                        child: InkWell(
-                          onTap: () => onDestinationSelected(index),
-                          splashColor: activeColor.withValues(alpha: 0.08),
-                          highlightColor: activeColor.withValues(alpha: 0.05),
-                          child: Padding(
-                            padding: EdgeInsets.only(
-                              top: navigationPadding.top,
-                              bottom: navigationPadding.bottom,
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                AppSvgIcon(
-                                  icons[index],
-                                  size: iconSize,
-                                  color: color,
-                                ),
-                                SizedBox(height: itemGap),
-                                Text(
-                                  labels[index],
-                                  maxLines: 2,
-                                  textAlign: TextAlign.center,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    color: color,
-                                    fontSize: labelFontSize,
-                                    height: 1.1,
-                                    letterSpacing: 0.1,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w700
-                                        : FontWeight.w400,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 
 /// Keeps each visited tab mounted after it moves outside the PageView viewport.
 /// This preserves scroll positions, local widget state and screen controllers

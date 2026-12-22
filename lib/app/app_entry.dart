@@ -43,7 +43,11 @@ class _AppEntryState extends State<AppEntry> {
     );
   }
 
-  void _handleSplashReady() {
+  void _handleSplashReady() => _resolveDestinationFromSavedState();
+
+  void _enterMain() => _resolveDestinationFromSavedState();
+
+  void _resolveDestinationFromSavedState() {
     if (!mounted) return;
 
     final hasProfile = AppEntryPolicy.hasUsableProfile(
@@ -53,48 +57,19 @@ class _AppEntryState extends State<AppEntry> {
     final onboardingComplete = context
         .read<PreferencesManager>()
         .onboardingComplete;
+    final canEnterMain = AppEntryPolicy.canEnterMain(
+      onboardingComplete: onboardingComplete,
+      hasProfile: hasProfile,
+    );
 
     setState(() {
-      _stage =
-          AppEntryPolicy.canEnterMain(
-            onboardingComplete: onboardingComplete,
-            hasProfile: hasProfile,
-          )
+      _stage = canEnterMain
           ? AppEntryDestination.main
           : AppEntryDestination.onboarding;
-      _isReplay = AppEntryPolicy.shouldReplay(
+      _isReplay = !canEnterMain && AppEntryPolicy.shouldReplay(
         onboardingComplete: onboardingComplete,
         hasProfile: hasProfile,
       );
-    });
-  }
-
-  void _enterMain() {
-    if (!mounted) return;
-
-
-    final hasProfile = AppEntryPolicy.hasUsableProfile(
-      context.read<ProfileController>().profile,
-      context.read<GuardedClock>().now(),
-    );
-    final onboardingComplete = context
-        .read<PreferencesManager>()
-        .onboardingComplete;
-
-    setState(() {
-      if (AppEntryPolicy.canEnterMain(
-        onboardingComplete: onboardingComplete,
-        hasProfile: hasProfile,
-      )) {
-        _stage = AppEntryDestination.main;
-        _isReplay = false;
-      } else {
-        _stage = AppEntryDestination.onboarding;
-        _isReplay = AppEntryPolicy.shouldReplay(
-          onboardingComplete: onboardingComplete,
-          hasProfile: hasProfile,
-        );
-      }
     });
   }
 
