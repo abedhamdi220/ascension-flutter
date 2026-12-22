@@ -7,11 +7,10 @@ import 'package:provider/provider.dart';
 import 'package:life_game/app/navigation/main_shell_route_observer.dart';
 import 'package:life_game/app/navigation/widgets/shell_navigation_bar.dart';
 import 'package:life_game/core/clock.dart';
+import 'package:life_game/core/constants/app_label_mappers.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/domain/focus_rules.dart';
-import 'package:life_game/core/enums/attention_zone_enum.dart';
-import 'package:life_game/core/enums/day_tier_enum.dart';
 import 'package:life_game/core/services/eye_break_notification_service.dart';
 import 'package:life_game/core/services/home_widget_service.dart';
 import 'package:life_game/core/services/overlay_queue.dart';
@@ -143,21 +142,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final home = _widgetHomeController;
     if (service == null || focus == null || home == null) return;
     final strings = AppStrings.instance;
-    final zone = switch (home.attentionZone) {
-      AttentionZoneEnum.deepFocus => strings.zoneDeepFocus,
-      AttentionZoneEnum.sustained => strings.zoneSustained,
-      AttentionZoneEnum.fragmented => strings.zoneFragmented,
-      AttentionZoneEnum.popcorn => strings.zonePopcorn,
-      AttentionZoneEnum.critical => strings.zoneCritical,
-    };
-    final rank = switch (home.dailyTier) {
-      DayTierEnum.blackIron => strings.dailyBlackIron,
-      DayTierEnum.bronze => strings.dailyBronze,
-      DayTierEnum.silver => strings.dailySilver,
-      DayTierEnum.gold => strings.dailyGold,
-      DayTierEnum.epic => strings.dailyEpic,
-      DayTierEnum.legendary => strings.dailyLegendary,
-    };
+    final zone = AppLabelMappers.zoneName(strings, home.attentionZone);
+    final rank = AppLabelMappers.dayTierName(strings, home.dailyTier);
     unawaited(
       service.updateSnapshot(
         attentionPercent: focus.displayedAttention,
