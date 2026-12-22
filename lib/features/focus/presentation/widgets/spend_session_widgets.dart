@@ -27,10 +27,11 @@ class SpendAttentionBar extends StatelessWidget {
       height: AppSizes.s20,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final marker = (constraints.maxWidth *
-                  (1 - attention / EconomyConfig.maxAttention))
-              .clamp(0.0, constraints.maxWidth)
-              .toDouble();
+          final marker =
+              (constraints.maxWidth *
+                      (1 - attention / EconomyConfig.maxAttention))
+                  .clamp(0.0, constraints.maxWidth)
+                  .toDouble();
 
           return Stack(
             clipBehavior: Clip.none,
@@ -125,8 +126,8 @@ class SpendTimerRing extends StatelessWidget {
         final progress = targetSeconds <= 0
             ? 0.0
             : isOvertime
-                ? 0.0
-                : (displaySeconds / targetSeconds).clamp(0.0, 1.0).toDouble();
+            ? 0.0
+            : (displaySeconds / targetSeconds).clamp(0.0, 1.0).toDouble();
 
         return SizedBox.square(
           dimension: ringSize,
@@ -141,9 +142,7 @@ class SpendTimerRing extends StatelessWidget {
               ),
               Center(
                 child: SizedBox.square(
-                  dimension: math
-                      .max(0.0, ringSize - AppSizes.s20)
-                      .toDouble(),
+                  dimension: math.max(0.0, ringSize - AppSizes.s20).toDouble(),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: isLightTheme
@@ -160,9 +159,7 @@ class SpendTimerRing extends StatelessWidget {
                                 ? '+${_formatSpendDuration(displaySeconds)}'
                                 : _formatSpendDuration(displaySeconds),
                             textDirection: TextDirection.ltr,
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineLarge
+                            style: Theme.of(context).textTheme.headlineLarge
                                 ?.copyWith(
                                   fontSize: 44,
                                   color: isLightTheme
@@ -176,13 +173,8 @@ class SpendTimerRing extends StatelessWidget {
                                 ? 'overtime · ${_formatSpendDuration(targetSeconds)}'
                                 : 'left of ${_formatSpendDuration(targetSeconds)}',
                             textDirection: TextDirection.ltr,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  color: mutedColor,
-                                  fontSize: 13,
-                                ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: mutedColor, fontSize: 13),
                           ),
                         ],
                       ),
@@ -228,19 +220,15 @@ class SpendEstimatedLoss extends StatelessWidget {
             Expanded(
               child: Text(
                 'Estimated loss at finish',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
+                style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(fontWeight: FontWeight.w500),
               ),
             ),
             Text(
               '−$lossLabel',
               textDirection: TextDirection.ltr,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: dangerColor,
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: dangerColor, fontWeight: FontWeight.w700),
             ),
           ],
         );
@@ -250,10 +238,7 @@ class SpendEstimatedLoss extends StatelessWidget {
 }
 
 class _SpendRingPainter extends CustomPainter {
-  const _SpendRingPainter({
-    required this.progress,
-    required this.isLightTheme,
-  });
+  const _SpendRingPainter({required this.progress, required this.isLightTheme});
 
   final double progress;
   final bool isLightTheme;

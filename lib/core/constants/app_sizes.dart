@@ -120,9 +120,7 @@ abstract final class AppSizes {
       scale(viewportWidth <= 420 ? 17 : 20);
 
   static double bottomNavigationLabelSizeForWidth(double viewportWidth) =>
-      viewportWidth <= 420
-      ? font(7.5, min: 7.5, max: 8)
-      : microFontSize;
+      viewportWidth <= 420 ? font(7.5, min: 7.5, max: 8) : microFontSize;
 
   static double bottomNavigationGapForWidth(double viewportWidth) =>
       scale(viewportWidth <= 420 ? 1 : 2);

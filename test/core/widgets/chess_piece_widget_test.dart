@@ -5,8 +5,9 @@ import 'package:life_game/core/enums/chess_piece_enum.dart';
 import 'package:life_game/core/widgets/chess_piece_widget.dart';
 
 void main() {
-  testWidgets('ChessPieceWidget resolves all pieces using the selected skin',
-      (tester) async {
+  testWidgets('ChessPieceWidget resolves all pieces using the selected skin', (
+    tester,
+  ) async {
     for (final piece in ChessPieceEnum.values) {
       await tester.pumpWidget(
         MaterialApp(
@@ -36,10 +37,7 @@ void main() {
         expect(assetImage, isA<AssetImage>());
         expect(
           (assetImage as AssetImage).assetName,
-          AppAssets.chessPiece(
-            piece,
-            skinKey: AppAssets.defaultChessPieceSkin,
-          ),
+          AppAssets.chessPiece(piece, skinKey: AppAssets.defaultChessPieceSkin),
         );
       }
     }

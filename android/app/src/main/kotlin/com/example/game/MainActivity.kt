@@ -5,7 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
@@ -16,9 +19,11 @@ class MainActivity : FlutterActivity() {
 
     private val widgetChannelName = "com.example.game/home_widget"
     private val eyeBreakChannelName = "com.example.game/eye_break_notification"
+    private val sessionNotificationChannelName = "com.example.game/session_notification"
     private val notificationPermissionRequestCode = 4301
 
     private var widgetChannel: MethodChannel? = null
+    private var eyeBreakChannel: MethodChannel? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -28,6 +33,13 @@ class MainActivity : FlutterActivity() {
                 intent?.removeExtra(AscensionFocusWidgetProvider.EXTRA_WIDGET_ACTION)
             }
         }
+        intent?.getStringExtra(EyeBreakNotificationReceiver.EXTRA_NOTIFICATION_PAYLOAD)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { payload ->
+                if (enqueueNotificationTap(payload) != null) {
+                    intent?.removeExtra(EyeBreakNotificationReceiver.EXTRA_NOTIFICATION_PAYLOAD)
+                }
+            }
 
         widgetChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
@@ -70,76 +82,256 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        MethodChannel(
+        eyeBreakChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             eyeBreakChannelName,
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "requestPermission" -> {
+                        handleNotificationPermissionRequest(result)
+                    }
+
+                    "markBreakDue" -> {
+                        val persisted = EyeBreakNotificationReceiver.isEnabled(this) &&
+                            EyeBreakNotificationReceiver.setBreakDue(this, true)
+                        result.success(persisted)
+                    }
+
+                    "hasBreakDue" -> {
+                        result.success(EyeBreakNotificationReceiver.isBreakDue(this))
+                    }
+
+                    "hasAutomaticBreakDue" -> {
+                        result.success(EyeBreakNotificationReceiver.isAutomaticBreakDue(this))
+                    }
+
+                    "hasRecoveryBreakDue" -> {
+                        result.success(EyeBreakNotificationReceiver.isRecoveryBreakDue(this))
+                    }
+
+                    "getRecoverySessionId" -> {
+                        result.success(EyeBreakNotificationReceiver.getRecoverySessionId(this))
+                    }
+
+                    "markRecoveryBreakDue" -> {
+                        val sessionId = call.argument<String>("sessionId")
+                        val kind = call.argument<String>("kind")
+                        result.success(
+                            EyeBreakNotificationReceiver.markRecoveryBreakDue(
+                                this,
+                                sessionId = sessionId,
+                                kind = kind,
+                            ),
+                        )
+                    }
+
+                    "clearRecoveryBreakDue" -> {
+                        val sessionId = call.argument<String>("sessionId")
+                        result.success(
+                            EyeBreakNotificationReceiver.clearRecoveryBreakDue(
+                                this,
+                                expectedSessionId = sessionId,
+                            ),
+                        )
+                    }
+
+                    "ackAutomaticBreakDue" -> {
+                        result.success(EyeBreakNotificationReceiver.clearAutomaticBreakDue(this))
+                    }
+
+                    "ackBreakDue" -> {
+                        result.success(EyeBreakNotificationReceiver.clearBreakDue(this))
+                    }
+
+                    "consumeBreakDue" -> {
+                        result.success(EyeBreakNotificationReceiver.consumeBreakDue(this))
+                    }
+
+                    "schedule" -> {
+                        val delaySeconds = call.argument<Int>("delaySeconds") ?: 0
+                        scheduleEyeBreakAlarm(delaySeconds)
+                        result.success(null)
+                    }
+
+                    "setEnabled" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: true
+                        EyeBreakNotificationReceiver.setEnabled(this, enabled)
+                        result.success(null)
+                    }
+
+                    "cancelAlarmOnly" -> {
+                        cancelEyeBreakAlarm()
+                        result.success(null)
+                    }
+
+                    "cancelNotification" -> {
+                        EyeBreakNotificationReceiver.cancelNotification(this)
+                        result.success(null)
+                    }
+
+                    "cancel" -> {
+                        cancelEyeBreakAlarm()
+                        EyeBreakNotificationReceiver.cancelNotification(this)
+                        EyeBreakNotificationReceiver.clearBreakDue(this)
+                        result.success(null)
+                    }
+
+                    "showNow" -> {
+                        val isRecovery = call.argument<Boolean>("isRecovery")
+                            ?: EyeBreakNotificationReceiver.isRecoveryBreakDue(this)
+                        EyeBreakNotificationReceiver.showNotification(this, isRecovery = isRecovery)
+                        result.success(null)
+                    }
+
+                    "peekPendingNotificationTaps" -> {
+                        result.success(peekPendingNotificationTaps())
+                    }
+
+                    "ackNotificationTap" -> {
+                        val id = call.argument<String>("id")
+                        result.success(!id.isNullOrBlank() && ackNotificationTap(id))
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            sessionNotificationChannelName,
         ).setMethodCallHandler { call, result ->
             when (call.method) {
-                "requestPermission" -> {
-                    handleNotificationPermissionRequest(result)
+                "areNotificationsEnabled" -> {
+                    result.success(SessionNotificationReceiver.areNotificationsEnabled(this))
                 }
 
-                "markBreakDue" -> {
-                    val persisted = EyeBreakNotificationReceiver.isEnabled(this) &&
-                        EyeBreakNotificationReceiver.setBreakDue(this, true)
-                    result.success(persisted)
+                "openNotificationSettings" -> {
+                    val settingsIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        }
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = android.net.Uri.fromParts("package", packageName, null)
+                        }
+                    }
+                    settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    try {
+                        startActivity(settingsIntent)
+                        result.success(true)
+                    } catch (_: Exception) {
+                        result.success(false)
+                    }
                 }
 
-                "hasBreakDue" -> {
-                    result.success(EyeBreakNotificationReceiver.isBreakDue(this))
-                }
-
-                "hasAutomaticBreakDue" -> {
-                    result.success(EyeBreakNotificationReceiver.isAutomaticBreakDue(this))
-                }
-
-                "hasRecoveryBreakDue" -> {
-                    result.success(EyeBreakNotificationReceiver.isRecoveryBreakDue(this))
-                }
-
-                "markRecoveryBreakDue" -> {
-                    result.success(EyeBreakNotificationReceiver.markRecoveryBreakDue(this))
-                }
-
-                "ackAutomaticBreakDue" -> {
-                    result.success(EyeBreakNotificationReceiver.clearAutomaticBreakDue(this))
-                }
-
-                "ackBreakDue" -> {
-                    result.success(EyeBreakNotificationReceiver.clearBreakDue(this))
-                }
-
-                "consumeBreakDue" -> {
-                    result.success(EyeBreakNotificationReceiver.consumeBreakDue(this))
-                }
-
-                "schedule" -> {
+                "scheduleSession" -> {
+                    val kind = call.argument<String>("kind")
+                    val sessionId = call.argument<String>("sessionId")
                     val delaySeconds = call.argument<Int>("delaySeconds") ?: 0
-                    scheduleEyeBreakAlarm(delaySeconds)
+                    val title = call.argument<String>("title")
+                    val body = call.argument<String>("body")
+                    if (!kind.isNullOrBlank() && !sessionId.isNullOrBlank()) {
+                        SessionNotificationReceiver.schedule(
+                            this,
+                            kind = kind,
+                            sessionId = sessionId,
+                            delaySeconds = delaySeconds,
+                            title = title,
+                            body = body,
+                        )
+                    }
                     result.success(null)
                 }
 
-                "setEnabled" -> {
-                    val enabled = call.argument<Boolean>("enabled") ?: true
-                    EyeBreakNotificationReceiver.setEnabled(this, enabled)
+                "cancelSession" -> {
+                    val kind = call.argument<String>("kind")
+                    val sessionId = call.argument<String>("sessionId")
+                    if (!kind.isNullOrBlank() && !sessionId.isNullOrBlank()) {
+                        SessionNotificationReceiver.cancel(this, kind, sessionId)
+                    }
                     result.success(null)
                 }
 
-                "cancelAlarmOnly" -> {
-                    cancelEyeBreakAlarm()
-                    EyeBreakNotificationReceiver.cancelNotification(this)
+                "cancelAllSessions" -> {
+                    SessionNotificationReceiver.cancelAll(this)
                     result.success(null)
                 }
 
-                "cancel" -> {
-                    cancelEyeBreakAlarm()
-                    EyeBreakNotificationReceiver.cancelNotification(this)
-                    EyeBreakNotificationReceiver.clearBreakDue(this)
+                "reconcileSessions" -> {
+                    SessionNotificationReceiver.reconcileActiveSessions(
+                        context = this,
+                        spendSessionId = call.argument<String>("spendSessionId"),
+                        spendTargetSessionId = call.argument<String>("spendTargetSessionId"),
+                        spendTargetDelaySeconds = call.argument<Number>("spendTargetDelaySeconds")?.toInt(),
+                        spendItemName = call.argument<String>("spendItemName"),
+                        spendCapDelaySeconds = call.argument<Number>("spendCapDelaySeconds")?.toInt(),
+                        spendLiveWhenWallMs = call.argument<Number>("spendLiveWhenWallMs")?.toLong(),
+                        spendLiveCountDown = call.argument<Boolean>("spendLiveCountDown") ?: false,
+                        spendPausedSessionId = call.argument<String>("spendPausedSessionId"),
+                        spendResumeAsContinue = call.argument<Boolean>("spendResumeAsContinue") ?: false,
+                        chessSessionId = call.argument<String>("chessSessionId"),
+                        chessPausedSessionId = call.argument<String>("chessPausedSessionId"),
+                        chessCheckInDelaySeconds = call.argument<Number>("chessCheckInDelaySeconds")?.toInt(),
+                        chessCapDelaySeconds = call.argument<Number>("chessCapDelaySeconds")?.toInt(),
+                        chessLiveWhenWallMs = call.argument<Number>("chessLiveWhenWallMs")?.toLong(),
+                        skillSessionId = call.argument<String>("skillSessionId"),
+                        skillPausedSessionId = call.argument<String>("skillPausedSessionId"),
+                        skillCapDelaySeconds = call.argument<Number>("skillCapDelaySeconds")?.toInt(),
+                        skillName = call.argument<String>("skillName"),
+                        skillLiveWhenWallMs = call.argument<Number>("skillLiveWhenWallMs")?.toLong(),
+                    )
                     result.success(null)
                 }
 
-                "showNow" -> {
-                    EyeBreakNotificationReceiver.showNotification(this)
+                "showPausedSession" -> {
+                    val kind = call.argument<String>("kind")
+                    val sessionId = call.argument<String>("sessionId")
+                    val title = call.argument<String>("title") ?: "Session paused"
+                    val body = call.argument<String>("body") ?: "Resume when you are ready."
+                    val resumeLabel = call.argument<String>("resumeLabel") ?: "Resume"
+                    if (!kind.isNullOrBlank() && !sessionId.isNullOrBlank()) {
+                        SessionNotificationReceiver.showPausedSession(
+                            this,
+                            kind = kind,
+                            sessionId = sessionId,
+                            title = title,
+                            body = body,
+                            resumeLabel = resumeLabel,
+                        )
+                    }
+                    result.success(null)
+                }
+
+                "showLiveChronometer" -> {
+                    val kind = call.argument<String>("kind")
+                    val sessionId = call.argument<String>("sessionId")
+                    val title = call.argument<String>("title") ?: "Active session"
+                    val body = call.argument<String>("body") ?: ""
+                    val whenWallMs = call.argument<Number>("whenWallMs")?.toLong()
+                        ?: System.currentTimeMillis()
+                    val countDown = call.argument<Boolean>("countDown") ?: false
+                    if (!kind.isNullOrBlank() && !sessionId.isNullOrBlank()) {
+                        SessionNotificationReceiver.showLiveChronometer(
+                            this,
+                            kind = kind,
+                            sessionId = sessionId,
+                            title = title,
+                            body = body,
+                            whenWallMs = whenWallMs,
+                            countDown = countDown,
+                        )
+                    }
+                    result.success(null)
+                }
+
+                "cancelLiveChronometer" -> {
+                    val kind = call.argument<String>("kind")
+                    val sessionId = call.argument<String>("sessionId")
+                    if (!kind.isNullOrBlank() && !sessionId.isNullOrBlank()) {
+                        SessionNotificationReceiver.cancelLive(this, kind, sessionId)
+                    }
                     result.success(null)
                 }
 
@@ -151,6 +343,20 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        val notificationPayload = intent.getStringExtra(
+            EyeBreakNotificationReceiver.EXTRA_NOTIFICATION_PAYLOAD,
+        )
+        if (!notificationPayload.isNullOrEmpty()) {
+            val eventId = enqueueNotificationTap(notificationPayload)
+            if (eventId != null) {
+                intent.removeExtra(EyeBreakNotificationReceiver.EXTRA_NOTIFICATION_PAYLOAD)
+                eyeBreakChannel?.invokeMethod(
+                    "onNotificationTap",
+                    mapOf("id" to eventId, "payload" to notificationPayload),
+                )
+            }
+        }
+
         val action = extractWidgetAction(intent) ?: return
         // Persist first with a unique ID so events arriving before Dart registers
         // its MethodCallHandler (or before Navigator accepts) are never lost.
@@ -160,6 +366,87 @@ class MainActivity : FlutterActivity() {
             "onWidgetAction",
             mapOf("id" to id, "action" to action),
         )
+    }
+
+    @Synchronized
+    private fun enqueueNotificationTap(payload: String): String? {
+        if (payload.isBlank()) return null
+        val id = "${System.currentTimeMillis()}_${System.nanoTime()}"
+        val prefs = getSharedPreferences(
+            EyeBreakNotificationReceiver.PREFS_NAME,
+            Context.MODE_PRIVATE,
+        )
+        val raw = prefs.getString("pending_notification_taps", "[]") ?: "[]"
+        val queue = try {
+            JSONArray(raw)
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        queue.put(JSONObject().put("id", id).put("payload", payload))
+        val saved = prefs.edit().putString("pending_notification_taps", queue.toString()).commit()
+        if (!saved) {
+            Log.e("MainActivity", "Could not persist notification tap: $payload")
+            return null
+        }
+        return id
+    }
+
+    @Synchronized
+    private fun peekPendingNotificationTaps(): List<Map<String, String>> {
+        val prefs = getSharedPreferences(
+            EyeBreakNotificationReceiver.PREFS_NAME,
+            Context.MODE_PRIVATE,
+        )
+        val raw = prefs.getString("pending_notification_taps", "[]") ?: "[]"
+        val queue = try {
+            JSONArray(raw)
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        // Migrate the one-item queue used by the previous app version. This
+        // keeps an unconsumed tap across an in-place update.
+        val legacyPayload = prefs.getString("pending_notification_payload", null)
+        if (!legacyPayload.isNullOrBlank()) {
+            val legacyId = "${System.currentTimeMillis()}_${System.nanoTime()}_legacy"
+            queue.put(JSONObject().put("id", legacyId).put("payload", legacyPayload))
+            val migrated = prefs.edit()
+                .putString("pending_notification_taps", queue.toString())
+                .remove("pending_notification_payload")
+                .commit()
+            if (!migrated) {
+                Log.e("MainActivity", "Could not migrate pending notification tap")
+            }
+        }
+        return (0 until queue.length()).mapNotNull { index ->
+            val entry = queue.optJSONObject(index) ?: return@mapNotNull null
+            val id = entry.optString("id").takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            val payload = entry.optString("payload").takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            mapOf("id" to id, "payload" to payload)
+        }
+    }
+
+    @Synchronized
+    private fun ackNotificationTap(id: String): Boolean {
+        val prefs = getSharedPreferences(
+            EyeBreakNotificationReceiver.PREFS_NAME,
+            Context.MODE_PRIVATE,
+        )
+        val raw = prefs.getString("pending_notification_taps", "[]") ?: "[]"
+        val queue = try {
+            JSONArray(raw)
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        val remaining = JSONArray()
+        for (index in 0 until queue.length()) {
+            val entry = queue.optJSONObject(index) ?: continue
+            if (entry.optString("id") != id) remaining.put(entry)
+        }
+        return prefs.edit()
+            .putString("pending_notification_taps", remaining.toString())
+            .commit()
     }
 
     private fun enqueueWidgetAction(action: String): String? {

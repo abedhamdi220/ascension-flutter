@@ -1179,6 +1179,22 @@ class AppStrings {
   String get sessionDiscard => stageThreeText('session_discard');
   String get sessionCountTime => stageThreeText('session_count_time');
   String get sessionNextPoint => stageThreeText('session_next_point');
+  String get sessionWhatDone => stageThreeText('session_what_done');
+  String get sessionWeightNote => stageThreeText('session_weight_note');
+  String get sessionWeightLimit => stageThreeText('session_weight_limit');
+  String get skillXp => stageThreeText('skill_xp');
+  String get sessionCharacterPoints =>
+      stageThreeText('session_character_points');
+  String get sessionCompleted => stageThreeText('session_completed');
+  String get sessionDuration => stageThreeText('session_duration');
+  String get sessionRemainder => stageThreeText('session_remainder');
+  String get sessionWeightApplied => stageThreeText('session_weight_applied');
+  String get sessionTitle => stageThreeText('session_title');
+  String get sessionBackConfirmation =>
+      stageThreeText('session_back_confirmation');
+  String get sessionEnd => stageThreeText('session_end');
+  String get sessionResume => stageThreeText('session_resume');
+  String get sessionPause => stageThreeText('session_pause');
 
   String stageThreeText(String key) => _stageThreeCopy[key] ?? key;
 

@@ -76,7 +76,9 @@ void main() {
       pointsRepository: pointsRepository,
       clock: clock,
     );
-    final preferences = PreferencesManager(await SharedPreferences.getInstance());
+    final preferences = PreferencesManager(
+      await SharedPreferences.getInstance(),
+    );
     final attentionService = AttentionService(
       progressRepository: progressRepository,
       attentionRepository: attentionRepository,

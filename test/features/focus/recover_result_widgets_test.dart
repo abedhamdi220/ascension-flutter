@@ -5,6 +5,7 @@ import 'package:life_game/core/enums/attention_zone_enum.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/focus/presentation/widgets/focus_zone_bar.dart';
 import 'package:life_game/features/focus/presentation/widgets/recover_result_widgets.dart';
+
 import '../../test_helpers/screen_util_test_harness.dart';
 
 void main() {
@@ -16,10 +17,7 @@ void main() {
     });
 
     test('maps every attention zone to its presentation label', () {
-      expect(
-        recoverResultZoneLabel(AttentionZoneEnum.deepFocus),
-        'Deep Focus',
-      );
+      expect(recoverResultZoneLabel(AttentionZoneEnum.deepFocus), 'Deep Focus');
       expect(
         recoverResultZoneLabel(AttentionZoneEnum.sustained),
         'Sustained Focus',
@@ -64,9 +62,7 @@ void main() {
       withScreenUtil(
         (_) => MaterialApp(
           theme: AppTheme.light,
-          home: const Scaffold(
-            body: RecoverResultTimeSummary(value: '00:42'),
-          ),
+          home: const Scaffold(body: RecoverResultTimeSummary(value: '00:42')),
         ),
       ),
     );

@@ -24,7 +24,6 @@ class ProgressRepository {
     return completer.future;
   }
 
-
   Future<void> save(ProgressModel progress) =>
       _serialize(() => _box.put(Constants.singletonKey, progress));
 

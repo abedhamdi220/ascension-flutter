@@ -25,7 +25,6 @@ class ActiveChessBanner extends StatelessWidget {
     final seconds = (elapsedSeconds % 60).toString().padLeft(2, '0');
 
     return FocusPanel(
-      
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -101,20 +100,16 @@ class RecoverProgressRow extends StatelessWidget {
               child: Text(
                 label,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: p.muted,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: p.muted, fontWeight: FontWeight.w600),
               ),
             ),
             AppSizes.gapW8,
             Text(
               '$curM:$curS / $totM:$totS',
               textDirection: TextDirection.ltr,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: p.gold,
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: p.gold, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -180,21 +175,14 @@ class RecoverOptionTile extends StatelessWidget {
                 AppSizes.gapH4,
                 Text(
                   subtitle,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: p.muted,
-                    fontSize: 13,
-                    height: 1.35,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: p.muted, fontSize: 13, height: 1.35),
                 ),
               ],
             ),
           ),
           AppSizes.gapW8,
-          Icon(
-            trailingIcon,
-            color: p.muted,
-            size: AppSizes.iconM,
-          ),
+          Icon(trailingIcon, color: p.muted, size: AppSizes.iconM),
         ],
       ),
     );

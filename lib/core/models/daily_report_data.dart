@@ -1,7 +1,6 @@
 import 'package:life_game/core/domain/day_tier_rules.dart';
 import 'package:life_game/core/enums/attention_zone_enum.dart';
 
-
 class DailyReportData {
   const DailyReportData({
     required this.dayKey,

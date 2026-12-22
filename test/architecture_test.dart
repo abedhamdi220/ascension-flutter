@@ -42,22 +42,27 @@ void main() {
     }
   });
 
-  test('architecture guard rejects references to retired localization APIs', () {
-    final temp = Directory.systemTemp.createTempSync('ascension_architecture_');
-    try {
-      final lib = Directory('${temp.path}/lib')..createSync();
-      final feature = Directory('${lib.path}/features')..createSync();
-      File('${feature.path}/sample.dart').writeAsStringSync(
-        'class Sample { Object? get strings => AppLocalizations; }',
+  test(
+    'architecture guard rejects references to retired localization APIs',
+    () {
+      final temp = Directory.systemTemp.createTempSync(
+        'ascension_architecture_',
       );
+      try {
+        final lib = Directory('${temp.path}/lib')..createSync();
+        final feature = Directory('${lib.path}/features')..createSync();
+        File('${feature.path}/sample.dart').writeAsStringSync(
+          'class Sample { Object? get strings => AppLocalizations; }',
+        );
 
-      final violations = architecture.check(lib);
-      expect(violations, isNotEmpty);
-      expect(violations.join('\n'), contains('retired localization layer'));
-    } finally {
-      temp.deleteSync(recursive: true);
-    }
-  });
+        final violations = architecture.check(lib);
+        expect(violations, isNotEmpty);
+        expect(violations.join('\n'), contains('retired localization layer'));
+      } finally {
+        temp.deleteSync(recursive: true);
+      }
+    },
+  );
 
   test('architecture guard allows literals only in feature palette files', () {
     final temp = Directory.systemTemp.createTempSync('ascension_architecture_');
@@ -66,18 +71,16 @@ void main() {
       final featureTheme = Directory(
         '${lib.path}/features/profession/presentation/theme',
       )..createSync(recursive: true);
-      File('${featureTheme.path}/profession_palette.dart').writeAsStringSync(
-        "const accent = Color(0xFFC9A56B);",
-      );
+      File('${featureTheme.path}/profession_palette.dart')
+          .writeAsStringSync("const accent = Color(0xFFC9A56B);");
 
       expect(architecture.check(lib), isEmpty);
 
       final screen = Directory(
         '${lib.path}/features/profession/presentation/screens',
       )..createSync(recursive: true);
-      File('${screen.path}/profession_screen.dart').writeAsStringSync(
-        "const accent = Color(0xFFC9A56B);",
-      );
+      File('${screen.path}/profession_screen.dart')
+          .writeAsStringSync("const accent = Color(0xFFC9A56B);");
       expect(
         architecture.check(lib).join('\n'),
         contains('literal Color values'),
@@ -86,5 +89,4 @@ void main() {
       temp.deleteSync(recursive: true);
     }
   });
-
 }

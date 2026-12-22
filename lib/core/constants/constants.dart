@@ -1,4 +1,3 @@
-
 abstract final class Constants {
   static const String appName = 'Ascension';
   static const String applicationId = 'com.lifegame.app';
@@ -6,12 +5,10 @@ abstract final class Constants {
   static const double designWidth = 375;
   static const double designHeight = 832;
 
-
   static const String singletonKey = 'me';
 
   static const int schemaVersion = 6;
 }
-
 
 abstract final class BoxNames {
   static const String profile = 'profileBox';

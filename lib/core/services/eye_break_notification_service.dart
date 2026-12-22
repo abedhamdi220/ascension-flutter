@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'notification_tap_event.dart';
+
 /// Lightweight MethodChannel bridge for scheduling status-bar Eye Break
 /// notifications when the user moves outside the app on Android.
 class EyeBreakNotificationService {
@@ -46,6 +48,8 @@ class EyeBreakNotificationService {
     }
   }
 
+  /// Cancels only the scheduled AlarmManager trigger, leaving any visible
+  /// status-bar notification intact until explicitly dismissed.
   Future<void> cancelAlarmOnly() async {
     try {
       await _channel.invokeMethod<void>('cancelAlarmOnly');
@@ -53,6 +57,20 @@ class EyeBreakNotificationService {
       // Safe no-op outside Android runtime.
     } on PlatformException catch (error) {
       debugPrint('EyeBreakNotificationService.cancelAlarmOnly failed: $error');
+    }
+  }
+
+  /// Dismisses any visible Eye Break status-bar notification without clearing
+  /// persisted due flags.
+  Future<void> cancelNotification() async {
+    try {
+      await _channel.invokeMethod<void>('cancelNotification');
+    } on MissingPluginException {
+      // Safe no-op outside Android runtime.
+    } on PlatformException catch (error) {
+      debugPrint(
+        'EyeBreakNotificationService.cancelNotification failed: $error',
+      );
     }
   }
 
@@ -112,26 +130,72 @@ class EyeBreakNotificationService {
     }
   }
 
-  Future<bool> markRecoveryBreakDue() async {
+  Future<String?> getRecoverySessionId() async {
     try {
-      final persisted = await _channel.invokeMethod<bool>('markRecoveryBreakDue');
+      final sessionId = await _channel.invokeMethod<String>(
+        'getRecoverySessionId',
+      );
+      return sessionId == null || sessionId.isEmpty ? null : sessionId;
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  Future<bool> markRecoveryBreakDue({String? sessionId, String? kind}) async {
+    try {
+      final args = <String, Object>{
+        if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
+        if (kind != null && kind.isNotEmpty) 'kind': kind,
+      };
+      final persisted = await _channel.invokeMethod<bool>(
+        'markRecoveryBreakDue',
+        args.isEmpty ? null : args,
+      );
       return persisted ?? false;
     } on MissingPluginException {
       return false;
     } on PlatformException catch (error) {
-      debugPrint('EyeBreakNotificationService.markRecoveryBreakDue failed: $error');
+      debugPrint(
+        'EyeBreakNotificationService.markRecoveryBreakDue failed: $error',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> clearRecoveryBreakDue({String? sessionId}) async {
+    try {
+      final args = <String, Object>{
+        if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
+      };
+      final cleared = await _channel.invokeMethod<bool>(
+        'clearRecoveryBreakDue',
+        args.isEmpty ? null : args,
+      );
+      return cleared ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException catch (error) {
+      debugPrint(
+        'EyeBreakNotificationService.clearRecoveryBreakDue failed: $error',
+      );
       return false;
     }
   }
 
   Future<bool> ackAutomaticBreakDue() async {
     try {
-      final acknowledged = await _channel.invokeMethod<bool>('ackAutomaticBreakDue');
+      final acknowledged = await _channel.invokeMethod<bool>(
+        'ackAutomaticBreakDue',
+      );
       return acknowledged ?? false;
     } on MissingPluginException {
       return false;
     } on PlatformException catch (error) {
-      debugPrint('EyeBreakNotificationService.ackAutomaticBreakDue failed: $error');
+      debugPrint(
+        'EyeBreakNotificationService.ackAutomaticBreakDue failed: $error',
+      );
       return false;
     }
   }
@@ -157,13 +221,81 @@ class EyeBreakNotificationService {
     }
   }
 
-  Future<void> showNow() async {
+  Future<void> showNow({bool isRecovery = false}) async {
     try {
-      await _channel.invokeMethod<void>('showNow');
+      await _channel.invokeMethod<void>('showNow', <String, Object>{
+        'isRecovery': isRecovery,
+      });
     } on MissingPluginException {
       // Safe no-op outside Android runtime.
     } on PlatformException catch (error) {
       debugPrint('EyeBreakNotificationService.showNow failed: $error');
     }
+  }
+
+  Future<List<NotificationTapEvent>> peekPendingNotificationTaps() async {
+    try {
+      final raw = await _channel.invokeMethod<List<dynamic>>(
+        'peekPendingNotificationTaps',
+      );
+      if (raw == null) return const [];
+      return raw
+          .map((entry) {
+            if (entry is! Map) return null;
+            final id = entry['id'];
+            final payload = entry['payload'];
+            if (id is! String ||
+                id.isEmpty ||
+                payload is! String ||
+                payload.isEmpty) {
+              return null;
+            }
+            return NotificationTapEvent(id: id, payload: payload);
+          })
+          .whereType<NotificationTapEvent>()
+          .toList(growable: false);
+    } on MissingPluginException {
+      return const [];
+    } on PlatformException {
+      return const [];
+    }
+  }
+
+  Future<bool> acknowledgeNotificationTap(String id) async {
+    if (id.isEmpty) return false;
+    try {
+      final acknowledged = await _channel.invokeMethod<bool>(
+        'ackNotificationTap',
+        <String, Object>{'id': id},
+      );
+      return acknowledged ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  void setOnNotificationTap(
+    void Function(NotificationTapEvent event)? handler,
+  ) {
+    if (handler == null) {
+      _channel.setMethodCallHandler(null);
+      return;
+    }
+    _channel.setMethodCallHandler((call) async {
+      if (call.method != 'onNotificationTap') return;
+      final arguments = call.arguments;
+      if (arguments is Map) {
+        final id = arguments['id'];
+        final payload = arguments['payload'];
+        if (id is String &&
+            id.isNotEmpty &&
+            payload is String &&
+            payload.isNotEmpty) {
+          handler(NotificationTapEvent(id: id, payload: payload));
+        }
+      }
+    });
   }
 }

@@ -1,12 +1,10 @@
-
 abstract final class EconomyConfig {
   // ── Points and levels ───────────────────────────────────────────
-  
+
   static const int secondsPerPoint = 600;
 
   static const int xpPerCharacterLevel = 1000;
 
-  
   static const int maxCharacterLevel = 60;
 
   static const int levelsPerCharacterPiece = 10;
@@ -69,6 +67,9 @@ abstract final class EconomyConfig {
 
   // ── Sessions ───────────────────────────────────────────────────
   static const int maxUnfinishedSessionHours = 4;
+  static const int maxSpendSessionSeconds = 4 * 60 * 60;
+  static const int maxChessSessionSeconds = 2 * 60 * 60;
+  static const int chessCheckInSeconds = 30 * 60;
 
   // ── Daily ranking (Decision 20) ────────────────────────────────
   static const int dayTierMaxBlackIron = 5;
@@ -87,7 +88,6 @@ abstract final class EconomyConfig {
 
   static const int goalLevelStep = 25;
 
- 
   static const int maxTaskSeriesDays = 366;
 
   // ── Skill Tree (Decisions 10 and 37) ───────────────────────────
@@ -99,7 +99,6 @@ abstract final class EconomyConfig {
   // (100, 200, 400, 800, 1600, ...) with no maximum level cap and no sales requirement.
   static const int businessBaseCustomersPerLevel = 100;
   static const int businessCustomerMultiplierPerLevel = 2;
-
 
   static const int maxMoneyCents = 999999999;
 

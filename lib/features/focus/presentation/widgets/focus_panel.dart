@@ -4,12 +4,7 @@ import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 
 class FocusPanel extends StatelessWidget {
-  const FocusPanel({
-    required this.child,
-    this.padding,
-    this.onTap,
-    super.key,
-  });
+  const FocusPanel({required this.child, this.padding, this.onTap, super.key});
 
   final Widget child;
   final EdgeInsetsGeometry? padding;

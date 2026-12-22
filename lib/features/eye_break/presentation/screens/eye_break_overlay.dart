@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:life_game/core/assets/app_assets.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
@@ -63,12 +65,15 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
   Timer? _timer;
   int _elapsedSeconds = 0;
   bool _allowPop = false;
+  bool _completionFeedbackPlayed = false;
+  bool _wakelockReleased = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _countdown = EyeBreakCountdown();
+    unawaited(WakelockPlus.enable().catchError((_) {}));
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     if (lifecycle == null || lifecycle == AppLifecycleState.resumed) {
       _countdown.resume();
@@ -108,6 +113,11 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
     _stopCountdownTimer();
     setState(() => _allowPop = true);
 
+    if (!_wakelockReleased) {
+      _wakelockReleased = true;
+      unawaited(WakelockPlus.disable().catchError((_) {}));
+    }
+
     // PopScope must rebuild with canPop=true before the route is popped.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -129,6 +139,11 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
     if (elapsed >= EconomyConfig.eyeBreakDurationSeconds) {
       _countdown.pause();
       _stopCountdownTimer();
+      if (!_completionFeedbackPlayed) {
+        _completionFeedbackPlayed = true;
+        unawaited(HapticFeedback.mediumImpact());
+        unawaited(SystemSound.play(SystemSoundType.click));
+      }
     }
   }
 
@@ -137,6 +152,10 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
     WidgetsBinding.instance.removeObserver(this);
     _stopCountdownTimer();
     _countdown.dispose();
+    if (!_wakelockReleased) {
+      _wakelockReleased = true;
+      unawaited(WakelockPlus.disable().catchError((_) {}));
+    }
     super.dispose();
   }
 
@@ -219,14 +238,12 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
               child: LayoutBuilder(
                 builder: (context, viewport) {
                   final horizontalPadding = AppSizes.s16;
-                  final availableRingWidth = math.max(
-                    0.0,
-                    viewport.maxWidth - (horizontalPadding * 2),
-                  ).toDouble();
-                  final ringSize = math.min(
-                    AppSizes.scale(200),
-                    availableRingWidth,
-                  ).toDouble();
+                  final availableRingWidth = math
+                      .max(0.0, viewport.maxWidth - (horizontalPadding * 2))
+                      .toDouble();
+                  final ringSize = math
+                      .min(AppSizes.scale(200), availableRingWidth)
+                      .toDouble();
                   final ringStroke = AppSizes.scale(10);
 
                   final headerHeight = AppSizes.scale(23);
@@ -352,9 +369,7 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
                                 Text(
                                   'Eye Rest Time!',
                                   textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyLarge
+                                  style: Theme.of(context).textTheme.bodyLarge
                                       ?.copyWith(
                                         color: panelForeground,
                                         fontSize: AppSizes.font(
@@ -369,9 +384,7 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
                                 Text(
                                   'Take a break. Look at something 20 feet away for 30 seconds.',
                                   textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
+                                  style: Theme.of(context).textTheme.bodyMedium
                                       ?.copyWith(
                                         color: mutedForeground,
                                         fontSize: AppSizes.font(
@@ -447,7 +460,9 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
                                   label: canSkip
                                       ? 'Skip break'
                                       : 'Skip available after ${EconomyConfig.eyeBreakSkipAfterSeconds} seconds',
-                                  onPressed: canSkip ? () => _close(false) : null,
+                                  onPressed: canSkip
+                                      ? () => _close(false)
+                                      : null,
                                 ),
                         ),
                       ),

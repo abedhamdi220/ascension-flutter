@@ -2,7 +2,6 @@ import 'package:hive_ce/hive.dart';
 import 'package:life_game/core/enums/skill_kind_enum.dart';
 import 'package:life_game/core/models/skill_model.dart';
 
-
 class SkillRepository {
   SkillRepository(this._box);
 
@@ -60,7 +59,6 @@ class SkillRepository {
     await _box.delete(id);
     _invalidateIndex();
   }
-
 
   Future<void> deleteMany(Iterable<String> ids) async {
     final keys = ids.where((id) => id.isNotEmpty).toSet();

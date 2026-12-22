@@ -13,14 +13,8 @@ void main() {
     expect(DayTierRules.evaluate(16).tier, DayTierEnum.gold);
     expect(DayTierRules.evaluate(20).tier, DayTierEnum.gold);
 
-    expect(
-      DayTierRules.evaluate(21, salesCents: 500).tier,
-      DayTierEnum.epic,
-    );
-    expect(
-      DayTierRules.evaluate(25, salesCents: 500).tier,
-      DayTierEnum.epic,
-    );
+    expect(DayTierRules.evaluate(21, salesCents: 500).tier, DayTierEnum.epic);
+    expect(DayTierRules.evaluate(25, salesCents: 500).tier, DayTierEnum.epic);
     expect(
       DayTierRules.evaluate(26, salesCents: 500, heartSkillXp: 4).tier,
       DayTierEnum.legendary,

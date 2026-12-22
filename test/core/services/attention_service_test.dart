@@ -119,71 +119,77 @@ void main() {
     },
   );
 
-  test('Recover games are unlimited per local day and all rewards are recorded', () async {
-    for (var index = 0; index < 6; index++) {
-      await service.apply(
+  test(
+    'Recover games are unlimited per local day and all rewards are recorded',
+    () async {
+      for (var index = 0; index < 6; index++) {
+        await service.apply(
+          event: AttentionEventEnum.recover,
+          delta: 1,
+          detail: index.isEven ? 'Schulte table' : 'Stroop effect',
+          operationKey: 'recover:$index',
+          score: 10,
+        );
+      }
+
+      expect(service.recoverGamesToday, 6);
+      expect(service.recoverGamesRemaining, greaterThan(0));
+
+      final seventh = await service.apply(
         event: AttentionEventEnum.recover,
         delta: 1,
-        detail: index.isEven ? 'Schulte table' : 'Stroop effect',
-        operationKey: 'recover:$index',
+        detail: 'Schulte table',
+        operationKey: 'recover:6',
         score: 10,
       );
-    }
 
-    expect(service.recoverGamesToday, 6);
-    expect(service.recoverGamesRemaining, greaterThan(0));
+      expect(seventh.isDuplicate, isFalse);
+      expect(service.recoverGamesToday, 7);
+      expect(attentionRepository.getAll(), hasLength(7));
 
-    final seventh = await service.apply(
-      event: AttentionEventEnum.recover,
-      delta: 1,
-      detail: 'Schulte table',
-      operationKey: 'recover:6',
-      score: 10,
-    );
+      final retry = await service.apply(
+        event: AttentionEventEnum.recover,
+        delta: 1,
+        detail: 'Schulte table',
+        operationKey: 'recover:6',
+        score: 10,
+      );
+      expect(retry.isDuplicate, isTrue);
+      expect(service.recoverGamesToday, 7);
+      expect(attentionRepository.getAll(), hasLength(7));
+    },
+  );
 
-    expect(seventh.isDuplicate, isFalse);
-    expect(service.recoverGamesToday, 7);
-    expect(attentionRepository.getAll(), hasLength(7));
+  test(
+    'skill progress restores focus without consuming a Recover game',
+    () async {
+      await progressRepository.save(
+        ProgressModel(
+          totalCharacterXp: 500,
+          attention: 70,
+          lastKnownAt: clock.now().toUtc().millisecondsSinceEpoch,
+        ),
+      );
+      final first = await service.apply(
+        event: AttentionEventEnum.skillProgress,
+        delta: 5,
+        detail: 'Skill improvement',
+        operationKey: 'skill-progress:session-1',
+        durationSeconds: 600,
+      );
+      final retry = await service.apply(
+        event: AttentionEventEnum.skillProgress,
+        delta: 5,
+        detail: 'Skill improvement',
+        operationKey: 'skill-progress:session-1',
+        durationSeconds: 600,
+      );
 
-    final retry = await service.apply(
-      event: AttentionEventEnum.recover,
-      delta: 1,
-      detail: 'Schulte table',
-      operationKey: 'recover:6',
-      score: 10,
-    );
-    expect(retry.isDuplicate, isTrue);
-    expect(service.recoverGamesToday, 7);
-    expect(attentionRepository.getAll(), hasLength(7));
-  });
-
-  test('skill progress restores focus without consuming a Recover game', () async {
-    await progressRepository.save(
-      ProgressModel(
-        totalCharacterXp: 500,
-        attention: 70,
-        lastKnownAt: clock.now().toUtc().millisecondsSinceEpoch,
-      ),
-    );
-    final first = await service.apply(
-      event: AttentionEventEnum.skillProgress,
-      delta: 5,
-      detail: 'Skill improvement',
-      operationKey: 'skill-progress:session-1',
-      durationSeconds: 600,
-    );
-    final retry = await service.apply(
-      event: AttentionEventEnum.skillProgress,
-      delta: 5,
-      detail: 'Skill improvement',
-      operationKey: 'skill-progress:session-1',
-      durationSeconds: 600,
-    );
-
-    expect(first.after, 75);
-    expect(first.appliedDelta, 5);
-    expect(retry.isDuplicate, isTrue);
-    expect(service.recoverGamesToday, 0);
-    expect(attentionRepository.getAll(), hasLength(1));
-  });
+      expect(first.after, 75);
+      expect(first.appliedDelta, 5);
+      expect(retry.isDuplicate, isTrue);
+      expect(service.recoverGamesToday, 0);
+      expect(attentionRepository.getAll(), hasLength(1));
+    },
+  );
 }

@@ -342,7 +342,10 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
       // setting is disabled or the process is killed while pause is in flight,
       // the already-triggered break remains recoverable.
       final recoveryPersisted = await _screenTimeTracker
-          .markPendingBreakAsInterruptedSessionRecovery();
+          .markPendingBreakAsInterruptedSessionRecovery(
+            sessionId: sessionId,
+            kind: 'spend',
+          );
       if (!recoveryPersisted) {
         pauseFailed = true;
         throw StateError(

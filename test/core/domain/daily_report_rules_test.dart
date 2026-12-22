@@ -400,53 +400,56 @@ void main() {
     );
   });
 
-  test('counts heartSkillXp strictly from root heart skill XP and gates Legendary', () {
-    final heartPoints = PointsEntryModel.fromSource(
-      dayKey: day,
-      at: DateTime(2026, 12, 10, 10).millisecondsSinceEpoch,
-      source: PointsSourceEnum.skillSession,
-      skillId: 'heart-root',
-      skillKindKey: SkillKindEnum.foundation.name,
-      skillXp: 4,
-      characterXp: 1,
-      weight: 1,
-    );
-    final childHeartPoints = PointsEntryModel.fromSource(
-      dayKey: day,
-      at: DateTime(2026, 12, 10, 11).millisecondsSinceEpoch,
-      source: PointsSourceEnum.skillSession,
-      skillId: 'heart-child',
-      skillKindKey: SkillKindEnum.foundation.name,
-      skillXp: 10,
-      characterXp: 25,
-      weight: 1,
-    );
-    final sale = transaction(
-      id: 'sale-epic',
-      type: ProjectTxnTypeEnum.sell.name,
-      amount: 500,
-    );
+  test(
+    'counts heartSkillXp strictly from root heart skill XP and gates Legendary',
+    () {
+      final heartPoints = PointsEntryModel.fromSource(
+        dayKey: day,
+        at: DateTime(2026, 12, 10, 10).millisecondsSinceEpoch,
+        source: PointsSourceEnum.skillSession,
+        skillId: 'heart-root',
+        skillKindKey: SkillKindEnum.foundation.name,
+        skillXp: 4,
+        characterXp: 1,
+        weight: 1,
+      );
+      final childHeartPoints = PointsEntryModel.fromSource(
+        dayKey: day,
+        at: DateTime(2026, 12, 10, 11).millisecondsSinceEpoch,
+        source: PointsSourceEnum.skillSession,
+        skillId: 'heart-child',
+        skillKindKey: SkillKindEnum.foundation.name,
+        skillXp: 10,
+        characterXp: 25,
+        weight: 1,
+      );
+      final sale = transaction(
+        id: 'sale-epic',
+        type: ProjectTxnTypeEnum.sell.name,
+        amount: 500,
+      );
 
-    final report = DailyReportRules.calculate(
-      dayKey: day,
-      points: [heartPoints, childHeartPoints],
-      attentionRecords: const [],
-      businessTransactions: [sale],
-      goals: const [],
-      skillKindsById: const {
-        'heart-root': SkillKindEnum.foundation,
-        'heart-child': SkillKindEnum.foundation,
-      },
-      heartRootSkillIds: const {'heart-root'},
-      tierRequirements: const DailyTierRequirements(
-        epicMinSalesCents: 500,
-        legendaryMinHeartSkillXp: 4,
-      ),
-    );
+      final report = DailyReportRules.calculate(
+        dayKey: day,
+        points: [heartPoints, childHeartPoints],
+        attentionRecords: const [],
+        businessTransactions: [sale],
+        goals: const [],
+        skillKindsById: const {
+          'heart-root': SkillKindEnum.foundation,
+          'heart-child': SkillKindEnum.foundation,
+        },
+        heartRootSkillIds: const {'heart-root'},
+        tierRequirements: const DailyTierRequirements(
+          epicMinSalesCents: 500,
+          legendaryMinHeartSkillXp: 4,
+        ),
+      );
 
-    expect(report.heartSkillXp, 4);
-    expect(report.totalCharacterXp, 26);
-    expect(report.salesCents, 500);
-    expect(report.rank.tier, DayTierEnum.legendary);
-  });
+      expect(report.heartSkillXp, 4);
+      expect(report.totalCharacterXp, 26);
+      expect(report.salesCents, 500);
+      expect(report.rank.tier, DayTierEnum.legendary);
+    },
+  );
 }

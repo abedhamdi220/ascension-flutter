@@ -20,7 +20,6 @@ class SkillTreeNodeState {
   final bool isUnlocked;
 }
 
-
 abstract final class SkillTreeRules {
   static SkillModel rootOf(
     SkillModel skill,

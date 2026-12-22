@@ -66,10 +66,12 @@ class _AppEntryState extends State<AppEntry> {
       _stage = canEnterMain
           ? AppEntryDestination.main
           : AppEntryDestination.onboarding;
-      _isReplay = !canEnterMain && AppEntryPolicy.shouldReplay(
-        onboardingComplete: onboardingComplete,
-        hasProfile: hasProfile,
-      );
+      _isReplay =
+          !canEnterMain &&
+          AppEntryPolicy.shouldReplay(
+            onboardingComplete: onboardingComplete,
+            hasProfile: hasProfile,
+          );
     });
   }
 

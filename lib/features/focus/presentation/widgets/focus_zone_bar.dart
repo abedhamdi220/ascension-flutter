@@ -19,4 +19,3 @@ class FocusZoneBar extends StatelessWidget {
     markerRadius: AppSizes.scale(2),
   );
 }
-

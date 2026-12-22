@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-
 class MainShellRouteObserver extends NavigatorObserver {
   MainShellRouteObserver({required this.onRouteStateChanged});
 
@@ -16,7 +15,6 @@ class MainShellRouteObserver extends NavigatorObserver {
   };
 
   void _publish() {
-
     final pageRouteCount = _routes.whereType<PageRoute<dynamic>>().length;
     final hasSubroute = pageRouteCount > 1;
     final hasPopupRoute = _routes.any((route) => route is PopupRoute<dynamic>);

@@ -3,7 +3,6 @@ import 'package:life_game/core/constants/constants.dart';
 
 part 'profile_model.g.dart';
 
-
 @HiveType(typeId: HiveTypeIds.profile)
 class ProfileModel {
   const ProfileModel({

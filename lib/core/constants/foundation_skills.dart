@@ -1,4 +1,3 @@
-
 class FoundationActivityPreset {
   const FoundationActivityPreset({required this.presetKey});
 
@@ -79,7 +78,6 @@ abstract final class FoundationSkills {
     ),
   ];
 }
-
 
 abstract final class SkillActivityKey {
   static String foundation(String systemKey, String activityPresetKey) =>

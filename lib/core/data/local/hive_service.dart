@@ -35,7 +35,6 @@ class HiveService {
 
   static bool get isReady => _ready;
 
-
   static Future<void> init({String? testPath}) async {
     if (_ready) return;
     final pending = _initFuture;
@@ -73,8 +72,7 @@ class HiveService {
         if (Hive.isBoxOpen(name)) {
           try {
             await Hive.box(name).close();
-          } catch (_) {
-          }
+          } catch (_) {}
         }
       }
       _ready = false;
@@ -149,7 +147,10 @@ class HiveService {
     await _open<TaskModel>(BoxNames.task, openedByAttempt);
     await _open<AchievementModel>(BoxNames.achievement, openedByAttempt);
     await _open<InventorySelectionModel>(BoxNames.inventory, openedByAttempt);
-    await _open<DailyRankSnapshotModel>(BoxNames.dailyRankSnapshot, openedByAttempt);
+    await _open<DailyRankSnapshotModel>(
+      BoxNames.dailyRankSnapshot,
+      openedByAttempt,
+    );
   }
 
   static Future<Box<T>> _open<T>(
@@ -160,10 +161,7 @@ class HiveService {
     openedByAttempt.add(name);
 
     final timelineTask = kReleaseMode ? null : developer.TimelineTask();
-    timelineTask?.start(
-      'LifeGame.Hive.openBox',
-      arguments: {'box': name},
-    );
+    timelineTask?.start('LifeGame.Hive.openBox', arguments: {'box': name});
     try {
       return await Hive.openBox<T>(name);
     } finally {

@@ -46,7 +46,8 @@ class AppCard extends StatelessWidget {
         ? [
             BoxShadow(
               color: isDark
-                  ? AppColors.focusSchulteStatDarkShadow // #0003
+                  ? AppColors
+                        .focusSchulteStatDarkShadow // #0003
                   : AppColors.focusSchulteStatLightShadow, // #40321D0B
               blurRadius: isDark ? 18 : 15,
               offset: Offset(0, isDark ? 7 : 5),

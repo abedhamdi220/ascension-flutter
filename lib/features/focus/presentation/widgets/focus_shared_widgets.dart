@@ -37,18 +37,15 @@ class FocusSheetTitle extends StatelessWidget {
     children: [
       Text(
         title,
-        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
+        style: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontWeight: FontWeight.w700),
       ),
       if (subtitle != null) ...[
         AppSizes.gapH4,
         Text(
           subtitle!,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: context.palette.muted,
-            height: 1.4,
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: context.palette.muted, height: 1.4),
         ),
       ],
     ],
@@ -68,10 +65,26 @@ class FocusHeroBanner extends StatelessWidget {
   // CSS filter equivalent for the V11.4 editorial image: saturate(.78)
   // followed by contrast(1.07), applied to the image only (not the overlay).
   static const List<double> _editorialImageColorMatrix = [
-    0.884645, 0.168353, 0.016996, 0, -8.96,
-    0.050047, 1.002058, 0.016996, 0, -8.96,
-    0.050047, 0.168353, 0.851596, 0, -8.96,
-    0, 0, 0, 1, 0,
+    0.884645,
+    0.168353,
+    0.016996,
+    0,
+    -8.96,
+    0.050047,
+    1.002058,
+    0.016996,
+    0,
+    -8.96,
+    0.050047,
+    0.168353,
+    0.851596,
+    0,
+    -8.96,
+    0,
+    0,
+    0,
+    1,
+    0,
   ];
 
   final String eyebrow;
@@ -149,9 +162,7 @@ class FocusHeroBanner extends StatelessWidget {
     final imageCover = AppAssetCover(
       assetPath: AppAssets.artworkBrain,
       height: height,
-      alignment: editorial
-          ? const Alignment(-0.32, 0)
-          : Alignment.center,
+      alignment: editorial ? const Alignment(-0.32, 0) : Alignment.center,
       imageOpacity: editorial ? 0.86 : 1,
       imageColorFilter: editorial
           ? const ColorFilter.matrix(_editorialImageColorMatrix)

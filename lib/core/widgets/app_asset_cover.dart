@@ -8,6 +8,7 @@ class AppAssetCover extends StatelessWidget {
     required this.assetPath,
     required this.height,
     this.alignment = Alignment.center,
+    this.expandToFitChild = false,
     this.borderRadius,
     this.imageOpacity = 1,
     this.imageColorFilter,
@@ -19,6 +20,11 @@ class AppAssetCover extends StatelessWidget {
   final String assetPath;
   final double height;
   final AlignmentGeometry alignment;
+
+  /// Treats [height] as a minimum and lets the cover grow when its child needs
+  /// more room (for example, when the system text scale is increased).
+  final bool expandToFitChild;
+
   final double? borderRadius;
   final double imageOpacity;
   final ColorFilter? imageColorFilter;
@@ -34,7 +40,7 @@ class AppAssetCover extends StatelessWidget {
       borderRadius: BorderRadius.circular(borderRadius ?? AppSizes.radiusCard),
       child: SizedBox(
         width: double.infinity,
-        height: height,
+        height: expandToFitChild ? null : height,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final logicalWidth = constraints.maxWidth.isFinite
@@ -66,35 +72,41 @@ class AppAssetCover extends StatelessWidget {
             final imageFilter = imageColorFilter;
             final displayedImage = imageFilter == null
                 ? image
-                : ColorFiltered(
-                    colorFilter: imageFilter,
-                    child: image,
-                  );
+                : ColorFiltered(colorFilter: imageFilter, child: image);
             final opacity = imageOpacity.clamp(0, 1).toDouble();
 
             return Stack(
-              fit: StackFit.expand,
+              fit: expandToFitChild ? StackFit.loose : StackFit.expand,
               children: [
-                if (opacity == 1)
-                  displayedImage
-                else
-                  Opacity(opacity: opacity, child: displayedImage),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: overlayGradient ??
-                        LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            background.withValues(alpha: 0.02),
-                            background.withValues(alpha: 0.32),
-                            background.withValues(alpha: 0.96),
-                          ],
-                          stops: const [0, 0.52, 1],
-                        ),
+                Positioned.fill(
+                  child: opacity == 1
+                      ? displayedImage
+                      : Opacity(opacity: opacity, child: displayedImage),
+                ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient:
+                          overlayGradient ??
+                          LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              background.withValues(alpha: 0.02),
+                              background.withValues(alpha: 0.32),
+                              background.withValues(alpha: 0.96),
+                            ],
+                            stops: const [0, 0.52, 1],
+                          ),
+                    ),
                   ),
                 ),
-                ?child,
+                if (expandToFitChild)
+                  SizedBox(width: double.infinity, height: height),
+                if (child != null)
+                  expandToFitChild
+                      ? SizedBox(width: double.infinity, child: child)
+                      : child!,
               ],
             );
           },

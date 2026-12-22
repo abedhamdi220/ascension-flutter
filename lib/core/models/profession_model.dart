@@ -25,7 +25,6 @@ class ProfessionModel {
   @HiveField(3)
   final int createdAt;
 
-
   @HiveField(4)
   final bool presetTreeInitialized;
 

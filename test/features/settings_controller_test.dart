@@ -39,7 +39,7 @@ class _FakeEyeBreakNotificationService extends EyeBreakNotificationService {
   }
 
   @override
-  Future<bool> markRecoveryBreakDue() async {
+  Future<bool> markRecoveryBreakDue({String? sessionId, String? kind}) async {
     recoveryDue = true;
     return true;
   }
@@ -79,7 +79,9 @@ void main() {
   late _FakeEyeBreakNotificationService eyeBreakNotifications;
 
   setUp(() async {
-    tempDirectory = await Directory.systemTemp.createTemp('life-game-settings-');
+    tempDirectory = await Directory.systemTemp.createTemp(
+      'life-game-settings-',
+    );
     Hive.init(tempDirectory.path);
     SharedPreferences.setMockInitialValues({});
 
@@ -170,24 +172,27 @@ void main() {
     expect(screenTimeTracker.isBreakPending, isFalse);
   });
 
-  test('disabling Eye Break preserves an interrupted-session recovery obligation', () async {
-    await controller.updateEyeBreakEnabled(false);
-    screenTimeTracker.requestBreak(
-      origin: EyeBreakRequestOrigin.interruptedSessionRecovery,
-    );
-    expect(screenTimeTracker.isBreakPending, isTrue);
+  test(
+    'disabling Eye Break preserves an interrupted-session recovery obligation',
+    () async {
+      await controller.updateEyeBreakEnabled(false);
+      screenTimeTracker.requestBreak(
+        origin: EyeBreakRequestOrigin.interruptedSessionRecovery,
+      );
+      expect(screenTimeTracker.isBreakPending, isTrue);
 
-    await controller.updateEyeBreakEnabled(false);
+      await controller.updateEyeBreakEnabled(false);
 
-    expect(controller.eyeBreakEnabled, isFalse);
-    expect(eyeBreakNotifications.enabled, isFalse);
-    expect(eyeBreakNotifications.recoveryDue, isTrue);
-    expect(screenTimeTracker.isBreakPending, isTrue);
-    expect(
-      screenTimeTracker.breakOrigin,
-      EyeBreakRequestOrigin.interruptedSessionRecovery,
-    );
-  });
+      expect(controller.eyeBreakEnabled, isFalse);
+      expect(eyeBreakNotifications.enabled, isFalse);
+      expect(eyeBreakNotifications.recoveryDue, isTrue);
+      expect(screenTimeTracker.isBreakPending, isTrue);
+      expect(
+        screenTimeTracker.breakOrigin,
+        EyeBreakRequestOrigin.interruptedSessionRecovery,
+      );
+    },
+  );
 
   test('rejects negative rank requirements', () async {
     await expectLater(

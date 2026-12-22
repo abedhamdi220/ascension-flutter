@@ -202,9 +202,7 @@ abstract final class StatsRules {
         if (inside(completedDay, range.startDay, range.endDay)) {
           completedGoals++;
         }
-      } on RangeError {
-
-      }
+      } on RangeError {}
     }
 
     final currentFoundationXp = foundationXpFor(range.startDay, range.endDay);

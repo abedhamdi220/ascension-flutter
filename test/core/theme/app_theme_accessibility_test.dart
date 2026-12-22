@@ -20,21 +20,24 @@ void main() {
       expect(AppSizes.bottomNavHeight, greaterThanOrEqualTo(48));
     });
 
-    testWidgets('AppBar icon buttons keep a 48x48 minimum target in both themes', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        withScreenUtil((context) => const MaterialApp(home: SizedBox.shrink())),
-      );
+    testWidgets(
+      'AppBar icon buttons keep a 48x48 minimum target in both themes',
+      (tester) async {
+        await tester.pumpWidget(
+          withScreenUtil(
+            (context) => const MaterialApp(home: SizedBox.shrink()),
+          ),
+        );
 
-      final darkMinimum = AppTheme.dark.iconButtonTheme.style?.minimumSize
-          ?.resolve(<WidgetState>{});
-      final lightMinimum = AppTheme.light.iconButtonTheme.style?.minimumSize
-          ?.resolve(<WidgetState>{});
+        final darkMinimum = AppTheme.dark.iconButtonTheme.style?.minimumSize
+            ?.resolve(<WidgetState>{});
+        final lightMinimum = AppTheme.light.iconButtonTheme.style?.minimumSize
+            ?.resolve(<WidgetState>{});
 
-      expect(darkMinimum, const Size(48, 48));
-      expect(lightMinimum, const Size(48, 48));
-    });
+        expect(darkMinimum, const Size(48, 48));
+        expect(lightMinimum, const Size(48, 48));
+      },
+    );
 
     testWidgets('interactive AppCard keeps a 48px minimum tap height', (
       tester,

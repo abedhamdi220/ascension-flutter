@@ -1,4 +1,3 @@
-
 enum ProjectTypeEnum {
   commercial,
   personalSkill;

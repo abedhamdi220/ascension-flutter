@@ -1,6 +1,5 @@
 import 'package:life_game/core/constants/constants.dart';
 
-
 class InventorySelectionModel {
   const InventorySelectionModel({
     required this.slot,
@@ -10,7 +9,6 @@ class InventorySelectionModel {
 
   final String slot;
   final String itemKey;
-
 
   final bool isUserSelected;
 

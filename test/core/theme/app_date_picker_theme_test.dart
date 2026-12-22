@@ -60,10 +60,7 @@ void main() {
         theme.dayForegroundColor!.resolve(<WidgetState>{}),
         palette.onSurface,
       );
-      expect(
-        theme.dayBackgroundColor!.resolve(<WidgetState>{}),
-        isNull,
-      );
+      expect(theme.dayBackgroundColor!.resolve(<WidgetState>{}), isNull);
       expect(
         theme.yearBackgroundColor!.resolve({WidgetState.selected}),
         palette.gold,

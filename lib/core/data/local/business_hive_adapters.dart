@@ -3,7 +3,6 @@ import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/models/project_model.dart';
 import 'package:life_game/core/models/project_txn_model.dart';
 
-
 class ProjectModelAdapter extends TypeAdapter<ProjectModel> {
   @override
   final int typeId = HiveTypeIds.project;
@@ -42,7 +41,6 @@ class ProjectModelAdapter extends TypeAdapter<ProjectModel> {
       ..write(obj.createdAt);
   }
 }
-
 
 class ProjectTxnModelAdapter extends TypeAdapter<ProjectTxnModel> {
   @override

@@ -24,9 +24,17 @@ class EyeBreakNotificationReceiver : BroadcastReceiver() {
         const val REQUEST_CODE = 4202
         const val PREFS_NAME = "ascension_eye_break_prefs"
         const val KEY_BREAK_DUE = "break_due"
+        const val KEY_BREAK_DUE_CREATED_AT_MS = "break_due_created_at_ms"
         const val KEY_RECOVERY_BREAK_DUE = "recovery_break_due"
+        const val KEY_RECOVERY_SESSION_ID = "recovery_session_id"
+        const val KEY_RECOVERY_KIND = "recovery_kind"
+        const val KEY_RECOVERY_CREATED_AT_MS = "recovery_created_at_ms"
         const val KEY_SCHEDULED_TRIGGER_WALL_MS = "scheduled_trigger_wall_ms"
         const val KEY_ENABLED = "eye_break_enabled"
+        const val LONG_REST_RESET_THRESHOLD_MS = 2 * 60 * 1000L
+
+        const val EXTRA_NOTIFICATION_PAYLOAD = "notification_payload"
+        const val PAYLOAD_EYE_BREAK = "eye_break"
 
         fun setEnabled(context: Context, enabled: Boolean) {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -35,7 +43,10 @@ class EyeBreakNotificationReceiver : BroadcastReceiver() {
                 .apply()
             if (!enabled) {
                 cancelAlarm(context)
-                cancelNotification(context)
+                // Keep a pending notification if it belongs to a recovery obligation.
+                if (!isRecoveryBreakDue(context)) {
+                    cancelNotification(context)
+                }
                 // Disabling future reminders must not erase a break that is
                 // required to recover a session already paused for Eye Break.
                 clearAutomaticBreakDue(context)
@@ -46,17 +57,74 @@ class EyeBreakNotificationReceiver : BroadcastReceiver() {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getBoolean(KEY_ENABLED, true)
 
-        fun setBreakDue(context: Context, due: Boolean): Boolean =
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit()
-                .putBoolean(KEY_BREAK_DUE, due)
-                .commit()
+        fun setBreakDue(context: Context, due: Boolean): Boolean {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val editor = prefs.edit().putBoolean(KEY_BREAK_DUE, due)
+            if (due) {
+                // Preserve the first due time so a device reboot cannot turn a
+                // stale automatic reminder into a newly-created obligation.
+                if (!prefs.getBoolean(KEY_BREAK_DUE, false) ||
+                    prefs.getLong(KEY_BREAK_DUE_CREATED_AT_MS, 0L) <= 0L) {
+                    editor.putLong(KEY_BREAK_DUE_CREATED_AT_MS, System.currentTimeMillis())
+                }
+            } else {
+                editor.remove(KEY_BREAK_DUE_CREATED_AT_MS)
+            }
+            return editor.commit()
+        }
 
-        fun markRecoveryBreakDue(context: Context): Boolean =
+        fun getAutomaticBreakDueCreatedAtMs(context: Context): Long =
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getLong(KEY_BREAK_DUE_CREATED_AT_MS, 0L)
+
+        fun markRecoveryBreakDue(
+            context: Context,
+            sessionId: String? = null,
+            kind: String? = null,
+        ): Boolean {
+            val editor = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(KEY_RECOVERY_BREAK_DUE, true)
+                .putLong(KEY_RECOVERY_CREATED_AT_MS, System.currentTimeMillis())
+            if (!sessionId.isNullOrBlank()) {
+                editor.putString(KEY_RECOVERY_SESSION_ID, sessionId.trim())
+            } else {
+                editor.remove(KEY_RECOVERY_SESSION_ID)
+            }
+            if (!kind.isNullOrBlank()) {
+                editor.putString(KEY_RECOVERY_KIND, kind.trim())
+            } else {
+                editor.remove(KEY_RECOVERY_KIND)
+            }
+            return editor.commit()
+        }
+
+        fun getRecoverySessionId(context: Context): String? =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_RECOVERY_SESSION_ID, null)
+                ?.takeIf { it.isNotBlank() }
+
+        fun clearRecoveryBreakDue(
+            context: Context,
+            expectedSessionId: String? = null,
+        ): Boolean {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (!expectedSessionId.isNullOrBlank()) {
+                val stored = prefs.getString(KEY_RECOVERY_SESSION_ID, null)
+                // Only skip clearing if the marker explicitly belongs to a
+                // different session. Legacy boolean markers without a sessionId
+                // are cleared so they cannot become permanently orphaned.
+                if (!stored.isNullOrBlank() && stored != expectedSessionId.trim()) {
+                    return false
+                }
+            }
+            return prefs.edit()
+                .putBoolean(KEY_RECOVERY_BREAK_DUE, false)
+                .remove(KEY_RECOVERY_SESSION_ID)
+                .remove(KEY_RECOVERY_KIND)
+                .remove(KEY_RECOVERY_CREATED_AT_MS)
                 .commit()
+        }
 
         fun isAutomaticBreakDue(context: Context): Boolean =
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -77,6 +145,10 @@ class EyeBreakNotificationReceiver : BroadcastReceiver() {
             return prefs.edit()
                 .putBoolean(KEY_BREAK_DUE, false)
                 .putBoolean(KEY_RECOVERY_BREAK_DUE, false)
+                .remove(KEY_BREAK_DUE_CREATED_AT_MS)
+                .remove(KEY_RECOVERY_SESSION_ID)
+                .remove(KEY_RECOVERY_KIND)
+                .remove(KEY_RECOVERY_CREATED_AT_MS)
                 .commit()
         }
 
@@ -162,15 +234,18 @@ class EyeBreakNotificationReceiver : BroadcastReceiver() {
             manager.createNotificationChannel(channel)
         }
 
-        fun showNotification(context: Context) {
-            if (!isEnabled(context)) return
-            // Persist the automatic due state before publishing the
-            // notification. A recovery marker is already durable and must not
-            // be replaced with an optional reminder marker.
-            if (!isRecoveryBreakDue(context) && !setBreakDue(context, true)) return
+        fun showNotification(
+            context: Context,
+            isRecovery: Boolean = isRecoveryBreakDue(context),
+        ) {
+            // Recovery breaks must remain visible even if future automatic
+            // reminders are turned off in Settings.
+            if (!isRecovery && !isEnabled(context)) return
+            if (!isRecovery && !setBreakDue(context, true)) return
             ensureChannel(context)
             val openIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(EXTRA_NOTIFICATION_PAYLOAD, PAYLOAD_EYE_BREAK)
             }
             val pendingOpen = PendingIntent.getActivity(
                 context,

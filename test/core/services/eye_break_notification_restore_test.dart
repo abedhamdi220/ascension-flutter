@@ -58,7 +58,7 @@ class _FakeEyeBreakNotificationService extends EyeBreakNotificationService {
   }
 
   @override
-  Future<bool> markRecoveryBreakDue() async {
+  Future<bool> markRecoveryBreakDue({String? sessionId, String? kind}) async {
     recoveryMarkCalls++;
     if (recoveryMarkFailuresRemaining > 0) {
       recoveryMarkFailuresRemaining--;
@@ -109,7 +109,7 @@ class _FakeEyeBreakNotificationService extends EyeBreakNotificationService {
   }
 
   @override
-  Future<void> showNow() async {
+  Future<void> showNow({bool isRecovery = false}) async {
     showNowCalls++;
   }
 

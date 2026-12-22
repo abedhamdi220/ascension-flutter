@@ -84,15 +84,20 @@ class SettingsController extends ChangeNotifier with SafeNotifyMixin {
   int activityBonusXpFor(String activityKey) =>
       _activityBonuses[activityKey] ?? EconomyConfig.activityBonusDefault;
 
-  Future<void> updateEyeBreakEnabled(bool enabled) => _serialize(() async {
+  Future<bool> updateEyeBreakEnabled(bool enabled) => _serialize(() async {
     await _preferences.setEyeBreakEnabled(enabled);
     _eyeBreakEnabled = enabled;
+    var permissionGranted = true;
     final notifications = _notificationService;
     if (notifications != null) {
       await notifications.setEnabled(enabled);
+      if (enabled) {
+        permissionGranted = await notifications.requestPermission();
+      }
     }
     _screenTimeTracker?.onEyeBreakEnabledChanged(enabled);
     notifyListeners();
+    return permissionGranted;
   });
 
   Future<void> updateEyeBreakEveryMinutes(int minutes) => _serialize(() async {
@@ -101,6 +106,7 @@ class SettingsController extends ChangeNotifier with SafeNotifyMixin {
     }
     await _preferences.setEyeBreakEveryMinutes(minutes);
     _eyeBreakEveryMinutes = minutes;
+    _screenTimeTracker?.onEyeBreakIntervalChanged();
     notifyListeners();
   });
 

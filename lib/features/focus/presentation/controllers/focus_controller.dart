@@ -16,6 +16,7 @@ import 'package:life_game/core/models/progress_model.dart';
 import 'package:life_game/core/models/spend_item_model.dart';
 import 'package:life_game/core/mixins/safe_notify_mixin.dart';
 import 'package:life_game/core/services/attention_service.dart';
+import 'package:life_game/core/services/session_notification_service.dart';
 
 enum SpendPauseReason { eyeBreak, manual, targetReached }
 
@@ -52,10 +53,17 @@ class ActiveSpendSession {
   final bool targetReachedAcknowledged;
 
   int elapsedSeconds(DateTime now) {
-    if (isPaused) return accumulatedSeconds;
-    final currentSegment = now.toUtc().millisecondsSinceEpoch - startedAt;
-    return accumulatedSeconds +
-        (currentSegment > 0 ? currentSegment ~/ 1000 : 0);
+    final raw = isPaused
+        ? accumulatedSeconds
+        : accumulatedSeconds +
+              (() {
+                final currentSegment =
+                    now.toUtc().millisecondsSinceEpoch - startedAt;
+                return currentSegment > 0 ? currentSegment ~/ 1000 : 0;
+              })();
+    return raw > EconomyConfig.maxSpendSessionSeconds
+        ? EconomyConfig.maxSpendSessionSeconds
+        : raw;
   }
 
   int remainingSeconds(DateTime now) {
@@ -179,26 +187,66 @@ class ActiveChessSession {
     required this.mode,
     required this.url,
     required this.startedAt,
+    this.pausedAt,
+    this.pausedSeconds = 0,
   });
 
   final String id;
   final String mode; // 'play' or 'study'
   final String url;
   final int startedAt;
+  final int? pausedAt;
+  final int pausedSeconds;
+
+  bool get isPaused => pausedAt != null;
 
   String get displayLabel =>
       mode == 'study' ? 'Chess training (Lichess)' : 'Chess play (Chess.com)';
 
+  /// Total active time, excluding explicit pauses and capped by the economy rule.
   int elapsedSeconds(DateTime now) {
-    final diff = now.toUtc().millisecondsSinceEpoch - startedAt;
-    return diff > 0 ? diff ~/ 1000 : 0;
+    final endMs = pausedAt ?? now.toUtc().millisecondsSinceEpoch;
+    final wallSeconds = (endMs - startedAt) ~/ 1000;
+    final activeSeconds = wallSeconds - pausedSeconds;
+    final nonNegative = activeSeconds > 0 ? activeSeconds : 0;
+    return nonNegative > EconomyConfig.maxChessSessionSeconds
+        ? EconomyConfig.maxChessSessionSeconds
+        : nonNegative;
   }
 
-  Map<String, Object> toJson() => {
+  /// Wall-clock origin for the currently running segment, suitable for Android Chronometer.
+  int get effectiveStartWallMs => startedAt + (pausedSeconds * 1000);
+
+  ActiveChessSession pauseAt(DateTime at) => ActiveChessSession(
+    id: id,
+    mode: mode,
+    url: url,
+    startedAt: startedAt,
+    pausedAt: at.toUtc().millisecondsSinceEpoch,
+    pausedSeconds: pausedSeconds,
+  );
+
+  ActiveChessSession resumeAt(DateTime at) {
+    final currentPause = pausedAt;
+    if (currentPause == null) return this;
+    final pauseDuration =
+        (at.toUtc().millisecondsSinceEpoch - currentPause) ~/ 1000;
+    return ActiveChessSession(
+      id: id,
+      mode: mode,
+      url: url,
+      startedAt: startedAt,
+      pausedSeconds: pausedSeconds + (pauseDuration > 0 ? pauseDuration : 0),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
     'id': id,
     'mode': mode,
     'url': url,
     'startedAt': startedAt,
+    'pausedAt': pausedAt,
+    'pausedSeconds': pausedSeconds,
   };
 
   static ActiveChessSession? tryParse(String? source) {
@@ -210,14 +258,22 @@ class ActiveChessSession {
       final mode = value['mode'];
       final url = value['url'];
       final startedAt = value['startedAt'];
+      final pausedAt = value['pausedAt'];
+      final pausedSeconds = value['pausedSeconds'] ?? 0;
       if (id is! String ||
           mode is! String ||
           url is! String ||
           startedAt is! int ||
+          (pausedAt != null && pausedAt is! int) ||
+          pausedSeconds is! int ||
           id.trim().isEmpty ||
           (mode != 'play' && mode != 'study') ||
           url.trim().isEmpty ||
-          startedAt <= 0) {
+          startedAt <= 0 ||
+          pausedSeconds < 0 ||
+          (pausedAt != null && pausedAt < startedAt) ||
+          (pausedAt != null &&
+              pausedSeconds > ((pausedAt - startedAt) ~/ 1000))) {
         return null;
       }
       return ActiveChessSession(
@@ -225,6 +281,8 @@ class ActiveChessSession {
         mode: mode,
         url: url,
         startedAt: startedAt,
+        pausedAt: pausedAt as int?,
+        pausedSeconds: pausedSeconds,
       );
     } catch (_) {
       return null;
@@ -268,6 +326,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     required PreferencesManager preferences,
     required this._clock,
     required this._idGenerator,
+    this._sessionNotifications,
   }) : _preferences = preferences,
        _activeSpendSession = ActiveSpendSession.tryParse(
          preferences.activeSpendSession,
@@ -293,6 +352,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
   final PreferencesManager _preferences;
   final GuardedClock _clock;
   final IdGenerator _idGenerator;
+  final SessionNotificationService? _sessionNotifications;
 
   late final StreamSubscription<void> _attentionSubscription;
   late final StreamSubscription<ProgressModel?> _progressSubscription;
@@ -361,6 +421,27 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       );
       await _preferences.setActiveSpendSession(jsonEncode(session.toJson()));
       _activeSpendSession = session;
+      final notifications = _sessionNotifications;
+      if (notifications != null) {
+        await Future.wait<void>([
+          notifications.scheduleSpendTarget(
+            sessionId: session.id,
+            delaySeconds: targetSeconds,
+            itemName: currentItem.name,
+          ),
+          notifications.scheduleSpendCap(
+            sessionId: session.id,
+            delaySeconds: EconomyConfig.maxSpendSessionSeconds,
+            itemName: currentItem.name,
+          ),
+          notifications.showSpendLiveTimer(
+            sessionId: session.id,
+            itemName: currentItem.name,
+            whenWallMs: startedAt + (targetSeconds * 1000),
+            countDown: true,
+          ),
+        ]);
+      }
     } finally {
       _isBusy = false;
       notifyListeners();
@@ -385,6 +466,14 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       final paused = session.pauseAt(_clock.stamp(), reason: reason);
       await _preferences.setActiveSpendSession(jsonEncode(paused.toJson()));
       _activeSpendSession = paused;
+      final notifications = _sessionNotifications;
+      if (notifications != null) {
+        await Future.wait<void>([
+          notifications.cancelSpendTarget(sessionId: session.id),
+          notifications.cancelSpendCap(sessionId: session.id),
+          notifications.cancelSpendLiveTimer(sessionId: session.id),
+        ]);
+      }
       return true;
     } finally {
       _isBusy = false;
@@ -411,6 +500,56 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       final resumed = session.resumeAt(_clock.stamp());
       await _preferences.setActiveSpendSession(jsonEncode(resumed.toJson()));
       _activeSpendSession = resumed;
+      final notifications = _sessionNotifications;
+      if (notifications != null) {
+        final now = _clock.now();
+        final elapsedSeconds = resumed.elapsedSeconds(now);
+        final capRemaining =
+            EconomyConfig.maxSpendSessionSeconds - elapsedSeconds;
+        final operations = <Future<void>>[
+          notifications.scheduleSpendCap(
+            sessionId: resumed.id,
+            delaySeconds: capRemaining < 0 ? 0 : capRemaining,
+            itemName: resumed.itemName,
+          ),
+        ];
+        if (!resumed.targetReachedAcknowledged) {
+          final remaining = resumed.remainingSeconds(now);
+          operations.add(
+            notifications.scheduleSpendTarget(
+              sessionId: resumed.id,
+              delaySeconds: remaining,
+              itemName: resumed.itemName,
+            ),
+          );
+        } else {
+          operations.add(
+            notifications.cancelSpendTarget(sessionId: resumed.id),
+          );
+        }
+        if (elapsedSeconds < EconomyConfig.maxSpendSessionSeconds) {
+          final nowWallMs = now.toUtc().millisecondsSinceEpoch;
+          final isCountingDown =
+              !resumed.targetReachedAcknowledged &&
+              resumed.remainingSeconds(now) > 0;
+          final whenWallMs = isCountingDown
+              ? nowWallMs + (resumed.remainingSeconds(now) * 1000)
+              : nowWallMs - (elapsedSeconds * 1000);
+          operations.add(
+            notifications.showSpendLiveTimer(
+              sessionId: resumed.id,
+              itemName: resumed.itemName,
+              whenWallMs: whenWallMs,
+              countDown: isCountingDown,
+            ),
+          );
+        } else {
+          operations.add(
+            notifications.cancelSpendLiveTimer(sessionId: resumed.id),
+          );
+        }
+        await Future.wait<void>(operations);
+      }
       return true;
     } finally {
       _isBusy = false;
@@ -418,9 +557,12 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     }
   }
 
-  Future<AttentionApplyResult> finishSpend() async {
+  Future<AttentionApplyResult> finishSpend({String? expectedSessionId}) async {
     final session = _activeSpendSession;
-    if (session == null) throw StateError('There is no active Spend session.');
+    if (session == null ||
+        (expectedSessionId != null && session.id != expectedSessionId)) {
+      throw StateError('The Spend session is no longer active.');
+    }
     if (_isBusy) throw StateError('A Focus operation is already running.');
     _isBusy = true;
     notifyListeners();
@@ -449,6 +591,14 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       // SharedPreferences cleanup failed after the Hive writes succeeded.
       await _preferences.clearActiveSpendSession();
       _activeSpendSession = null;
+      final notifications = _sessionNotifications;
+      if (notifications != null) {
+        await Future.wait<void>([
+          notifications.cancelSpendTarget(sessionId: session.id),
+          notifications.cancelSpendCap(sessionId: session.id),
+          notifications.cancelSpendLiveTimer(sessionId: session.id),
+        ]);
+      }
       return result;
     } finally {
       _isBusy = false;
@@ -458,11 +608,20 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
 
   Future<void> discardSpend() async {
     if (_isBusy) return;
+    final session = _activeSpendSession;
     _isBusy = true;
     notifyListeners();
     try {
       await _preferences.clearActiveSpendSession();
       _activeSpendSession = null;
+      final notifications = _sessionNotifications;
+      if (notifications != null && session != null) {
+        await Future.wait<void>([
+          notifications.cancelSpendTarget(sessionId: session.id),
+          notifications.cancelSpendCap(sessionId: session.id),
+          notifications.cancelSpendLiveTimer(sessionId: session.id),
+        ]);
+      }
     } finally {
       _isBusy = false;
       notifyListeners();
@@ -486,15 +645,128 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     );
     await _preferences.setActiveChessSession(jsonEncode(session.toJson()));
     _activeChessSession = session;
+    final notifications = _sessionNotifications;
+    if (notifications != null) {
+      await Future.wait<void>([
+        notifications.scheduleChessCheckIn(
+          sessionId: session.id,
+          delaySeconds: EconomyConfig.chessCheckInSeconds,
+        ),
+        notifications.scheduleChessCap(
+          sessionId: session.id,
+          delaySeconds: EconomyConfig.maxChessSessionSeconds,
+        ),
+        notifications.showChessLiveTimer(
+          sessionId: session.id,
+          startedAtWallMs: startedAt,
+        ),
+      ]);
+    }
     notifyListeners();
+  }
+
+  /// Pauses chess time without discarding the session or its earned-time ledger.
+  /// The expected ID makes a delayed notification action harmless after replacement.
+  Future<bool> pauseChessSessionIfRunning({
+    required String expectedSessionId,
+  }) async {
+    final session = _activeChessSession;
+    if (_isBusy ||
+        session == null ||
+        session.id != expectedSessionId ||
+        session.isPaused) {
+      return false;
+    }
+
+    _isBusy = true;
+    notifyListeners();
+    try {
+      final pausedAt = _clock.stamp();
+      final paused = session.pauseAt(pausedAt);
+      await _preferences.setActiveChessSession(jsonEncode(paused.toJson()));
+      _activeChessSession = paused;
+      final notifications = _sessionNotifications;
+      if (notifications != null) {
+        await Future.wait<void>([
+          // Remove the one-shot check-in when the session is paused, including
+          // an already delivered notification. Resume schedules it again only
+          // while active elapsed time is still below the 30-minute threshold.
+          notifications.cancelChessCheckIn(sessionId: session.id),
+          notifications.cancelChessCap(sessionId: session.id),
+          notifications.cancelChessLiveTimer(sessionId: session.id),
+        ]);
+      }
+      return true;
+    } finally {
+      _isBusy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Resumes only the same paused chess session and restores its remaining alarms.
+  Future<bool> resumeChessSessionIfPaused({
+    required String expectedSessionId,
+  }) async {
+    final session = _activeChessSession;
+    if (_isBusy ||
+        session == null ||
+        session.id != expectedSessionId ||
+        !session.isPaused) {
+      return false;
+    }
+    if (session.elapsedSeconds(_clock.now()) >=
+        EconomyConfig.maxChessSessionSeconds) {
+      return false;
+    }
+
+    _isBusy = true;
+    notifyListeners();
+    try {
+      final resumed = session.resumeAt(_clock.stamp());
+      await _preferences.setActiveChessSession(jsonEncode(resumed.toJson()));
+      _activeChessSession = resumed;
+      final notifications = _sessionNotifications;
+      if (notifications != null) {
+        final now = _clock.now();
+        final elapsed = resumed.elapsedSeconds(now);
+        final checkInRemaining = EconomyConfig.chessCheckInSeconds - elapsed;
+        final capRemaining = EconomyConfig.maxChessSessionSeconds - elapsed;
+        final operations = <Future<void>>[
+          notifications.scheduleChessCap(
+            sessionId: resumed.id,
+            delaySeconds: capRemaining > 0 ? capRemaining : 0,
+          ),
+          notifications.showChessLiveTimer(
+            sessionId: resumed.id,
+            startedAtWallMs: resumed.effectiveStartWallMs,
+          ),
+        ];
+        // Do not re-emit the one-shot check-in after the user has already
+        // crossed its active-time threshold and paused/resumed the session.
+        if (elapsed < EconomyConfig.chessCheckInSeconds) {
+          operations.add(
+            notifications.scheduleChessCheckIn(
+              sessionId: resumed.id,
+              delaySeconds: checkInRemaining > 0 ? checkInRemaining : 0,
+            ),
+          );
+        }
+        await Future.wait<void>(operations);
+      }
+      return true;
+    } finally {
+      _isBusy = false;
+      notifyListeners();
+    }
   }
 
   /// Finishes the active chess session, accumulates its duration toward the
   /// 10-minute (+10% focus) rule, and awards focus for each full 10 minutes.
-  Future<FocusRecoveryOutcome> finishChessSession() async {
+  Future<FocusRecoveryOutcome> finishChessSession({String? expectedSessionId}) async {
     final session = _activeChessSession;
-    if (session == null) {
-      throw StateError('There is no active chess session.');
+    if (session == null ||
+        (expectedSessionId != null && session.id != expectedSessionId)) {
+      throw StateError('The chess session is no longer active.');
     }
     if (_isBusy) throw StateError('A Focus operation is already running.');
     _isBusy = true;
@@ -524,6 +796,14 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       await _preferences.setChessAccumulatedSeconds(calc.remainingSeconds);
       await _preferences.clearActiveChessSession();
       _activeChessSession = null;
+      final notifications = _sessionNotifications;
+      if (notifications != null) {
+        await Future.wait<void>([
+          notifications.cancelChessCheckIn(sessionId: session.id),
+          notifications.cancelChessCap(sessionId: session.id),
+          notifications.cancelChessLiveTimer(sessionId: session.id),
+        ]);
+      }
 
       return FocusRecoveryOutcome(
         score: 100,
@@ -543,11 +823,20 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
 
   Future<void> discardChessSession() async {
     if (_isBusy) return;
+    final session = _activeChessSession;
     _isBusy = true;
     notifyListeners();
     try {
       await _preferences.clearActiveChessSession();
       _activeChessSession = null;
+      final notifications = _sessionNotifications;
+      if (notifications != null && session != null) {
+        await Future.wait<void>([
+          notifications.cancelChessCheckIn(sessionId: session.id),
+          notifications.cancelChessCap(sessionId: session.id),
+          notifications.cancelChessLiveTimer(sessionId: session.id),
+        ]);
+      }
     } finally {
       _isBusy = false;
       notifyListeners();

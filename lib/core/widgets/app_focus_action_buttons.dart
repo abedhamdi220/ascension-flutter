@@ -71,11 +71,12 @@ class AppFocusPrimaryButton extends StatelessWidget {
                         )
                       : Text(
                           label,
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: foreground,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: foreground,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
                         ),
                 ),
               ),
@@ -151,4 +152,3 @@ class AppFocusSecondaryButton extends StatelessWidget {
     );
   }
 }
-

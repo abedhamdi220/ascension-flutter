@@ -15,6 +15,7 @@ import 'package:life_game/core/widgets/app_card.dart';
 import 'package:life_game/core/widgets/app_content_width.dart';
 import 'package:life_game/core/widgets/app_svg_icon.dart';
 import 'package:life_game/features/onboarding/presentation/controllers/profile_controller.dart';
+import 'package:life_game/core/services/session_notification_service.dart';
 import 'package:life_game/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:life_game/features/settings/presentation/widgets/profile_edit_dialog.dart';
 import 'package:life_game/features/settings/presentation/widgets/rank_threshold_row.dart';
@@ -227,7 +228,26 @@ class SettingsScreen extends StatelessWidget {
                           ),
                           onChanged: (enabled) async {
                             try {
-                              await settings.updateEyeBreakEnabled(enabled);
+                              final granted = await settings
+                                  .updateEyeBreakEnabled(enabled);
+                              if (enabled && !granted && context.mounted) {
+                                final sessionNotifications = context
+                                    .read<SessionNotificationService>();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text(
+                                      'Notifications are disabled. Enable them in system settings for reminders.',
+                                    ),
+                                    action: SnackBarAction(
+                                      label: 'Settings',
+                                      onPressed: () {
+                                        sessionNotifications
+                                            .openNotificationSettings();
+                                      },
+                                    ),
+                                  ),
+                                );
+                              }
                             } catch (_) {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(

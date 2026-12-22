@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/constants/economy_config.dart';
 import 'package:life_game/core/constants/foundation_skills.dart';
@@ -21,6 +23,8 @@ import 'package:life_game/core/services/attention_service.dart';
 import 'package:life_game/core/services/points_service.dart';
 import 'package:life_game/core/services/skill_session_deletion_guard.dart';
 
+enum SkillSessionPauseReason { manual, eyeBreak, completion, recovery }
+
 class ActiveSkillSession {
   const ActiveSkillSession({
     required this.id,
@@ -29,6 +33,7 @@ class ActiveSkillSession {
     required this.carrySecondsAtStart,
     this.pausedAt,
     this.pausedSeconds = 0,
+    this.pauseReason,
     this.completionPlan,
     required this.activity,
     required this.activityKey,
@@ -40,6 +45,7 @@ class ActiveSkillSession {
   final int carrySecondsAtStart;
   final int? pausedAt;
   final int pausedSeconds;
+  final SkillSessionPauseReason? pauseReason;
   final SessionCompletionPlan? completionPlan;
   final String? activity;
   final String? activityKey;
@@ -49,8 +55,10 @@ class ActiveSkillSession {
   ActiveSkillSession copyWith({
     int? pausedAt,
     int? pausedSeconds,
+    SkillSessionPauseReason? pauseReason,
     SessionCompletionPlan? completionPlan,
     bool clearPausedAt = false,
+    bool clearPauseReason = false,
     bool clearCompletionPlan = false,
   }) => ActiveSkillSession(
     id: id,
@@ -59,6 +67,9 @@ class ActiveSkillSession {
     carrySecondsAtStart: carrySecondsAtStart,
     pausedAt: clearPausedAt ? null : pausedAt ?? this.pausedAt,
     pausedSeconds: pausedSeconds ?? this.pausedSeconds,
+    pauseReason: (clearPauseReason || clearPausedAt)
+        ? null
+        : pauseReason ?? this.pauseReason,
     completionPlan: clearCompletionPlan
         ? null
         : completionPlan ?? this.completionPlan,
@@ -73,6 +84,7 @@ class ActiveSkillSession {
     final carrySeconds = json['carrySecondsAtStart'] ?? 0;
     final pausedAt = json['pausedAt'];
     final pausedSeconds = json['pausedSeconds'] ?? 0;
+    final rawPauseReason = json['pauseReason'];
     final activity = json['activity'];
     final activityKey = json['activityKey'];
     final rawCompletionPlan = json['completionPlan'];
@@ -89,6 +101,7 @@ class ActiveSkillSession {
         (pausedAt != null && (pausedAt is! int || pausedAt < startedAt)) ||
         pausedSeconds is! int ||
         pausedSeconds < 0 ||
+        (rawPauseReason != null && rawPauseReason is! String) ||
         (activity != null && activity is! String) ||
         (activityKey != null && activityKey is! String) ||
         (rawCompletionPlan != null && rawCompletionPlan is! Map)) {
@@ -100,6 +113,32 @@ class ActiveSkillSession {
         : SessionCompletionPlan.fromJson(
             Map<String, dynamic>.from(rawCompletionPlan as Map),
           );
+
+    SkillSessionPauseReason? pauseReason;
+    if (pausedAt != null) {
+      // Legacy paused sessions did not persist their reason. Treat them as
+      // recovery-paused so a notification action cannot bypass an outstanding
+      // Eye Break or completion/recovery flow. The user can still resume from
+      // the owning session screen after the app has reconciled its state.
+      final reasonName = rawPauseReason as String?;
+      pauseReason = switch (reasonName) {
+        null =>
+          completionPlan != null
+              ? SkillSessionPauseReason.completion
+              : SkillSessionPauseReason.recovery,
+        'manual' => SkillSessionPauseReason.manual,
+        'eyeBreak' => SkillSessionPauseReason.eyeBreak,
+        'completion' => SkillSessionPauseReason.completion,
+        'recovery' => SkillSessionPauseReason.recovery,
+        _ => throw const FormatException(
+          'Invalid active skill session pause reason.',
+        ),
+      };
+    } else if (rawPauseReason != null) {
+      throw const FormatException(
+        'A running skill session cannot have a pause reason.',
+      );
+    }
 
     if (pausedAt != null) {
       final wallSeconds = (pausedAt - startedAt) ~/ 1000;
@@ -146,6 +185,7 @@ class ActiveSkillSession {
       carrySecondsAtStart: carrySeconds,
       pausedAt: pausedAt as int?,
       pausedSeconds: pausedSeconds,
+      pauseReason: pauseReason,
       completionPlan: completionPlan,
       activity: activity as String?,
       activityKey: activityKey as String?,
@@ -159,6 +199,7 @@ class ActiveSkillSession {
     'carrySecondsAtStart': carrySecondsAtStart,
     'pausedAt': pausedAt,
     'pausedSeconds': pausedSeconds,
+    if (pauseReason != null) 'pauseReason': pauseReason!.name,
     'completionPlan': completionPlan?.toJson(),
     'activity': activity,
     'activityKey': activityKey,
@@ -348,7 +389,8 @@ class SessionCompletionPreview {
       );
 }
 
-class SessionService implements SkillSessionDeletionGuard {
+class SessionService extends ChangeNotifier
+    implements SkillSessionDeletionGuard {
   SessionService({
     required this._preferences,
     required this._skillRepository,
@@ -379,6 +421,8 @@ class SessionService implements SkillSessionDeletionGuard {
   Future<void> _mutationTail = Future<void>.value();
   bool _activeSessionLoaded = false;
   ActiveSkillSession? _activeSessionCache;
+  String? _pendingFinishFlowSessionId;
+  final Map<String, int> _mountedSkillSessionScreens = <String, int>{};
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
     final completer = Completer<T>();
@@ -413,6 +457,45 @@ class SessionService implements SkillSessionDeletionGuard {
     }
   }
 
+  /// Tracks the screen that owns a session so notification actions can
+  /// target it instead of pushing a duplicate route for the same session.
+  void registerSessionScreen(String sessionId) {
+    if (sessionId.trim().isEmpty) return;
+    _mountedSkillSessionScreens.update(
+      sessionId,
+      (count) => count + 1,
+      ifAbsent: () => 1,
+    );
+  }
+
+  void unregisterSessionScreen(String sessionId) {
+    final count = _mountedSkillSessionScreens[sessionId];
+    if (count == null) return;
+    if (count <= 1) {
+      _mountedSkillSessionScreens.remove(sessionId);
+    } else {
+      _mountedSkillSessionScreens[sessionId] = count - 1;
+    }
+  }
+
+  bool hasRegisteredSessionScreen(String sessionId) =>
+      (_mountedSkillSessionScreens[sessionId] ?? 0) > 0;
+
+  /// Requests that the owning SkillSessionScreen open its existing finish
+  /// flow. The request is intentionally in-memory: the native notification tap
+  /// queue is durable, and the screen consumes this command only after routing.
+  void requestFinishFlow(String sessionId) {
+    if (sessionId.trim().isEmpty) return;
+    _pendingFinishFlowSessionId = sessionId;
+    notifyListeners();
+  }
+
+  bool consumeFinishFlowRequest(String sessionId) {
+    if (_pendingFinishFlowSessionId != sessionId) return false;
+    _pendingFinishFlowSessionId = null;
+    return true;
+  }
+
   /// A pending plan means XP may already have been written. It must be
   /// completed with the same immutable decision and must never be discarded.
   bool get hasPendingCompletion => activeSession?.completionPlan != null;
@@ -428,14 +511,21 @@ class SessionService implements SkillSessionDeletionGuard {
 
   Future<void> _persistActiveSession(ActiveSkillSession session) async {
     await _preferences.setActiveSession(jsonEncode(session.toJson()));
+    if (_pendingFinishFlowSessionId != null &&
+        _pendingFinishFlowSessionId != session.id) {
+      _pendingFinishFlowSessionId = null;
+    }
     _activeSessionCache = session;
     _activeSessionLoaded = true;
+    notifyListeners();
   }
 
   Future<void> _clearActiveSession() async {
     await _preferences.clearActiveSession();
+    _pendingFinishFlowSessionId = null;
     _activeSessionCache = null;
     _activeSessionLoaded = true;
+    notifyListeners();
   }
 
   @override
@@ -554,30 +644,38 @@ class SessionService implements SkillSessionDeletionGuard {
     return true;
   }
 
-  Future<void> pauseActiveSession() => _serialize(_pauseActiveSession);
+  Future<void> pauseActiveSession() => _serialize(
+    () => _pauseActiveSession(reason: SkillSessionPauseReason.manual),
+  );
 
-  Future<bool> pauseActiveSessionIfRunning({String? expectedSessionId}) =>
-      _serialize(() async {
-        final active = activeSession;
-        if (active == null ||
-            active.isPaused ||
-            (expectedSessionId != null && active.id != expectedSessionId)) {
-          return false;
-        }
-        await _persistActiveSession(
-          active.copyWith(
-            pausedAt: _clock.stamp().toUtc().millisecondsSinceEpoch,
-          ),
-        );
-        return true;
-      });
+  Future<bool> pauseActiveSessionIfRunning({
+    String? expectedSessionId,
+    SkillSessionPauseReason reason = SkillSessionPauseReason.manual,
+  }) => _serialize(() async {
+    final active = activeSession;
+    if (active == null ||
+        active.isPaused ||
+        (expectedSessionId != null && active.id != expectedSessionId)) {
+      return false;
+    }
+    await _persistActiveSession(
+      active.copyWith(
+        pausedAt: _clock.stamp().toUtc().millisecondsSinceEpoch,
+        pauseReason: reason,
+      ),
+    );
+    return true;
+  });
 
-  Future<void> _pauseActiveSession() async {
+  Future<void> _pauseActiveSession({
+    SkillSessionPauseReason reason = SkillSessionPauseReason.manual,
+  }) async {
     final active = activeSession;
     if (active == null) throw StateError('There is no active skill session.');
     if (active.isPaused) return;
     final paused = active.copyWith(
       pausedAt: _clock.stamp().toUtc().millisecondsSinceEpoch,
+      pauseReason: reason,
     );
     await _persistActiveSession(paused);
   }
@@ -616,6 +714,7 @@ class SessionService implements SkillSessionDeletionGuard {
       pausedSeconds:
           active.pausedSeconds + (additionalPause > 0 ? additionalPause : 0),
       clearPausedAt: true,
+      clearPauseReason: true,
     );
     await _persistActiveSession(resumed);
   }
@@ -725,8 +824,13 @@ class SessionService implements SkillSessionDeletionGuard {
     }
 
     if (!active.isPaused && active.completionPlan == null) {
-      await _pauseActiveSession();
+      await _pauseActiveSession(reason: SkillSessionPauseReason.completion);
       active = activeSession!;
+    } else if (active.isPaused &&
+        active.completionPlan == null &&
+        active.pauseReason != SkillSessionPauseReason.completion) {
+      active = active.copyWith(pauseReason: SkillSessionPauseReason.completion);
+      await _persistActiveSession(active);
     }
 
     var plan = active.completionPlan;

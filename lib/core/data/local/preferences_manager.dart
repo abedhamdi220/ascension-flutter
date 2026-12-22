@@ -9,7 +9,6 @@ import 'package:life_game/core/constants/economy_config.dart';
 import 'package:life_game/core/domain/day_tier_rules.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
 class PreferencesManager {
   PreferencesManager(this._prefs);
 

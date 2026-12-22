@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-
 class AppContentWidth extends StatelessWidget {
   const AppContentWidth({required this.child, this.maxWidth = 560, super.key});
 

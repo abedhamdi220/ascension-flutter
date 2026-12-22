@@ -302,6 +302,45 @@ void main() {
     },
   );
 
+  test('registers the owning skill screen and releases it on dispose', () {
+    sessionService.registerSessionScreen('skill-session-owner');
+    sessionService.registerSessionScreen('skill-session-owner');
+
+    expect(
+      sessionService.hasRegisteredSessionScreen('skill-session-owner'),
+      isTrue,
+    );
+
+    sessionService.unregisterSessionScreen('skill-session-owner');
+    expect(
+      sessionService.hasRegisteredSessionScreen('skill-session-owner'),
+      isTrue,
+    );
+
+    sessionService.unregisterSessionScreen('skill-session-owner');
+    expect(
+      sessionService.hasRegisteredSessionScreen('skill-session-owner'),
+      isFalse,
+    );
+  });
+
+  test('notification finish command is consumed only by its owning screen', () {
+    sessionService.requestFinishFlow('skill-session-owner');
+
+    expect(
+      sessionService.consumeFinishFlowRequest('replacement-session'),
+      isFalse,
+    );
+    expect(
+      sessionService.consumeFinishFlowRequest('skill-session-owner'),
+      isTrue,
+    );
+    expect(
+      sessionService.consumeFinishFlowRequest('skill-session-owner'),
+      isFalse,
+    );
+  });
+
   test('start, pause and resume count only non-paused intervals', () async {
     final started = await sessionService.startSession(skillId: 'session-skill');
     manualClock.advance(const Duration(minutes: 5));
@@ -324,6 +363,10 @@ void main() {
     // The completed session remains persisted until the result UI acknowledges
     // the presentation (including any Level Up overlay).
     expect(sessionService.activeSession?.id, started.id);
+    expect(
+      sessionService.activeSession?.pauseReason,
+      SkillSessionPauseReason.completion,
+    );
     expect(pointsRepository.totalCharacterXp, 1);
     await sessionService.acknowledgeCompletion();
     expect(sessionService.activeSession, isNull);
@@ -434,6 +477,10 @@ void main() {
     await sessionService.startSession(skillId: 'session-skill');
     manualClock.advance(const Duration(minutes: 1));
     await sessionService.pauseActiveSession();
+    expect(
+      sessionService.activeSession?.pauseReason,
+      SkillSessionPauseReason.manual,
+    );
 
     expect(await sessionService.pauseActiveSessionIfRunning(), isFalse);
     manualClock.advance(const Duration(minutes: 5));
@@ -474,6 +521,57 @@ void main() {
     expect(sessionService.activeSession?.id, replacement.id);
     expect(sessionService.activeSession?.isPaused, isFalse);
   });
+
+  test('skill pause reason is persisted and cleared on resume', () async {
+    final session = await sessionService.startSession(skillId: 'session-skill');
+    manualClock.advance(const Duration(minutes: 2));
+
+    final paused = await sessionService.pauseActiveSessionIfRunning(
+      expectedSessionId: session.id,
+      reason: SkillSessionPauseReason.eyeBreak,
+    );
+
+    expect(paused, isTrue);
+    expect(
+      sessionService.activeSession?.pauseReason,
+      SkillSessionPauseReason.eyeBreak,
+    );
+
+    final persisted =
+        jsonDecode(preferences.activeSession!) as Map<String, dynamic>;
+    expect(persisted['pauseReason'], 'eyeBreak');
+
+    manualClock.advance(const Duration(minutes: 3));
+    final resumed = await sessionService.resumeActiveSessionIfPaused(
+      expectedSessionId: session.id,
+    );
+
+    expect(resumed, isTrue);
+    expect(sessionService.activeSession?.isPaused, isFalse);
+    expect(sessionService.activeSession?.pauseReason, isNull);
+  });
+
+  test(
+    'legacy paused skill sessions default to a non-notification recovery pause',
+    () {
+      final startedAt = DateTime.utc(2026, 12, 12, 10).millisecondsSinceEpoch;
+      final legacy = <String, dynamic>{
+        'id': 'legacy-paused-skill',
+        'skillId': 'session-skill',
+        'startedAt': startedAt,
+        'carrySecondsAtStart': 0,
+        'pausedAt': startedAt + const Duration(minutes: 5).inMilliseconds,
+        'pausedSeconds': 0,
+        'activity': null,
+        'activityKey': null,
+      };
+
+      final restored = ActiveSkillSession.fromJson(legacy);
+
+      expect(restored.isPaused, isTrue);
+      expect(restored.pauseReason, SkillSessionPauseReason.recovery);
+    },
+  );
 
   test('resumes only the specified paused skill session', () async {
     final session = await sessionService.startSession(skillId: 'session-skill');

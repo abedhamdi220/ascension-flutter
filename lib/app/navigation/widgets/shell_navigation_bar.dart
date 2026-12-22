@@ -45,20 +45,24 @@ class ShellNavigationBar extends StatelessWidget {
 
     final viewportWidth = MediaQuery.sizeOf(context).width;
     final iconSize = AppSizes.bottomNavigationIconSizeForWidth(viewportWidth);
-    final labelFontSize =
-        AppSizes.bottomNavigationLabelSizeForWidth(viewportWidth);
+    final labelFontSize = AppSizes.bottomNavigationLabelSizeForWidth(
+      viewportWidth,
+    );
     final itemGap = AppSizes.bottomNavigationGapForWidth(viewportWidth);
-    final navigationPadding =
-        AppSizes.bottomNavigationPaddingForWidth(viewportWidth);
+    final navigationPadding = AppSizes.bottomNavigationPaddingForWidth(
+      viewportWidth,
+    );
     final textScaler = MediaQuery.textScalerOf(context);
     final scaledLabelFontSize = textScaler.scale(labelFontSize);
     final labelLineCount = scaledLabelFontSize > labelFontSize * 1.3 ? 2 : 1;
     final scaledLabelHeight = scaledLabelFontSize * 1.1 * labelLineCount;
     final contentHeight = iconSize + itemGap + scaledLabelHeight;
-    final navigationHeight = math.max(
-      AppSizes.bottomNavigationHeightForWidth(viewportWidth),
-      contentHeight + navigationPadding.vertical,
-    ).toDouble();
+    final navigationHeight = math
+        .max(
+          AppSizes.bottomNavigationHeightForWidth(viewportWidth),
+          contentHeight + navigationPadding.vertical,
+        )
+        .toDouble();
 
     return Container(
       decoration: BoxDecoration(
@@ -114,15 +118,16 @@ class ShellNavigationBar extends StatelessWidget {
                                   maxLines: 2,
                                   textAlign: TextAlign.center,
                                   overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    color: color,
-                                    fontSize: labelFontSize,
-                                    height: 1.1,
-                                    letterSpacing: 0.1,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w700
-                                        : FontWeight.w400,
-                                  ),
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        color: color,
+                                        fontSize: labelFontSize,
+                                        height: 1.1,
+                                        letterSpacing: 0.1,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w700
+                                            : FontWeight.w400,
+                                      ),
                                 ),
                               ],
                             ),
@@ -140,4 +145,3 @@ class ShellNavigationBar extends StatelessWidget {
     );
   }
 }
-

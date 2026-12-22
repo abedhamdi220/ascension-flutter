@@ -114,6 +114,7 @@ void main() {
     final tracker = ScreenTimeTracker(
       preferences: preferences,
       monotonicNow: () => monotonicNow,
+      restResetThreshold: const Duration(hours: 4),
     );
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final scope = tracker.watch(onBreakDue: () => breakCount++);
@@ -152,6 +153,7 @@ void main() {
     final tracker = ScreenTimeTracker(
       preferences: preferences,
       monotonicNow: () => monotonicNow,
+      restResetThreshold: const Duration(hours: 4),
     );
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final scope = tracker.watch(onBreakDue: () => breakCount++);
@@ -229,6 +231,7 @@ void main() {
     final tracker = ScreenTimeTracker(
       preferences: preferences,
       monotonicNow: () => monotonicNow,
+      restResetThreshold: const Duration(minutes: 10),
     );
     final scope = tracker.watch(onBreakDue: () => breakCount++);
     addTearDown(() {

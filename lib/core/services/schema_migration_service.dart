@@ -1,7 +1,6 @@
 import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
 
-
 class SchemaMigrationService {
   const SchemaMigrationService(this._preferences);
 

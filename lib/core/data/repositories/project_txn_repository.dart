@@ -19,7 +19,6 @@ class ProjectTxnRepository {
       .where((transaction) => transaction.projectId == projectId)
       .toList(growable: false);
 
-
   Future<void> save(ProjectTxnModel transaction) {
     if (transaction.id.trim().isEmpty) {
       throw ArgumentError.value(

@@ -5,12 +5,7 @@ import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 
 class ChessPlinth extends StatelessWidget {
-  const ChessPlinth({
-    this.width,
-    this.height,
-    this.opacity = 0.72,
-    super.key,
-  });
+  const ChessPlinth({this.width, this.height, this.opacity = 0.72, super.key});
 
   final double? width;
   final double? height;

@@ -8,10 +8,7 @@ import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/eye_break/presentation/screens/eye_break_overlay.dart';
 
 void main() {
-  const viewports = <Size>[
-    Size(320, 480),
-    Size(375, 832),
-  ];
+  const viewports = <Size>[Size(320, 480), Size(375, 832)];
 
   for (final viewport in viewports) {
     for (final brightness in <Brightness>[Brightness.dark, Brightness.light]) {

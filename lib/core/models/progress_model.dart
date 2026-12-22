@@ -17,7 +17,6 @@ class ProgressModel {
   @HiveField(1)
   final double attention;
 
-
   @HiveField(2)
   final int lastKnownAt;
 

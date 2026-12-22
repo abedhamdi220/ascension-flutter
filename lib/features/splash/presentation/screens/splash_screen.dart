@@ -71,14 +71,12 @@ class _SplashScreenState extends State<SplashScreen> {
             final horizontalPadding = (width * 0.085)
                 .clamp(20.0, 36.0)
                 .toDouble();
-            final titleSize = (width * 0.098)
-                .clamp(28.0, 38.0)
-                .toDouble();
+            final titleSize = (width * 0.098).clamp(28.0, 38.0).toDouble();
             final progressWidth = (width * 0.76)
                 .clamp(0.0, width - horizontalPadding * 2)
                 .clamp(0.0, 360.0)
                 .toDouble();
-  
+
             return Stack(
               fit: StackFit.expand,
               children: [
@@ -129,7 +127,9 @@ class _SplashScreenState extends State<SplashScreen> {
                 ),
                 SafeArea(
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalPadding,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -184,10 +184,7 @@ class _SplashScreenState extends State<SplashScreen> {
                                   letterSpacing: compact ? 1.45 : 1.8,
                                   color: AppColors.colorFFD2C5A9,
                                   shadows: const [
-                                    Shadow(
-                                      color: Colors.black,
-                                      blurRadius: 8,
-                                    ),
+                                    Shadow(color: Colors.black, blurRadius: 8),
                                   ],
                                 ),
                               ),
@@ -199,10 +196,8 @@ class _SplashScreenState extends State<SplashScreen> {
                           tween: Tween(begin: 0, end: 1),
                           duration: const Duration(milliseconds: 1100),
                           curve: Curves.easeOut,
-                          builder: (context, opacity, child) => Opacity(
-                            opacity: opacity,
-                            child: child,
-                          ),
+                          builder: (context, opacity, child) =>
+                              Opacity(opacity: opacity, child: child),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -216,10 +211,7 @@ class _SplashScreenState extends State<SplashScreen> {
                                   letterSpacing: 1.25,
                                   color: _softGold,
                                   shadows: const [
-                                    Shadow(
-                                      color: Colors.black,
-                                      blurRadius: 10,
-                                    ),
+                                    Shadow(color: Colors.black, blurRadius: 10),
                                   ],
                                 ),
                               ),
@@ -233,7 +225,9 @@ class _SplashScreenState extends State<SplashScreen> {
                                   child: Container(
                                     height: 5,
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.12),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.12,
+                                      ),
                                       borderRadius: BorderRadius.circular(20),
                                       boxShadow: const [
                                         BoxShadow(
@@ -295,9 +289,7 @@ class _GoldDivider extends StatelessWidget {
       width: width,
       child: Row(
         children: [
-          Expanded(
-            child: Container(height: 1, color: AppColors.color66D4AF70),
-          ),
+          Expanded(child: Container(height: 1, color: AppColors.color66D4AF70)),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 8),
             child: Text(
@@ -309,9 +301,7 @@ class _GoldDivider extends StatelessWidget {
               ),
             ),
           ),
-          Expanded(
-            child: Container(height: 1, color: AppColors.color66D4AF70),
-          ),
+          Expanded(child: Container(height: 1, color: AppColors.color66D4AF70)),
         ],
       ),
     );

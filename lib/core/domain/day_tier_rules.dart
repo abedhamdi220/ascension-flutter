@@ -23,8 +23,7 @@ class DailyTierRequirements {
           other.legendaryMinHeartSkillXp == legendaryMinHeartSkillXp;
 
   @override
-  int get hashCode =>
-      Object.hash(epicMinSalesCents, legendaryMinHeartSkillXp);
+  int get hashCode => Object.hash(epicMinSalesCents, legendaryMinHeartSkillXp);
 }
 
 class DayTierProgress {
@@ -54,8 +53,7 @@ abstract final class DayTierRules {
     int characterXp, {
     int salesCents = 0,
     int heartSkillXp = 0,
-    DailyTierRequirements requirements =
-        const DailyTierRequirements.defaults(),
+    DailyTierRequirements requirements = const DailyTierRequirements.defaults(),
   }) {
     final xp = characterXp < 0 ? 0 : characterXp;
     final safeSalesCents = salesCents < 0 ? 0 : salesCents;

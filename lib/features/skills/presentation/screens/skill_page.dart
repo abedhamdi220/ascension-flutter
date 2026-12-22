@@ -167,7 +167,10 @@ class _SkillPageState extends State<SkillPage> {
 
       await navigator.push<SessionCompletion>(
         MaterialPageRoute<SessionCompletion>(
-          settings: const RouteSettings(name: '/skill-session'),
+          settings: RouteSettings(
+            name: '/skill-session',
+            arguments: createdSession!.id,
+          ),
           builder: (_) => SkillSessionScreen(
             skillId: skill.id,
             skillName: skillName,

@@ -6,13 +6,12 @@ import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/focus/presentation/widgets/focus_panel.dart';
 import 'package:life_game/features/focus/presentation/widgets/focus_zone_bar.dart';
 
-String recoverResultTitleForGame(String gameName) => switch (
-  gameName.toLowerCase()
-) {
-  'schulte table' => 'Schulte result',
-  'stroop effect' => 'Stroop result',
-  _ => '$gameName result',
-};
+String recoverResultTitleForGame(String gameName) =>
+    switch (gameName.toLowerCase()) {
+      'schulte table' => 'Schulte result',
+      'stroop effect' => 'Stroop result',
+      _ => '$gameName result',
+    };
 
 String recoverResultZoneLabel(AttentionZoneEnum zone) => switch (zone) {
   AttentionZoneEnum.deepFocus => 'Deep Focus',
@@ -83,10 +82,8 @@ class RecoverResultTimeSummary extends StatelessWidget {
               child: Text(
                 '${secondaryLabel ?? 'Best'} · $secondaryValue',
                 textDirection: TextDirection.ltr,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: p.gold,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: p.gold, fontWeight: FontWeight.w700),
               ),
             ),
           ),
@@ -124,10 +121,8 @@ class RecoverResultMetricCard extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: p.muted,
-              height: 1.2,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: p.muted, height: 1.2),
           ),
           AppSizes.gapH4,
           FittedBox(
@@ -151,9 +146,8 @@ class RecoverResultMetricCard extends StatelessWidget {
                   Text(
                     suffix!,
                     textDirection: TextDirection.ltr,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: p.muted,
-                    ),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: p.muted),
                   ),
                 ],
               ],
@@ -210,9 +204,7 @@ class RecoverResultDisclaimer extends StatelessWidget {
     'An interactive indicator for personal performance tracking, '
     'not a medical measure of focus.',
     textAlign: TextAlign.center,
-    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-      color: context.palette.muted,
-      height: 1.4,
-    ),
+    style: Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: context.palette.muted, height: 1.4),
   );
 }

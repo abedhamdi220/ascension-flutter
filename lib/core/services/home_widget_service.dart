@@ -46,8 +46,7 @@ class HomeWidgetService {
 
   bool _enqueueUnique(HomeWidgetActionEntry entry, {bool atFront = false}) {
     final id = entry.id;
-    if (id != null &&
-        (_acknowledgedIds.contains(id) || !_knownIds.add(id))) {
+    if (id != null && (_acknowledgedIds.contains(id) || !_knownIds.add(id))) {
       return false;
     }
     if (atFront) {

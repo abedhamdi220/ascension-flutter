@@ -1,6 +1,5 @@
 import 'package:life_game/core/enums/project_type_enum.dart';
 
-
 class ProjectModel {
   const ProjectModel({
     required this.id,

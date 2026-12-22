@@ -28,6 +28,7 @@ class PlanHero extends StatelessWidget {
       child: AppAssetCover(
         assetPath: AppAssets.artworkSummit,
         height: AppSizes.scale(116),
+        expandToFitChild: true,
         alignment: const Alignment(-0.32, 0),
         borderRadius: AppSizes.scale(16),
         imageOpacity: 0.86,

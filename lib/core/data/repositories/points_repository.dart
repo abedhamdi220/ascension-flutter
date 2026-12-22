@@ -2,7 +2,6 @@ import 'package:hive_ce/hive.dart';
 import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/models/points_entry_model.dart';
 
-
 class PointsRepository {
   PointsRepository(this._box);
 
@@ -32,7 +31,6 @@ class PointsRepository {
     await _box.put(idempotencyKey, entry);
     _invalidateIndex();
   }
-
 
   Future<void> saveAll(Map<String, PointsEntryModel> entries) async {
     if (entries.isEmpty) return;
@@ -80,7 +78,6 @@ class PointsRepository {
     _ensureIndex();
     return _latestAt;
   }
-
 
   int get quarantinedEntryCount {
     _ensureIndex();

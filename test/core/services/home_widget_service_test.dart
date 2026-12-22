@@ -151,129 +151,140 @@ void main() {
     expect(service.peekPendingEntry(), isNull);
   });
 
-  test('deduplicates an initial snapshot entry already received as a live action', () async {
-    final ackedIds = <String>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          if (call.method == 'peekPendingActions') {
-            return <Object?>[
-              <String, Object>{'id': 'boot_1', 'action': 'spend'},
-              <String, Object>{'id': 'boot_2', 'action': 'recover'},
-              <String, Object>{'id': 'live_3', 'action': 'spend'},
-            ];
-          }
-          if (call.method == 'ackWidgetAction') {
-            final args = call.arguments as Map<Object?, Object?>;
-            ackedIds.add(args['id'] as String);
-            return true;
-          }
-          return null;
-        });
+  test(
+    'deduplicates an initial snapshot entry already received as a live action',
+    () async {
+      final ackedIds = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'peekPendingActions') {
+              return <Object?>[
+                <String, Object>{'id': 'boot_1', 'action': 'spend'},
+                <String, Object>{'id': 'boot_2', 'action': 'recover'},
+                <String, Object>{'id': 'live_3', 'action': 'spend'},
+              ];
+            }
+            if (call.method == 'ackWidgetAction') {
+              final args = call.arguments as Map<Object?, Object?>;
+              ackedIds.add(args['id'] as String);
+              return true;
+            }
+            return null;
+          });
 
-    await simulateNativeAction(<String, Object>{
-      'id': 'live_3',
-      'action': 'spend',
-    });
-    await service.loadInitialAction();
+      await simulateNativeAction(<String, Object>{
+        'id': 'live_3',
+        'action': 'spend',
+      });
+      await service.loadInitialAction();
 
-    for (final expectedId in ['boot_1', 'boot_2', 'live_3']) {
+      for (final expectedId in ['boot_1', 'boot_2', 'live_3']) {
+        final entry = service.peekPendingEntry();
+        expect(entry?.id, expectedId);
+        expect(await service.ackAction(entry!), isTrue);
+      }
+      expect(ackedIds, ['boot_1', 'boot_2', 'live_3']);
+      expect(service.peekPendingEntry(), isNull);
+    },
+  );
+
+  test(
+    'ignores a delayed live delivery after its native snapshot entry was ACKed',
+    () async {
+      final ackedIds = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'peekPendingActions') {
+              return <Object?>[
+                <String, Object>{'id': 'snapshot_live_race', 'action': 'spend'},
+              ];
+            }
+            if (call.method == 'ackWidgetAction') {
+              final args = call.arguments as Map<Object?, Object?>;
+              ackedIds.add(args['id'] as String);
+              return true;
+            }
+            return null;
+          });
+
+      // The durable startup snapshot can be loaded and ACKed before the live
+      // MethodChannel delivery for the same tap reaches the Dart handler.
+      await service.loadInitialAction();
       final entry = service.peekPendingEntry();
-      expect(entry?.id, expectedId);
+      expect(entry?.id, 'snapshot_live_race');
       expect(await service.ackAction(entry!), isTrue);
-    }
-    expect(ackedIds, ['boot_1', 'boot_2', 'live_3']);
-    expect(service.peekPendingEntry(), isNull);
-  });
 
+      await simulateNativeAction(<String, Object>{
+        'id': 'snapshot_live_race',
+        'action': 'spend',
+      });
 
-  test('ignores a delayed live delivery after its native snapshot entry was ACKed', () async {
-    final ackedIds = <String>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          if (call.method == 'peekPendingActions') {
-            return <Object?>[
-              <String, Object>{
-                'id': 'snapshot_live_race',
-                'action': 'spend',
-              },
-            ];
-          }
-          if (call.method == 'ackWidgetAction') {
-            final args = call.arguments as Map<Object?, Object?>;
-            ackedIds.add(args['id'] as String);
-            return true;
-          }
-          return null;
-        });
+      expect(service.peekPendingEntry(), isNull);
+      expect(ackedIds, ['snapshot_live_race']);
+    },
+  );
 
-    // The durable startup snapshot can be loaded and ACKed before the live
-    // MethodChannel delivery for the same tap reaches the Dart handler.
-    await service.loadInitialAction();
-    final entry = service.peekPendingEntry();
-    expect(entry?.id, 'snapshot_live_race');
-    expect(await service.ackAction(entry!), isTrue);
+  test(
+    'does not treat a null native ACK response as durable success',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'ackWidgetAction') return null;
+            return null;
+          });
 
-    await simulateNativeAction(<String, Object>{
-      'id': 'snapshot_live_race',
-      'action': 'spend',
-    });
+      await simulateNativeAction(<String, Object>{
+        'id': 'null_ack_1',
+        'action': 'recover',
+      });
+      final entry = service.peekPendingEntry()!;
 
-    expect(service.peekPendingEntry(), isNull);
-    expect(ackedIds, ['snapshot_live_race']);
-  });
+      expect(await service.ackAction(entry), isFalse);
+      expect(service.peekPendingEntry()?.id, 'null_ack_1');
+    },
+  );
 
-  test('does not treat a null native ACK response as durable success', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          if (call.method == 'ackWidgetAction') return null;
-          return null;
-        });
+  test(
+    'retains entry locally when native ACK throws a platform exception',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'ackWidgetAction') {
+              throw PlatformException(code: 'disk_write_failed');
+            }
+            return null;
+          });
 
-    await simulateNativeAction(<String, Object>{
-      'id': 'null_ack_1',
-      'action': 'recover',
-    });
-    final entry = service.peekPendingEntry()!;
+      await simulateNativeAction(<String, Object>{
+        'id': 'ack_error_1',
+        'action': 'spend',
+      });
+      final entry = service.peekPendingEntry()!;
 
-    expect(await service.ackAction(entry), isFalse);
-    expect(service.peekPendingEntry()?.id, 'null_ack_1');
-  });
+      expect(await service.ackAction(entry), isFalse);
+      expect(service.peekPendingEntry()?.id, 'ack_error_1');
+    },
+  );
 
-  test('retains entry locally when native ACK throws a platform exception', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          if (call.method == 'ackWidgetAction') {
-            throw PlatformException(code: 'disk_write_failed');
-          }
-          return null;
-        });
+  test(
+    'retains entry locally when native ackWidgetAction returns false',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'ackWidgetAction') return false;
+            return null;
+          });
 
-    await simulateNativeAction(<String, Object>{
-      'id': 'ack_error_1',
-      'action': 'spend',
-    });
-    final entry = service.peekPendingEntry()!;
+      await simulateNativeAction(<String, Object>{
+        'id': 'persist_1',
+        'action': 'spend',
+      });
 
-    expect(await service.ackAction(entry), isFalse);
-    expect(service.peekPendingEntry()?.id, 'ack_error_1');
-  });
-
-  test('retains entry locally when native ackWidgetAction returns false', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          if (call.method == 'ackWidgetAction') return false;
-          return null;
-        });
-
-    await simulateNativeAction(<String, Object>{
-      'id': 'persist_1',
-      'action': 'spend',
-    });
-
-    final entry = service.peekPendingEntry();
-    expect(entry?.id, 'persist_1');
-    final ok = await service.ackAction(entry!);
-    expect(ok, isFalse);
-    expect(service.peekPendingEntry()?.id, 'persist_1');
-  });
+      final entry = service.peekPendingEntry();
+      expect(entry?.id, 'persist_1');
+      final ok = await service.ackAction(entry!);
+      expect(ok, isFalse);
+      expect(service.peekPendingEntry()?.id, 'persist_1');
+    },
+  );
 }

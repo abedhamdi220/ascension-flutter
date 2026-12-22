@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:life_game/core/constants/app_sizes.dart';
+import 'package:life_game/core/services/screen_time_tracker.dart';
 import 'package:life_game/core/widgets/app_bottom_sheet_safe_area.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/features/foundation/presentation/controllers/foundation_controller.dart';
 import 'package:life_game/features/profession/presentation/controllers/profession_controller.dart';
 import 'package:life_game/core/services/session_service.dart';
+import 'package:life_game/core/services/session_notification_service.dart';
 import 'package:life_game/features/skills/presentation/widgets/recovery_ready_gate.dart';
 import 'package:life_game/features/skills/presentation/widgets/session_result_sheet.dart';
 
@@ -39,6 +41,30 @@ class _SessionRecoveryCoordinatorState
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _checkInterruptedSession(),
     );
+  }
+
+  Future<void> _clearRecoveryBreakForSession(String sessionId) async {
+    if (!mounted) return;
+    try {
+      await context.read<ScreenTimeTracker>().clearRecoveryBreak(
+        sessionId: sessionId,
+      );
+    } on ProviderNotFoundException {
+      // Tests may mount SessionRecoveryCoordinator without ScreenTimeTracker.
+    }
+  }
+
+  Future<void> _cancelSessionNotifications(String sessionId) async {
+    if (!mounted) return;
+    try {
+      final notifications = context.read<SessionNotificationService>();
+      await Future.wait([
+        notifications.cancelSkillCap(sessionId: sessionId),
+        notifications.cancelSkillLiveTimer(sessionId: sessionId),
+      ]);
+    } on ProviderNotFoundException {
+      // Recovery tests may mount this coordinator without native notifications.
+    }
   }
 
   Future<void> _checkInterruptedSession() async {
@@ -83,6 +109,8 @@ class _SessionRecoveryCoordinatorState
           _showRetryMessage();
           return;
         }
+        await _clearRecoveryBreakForSession(activeSession.id);
+        await _cancelSessionNotifications(activeSession.id);
         _promptShown = true;
         return;
       }
@@ -90,7 +118,11 @@ class _SessionRecoveryCoordinatorState
       final strings = AppStrings.instance;
       final elapsedSeconds = service.elapsedSeconds(activeSession);
       bool shouldOpenResult = service.hasPendingCompletion;
+      if (shouldOpenResult) {
+        await _cancelSessionNotifications(activeSession.id);
+      }
       if (!shouldOpenResult) {
+        if (!mounted) return;
         final shouldCount = await showDialog<bool>(
           context: context,
           useRootNavigator: false,
@@ -123,6 +155,8 @@ class _SessionRecoveryCoordinatorState
             _showRetryMessage();
             return;
           }
+          await _clearRecoveryBreakForSession(activeSession.id);
+          await _cancelSessionNotifications(activeSession.id);
           _promptShown = true;
           return;
         }
@@ -134,6 +168,7 @@ class _SessionRecoveryCoordinatorState
         // retries must not accrue extra time while the user is deciding.
         final paused = await service.pauseActiveSessionIfRunning(
           expectedSessionId: activeSession.id,
+          reason: SkillSessionPauseReason.completion,
         );
         final latest = service.activeSession;
         if (latest == null ||
@@ -142,6 +177,7 @@ class _SessionRecoveryCoordinatorState
           _showRetryMessage();
           return;
         }
+        await _cancelSessionNotifications(activeSession.id);
         shouldOpenResult = true;
       }
 
@@ -172,6 +208,8 @@ class _SessionRecoveryCoordinatorState
 
       if (!mounted) return;
       if (service.activeSession == null) {
+        await _clearRecoveryBreakForSession(activeSession.id);
+        await _cancelSessionNotifications(activeSession.id);
         _promptShown = true;
       } else {
         _showRetryMessage();

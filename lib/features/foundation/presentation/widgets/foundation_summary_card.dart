@@ -120,13 +120,15 @@ class FoundationSummaryCard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: AppSizes.scale(4)),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
+                    Wrap(
+                      spacing: AppSizes.scale(7),
+                      runSpacing: AppSizes.scale(2),
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           'Level $level',
                           maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: textTheme.titleLarge?.copyWith(
                             color: levelColor,
                             fontFamily: 'PlayfairDisplay',
@@ -135,10 +137,10 @@ class FoundationSummaryCard extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        SizedBox(width: AppSizes.scale(7)),
                         Text(
                           '$percentage% progress',
                           maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: textTheme.labelSmall?.copyWith(
                             color: progressTextColor,
                             fontSize: AppSizes.font(11, min: 11, max: 11),

@@ -57,7 +57,10 @@ void main() {
       HiveTypeIds.pointsEntry,
       PointsEntryModelAdapter(),
     );
-    _registerAdapter<ProgressModel>(HiveTypeIds.progress, ProgressModelAdapter());
+    _registerAdapter<ProgressModel>(
+      HiveTypeIds.progress,
+      ProgressModelAdapter(),
+    );
 
     skillBox = await Hive.openBox<SkillModel>('skillBox');
     professionBox = await Hive.openBox<ProfessionModel>('professionBox');
@@ -162,10 +165,9 @@ void main() {
       otherKindChild,
     ]);
 
-    expect(
-      foundationController.childrenOf(root.id).map((skill) => skill.id),
-      [directChild.id],
-    );
+    expect(foundationController.childrenOf(root.id).map((skill) => skill.id), [
+      directChild.id,
+    ]);
   });
 
   test('Foundation skill point awards one skill XP', () async {
@@ -204,21 +206,24 @@ void main() {
     expect(saved.customActivities, ['Mobility flow']);
   });
 
-  test('Foundation does not allow fixed root skills to be renamed or deleted', () async {
-    final root = foundationRoot();
-    await skillRepository.save(root);
+  test(
+    'Foundation does not allow fixed root skills to be renamed or deleted',
+    () async {
+      final root = foundationRoot();
+      await skillRepository.save(root);
 
-    await expectLater(
-      foundationController.renameSkill(skillId: root.id, name: 'Renamed'),
-      throwsA(isA<StateError>()),
-    );
-    await expectLater(
-      foundationController.deleteSubskill(root.id),
-      throwsA(isA<StateError>()),
-    );
+      await expectLater(
+        foundationController.renameSkill(skillId: root.id, name: 'Renamed'),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        foundationController.deleteSubskill(root.id),
+        throwsA(isA<StateError>()),
+      );
 
-    expect(skillRepository.getById(root.id), isNotNull);
-  });
+      expect(skillRepository.getById(root.id), isNotNull);
+    },
+  );
 
   test(
     'Foundation refuses to delete a branch used by the active session',

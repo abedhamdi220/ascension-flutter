@@ -17,22 +17,25 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  test('persists automatic and recovery markers through distinct native calls', () async {
-    final calls = <MethodCall>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          calls.add(call);
-          return true;
-        });
+  test(
+    'persists automatic and recovery markers through distinct native calls',
+    () async {
+      final calls = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            calls.add(call);
+            return true;
+          });
 
-    expect(await service.markBreakDue(), isTrue);
-    expect(await service.markRecoveryBreakDue(), isTrue);
+      expect(await service.markBreakDue(), isTrue);
+      expect(await service.markRecoveryBreakDue(), isTrue);
 
-    expect(calls.map((call) => call.method), [
-      'markBreakDue',
-      'markRecoveryBreakDue',
-    ]);
-  });
+      expect(calls.map((call) => call.method), [
+        'markBreakDue',
+        'markRecoveryBreakDue',
+      ]);
+    },
+  );
 
   test('treats missing or null persistence result as failure', () async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -76,27 +79,30 @@ void main() {
     expect(await service.hasBreakDue(), isTrue);
   });
 
-  test('uses separate ACK methods for automatic and completed breaks', () async {
-    final methods = <String>[];
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          methods.add(call.method);
-          return call.method == 'ackBreakDue' ||
-                  call.method == 'cancelAlarmOnly'
-              ? null
-              : true;
-        });
+  test(
+    'uses separate ACK methods for automatic and completed breaks',
+    () async {
+      final methods = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            methods.add(call.method);
+            return call.method == 'ackBreakDue' ||
+                    call.method == 'cancelAlarmOnly'
+                ? null
+                : true;
+          });
 
-    expect(await service.ackAutomaticBreakDue(), isTrue);
-    await service.ackBreakDue();
-    await service.cancelAlarmOnly();
+      expect(await service.ackAutomaticBreakDue(), isTrue);
+      await service.ackBreakDue();
+      await service.cancelAlarmOnly();
 
-    expect(methods, [
-      'ackAutomaticBreakDue',
-      'ackBreakDue',
-      'cancelAlarmOnly',
-    ]);
-  });
+      expect(methods, [
+        'ackAutomaticBreakDue',
+        'ackBreakDue',
+        'cancelAlarmOnly',
+      ]);
+    },
+  );
 
   test('setEnabled forwards the requested preference to Android', () async {
     MethodCall? captured;

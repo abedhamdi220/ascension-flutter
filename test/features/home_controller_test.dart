@@ -143,77 +143,80 @@ void main() {
     expect(snapshot.legendaryMinHeartSkillXp, 4);
   });
 
-  test('requires sales and root heart skillXp for Epic and Legendary', () async {
-    await skillRepository.save(
-      SkillModel.fromKind(
-        id: 'heart-root',
-        kind: SkillKindEnum.foundation,
-        systemKey: 'heart',
-        name: 'Heart',
-        order: 0,
-        remainderSeconds: 0,
-        customActivities: const [],
-        createdAt: 1,
-      ),
-    );
-    await skillRepository.save(
-      SkillModel.fromKind(
-        id: 'heart-child',
-        kind: SkillKindEnum.foundation,
-        systemKey: 'heart',
-        name: 'Heart Child',
-        order: 1,
-        remainderSeconds: 0,
-        customActivities: const [],
-        createdAt: 2,
-        parentSkillId: 'heart-root',
-      ),
-    );
-    await pointsRepository.save(
-      'xp-child',
-      PointsEntryModel.fromSource(
-        dayKey: '2026-12-20',
-        at: DateTime(2026, 12, 20, 11).millisecondsSinceEpoch,
-        source: PointsSourceEnum.skillSession,
-        skillId: 'heart-child',
-        skillKindKey: SkillKindEnum.foundation.name,
-        skillXp: 4,
-        characterXp: 26,
-        weight: 1,
-      ),
-    );
-    controller.refresh();
-    // 26 XP with no sales is capped at Gold.
-    expect(controller.dailyTier, DayTierEnum.gold);
+  test(
+    'requires sales and root heart skillXp for Epic and Legendary',
+    () async {
+      await skillRepository.save(
+        SkillModel.fromKind(
+          id: 'heart-root',
+          kind: SkillKindEnum.foundation,
+          systemKey: 'heart',
+          name: 'Heart',
+          order: 0,
+          remainderSeconds: 0,
+          customActivities: const [],
+          createdAt: 1,
+        ),
+      );
+      await skillRepository.save(
+        SkillModel.fromKind(
+          id: 'heart-child',
+          kind: SkillKindEnum.foundation,
+          systemKey: 'heart',
+          name: 'Heart Child',
+          order: 1,
+          remainderSeconds: 0,
+          customActivities: const [],
+          createdAt: 2,
+          parentSkillId: 'heart-root',
+        ),
+      );
+      await pointsRepository.save(
+        'xp-child',
+        PointsEntryModel.fromSource(
+          dayKey: '2026-12-20',
+          at: DateTime(2026, 12, 20, 11).millisecondsSinceEpoch,
+          source: PointsSourceEnum.skillSession,
+          skillId: 'heart-child',
+          skillKindKey: SkillKindEnum.foundation.name,
+          skillXp: 4,
+          characterXp: 26,
+          weight: 1,
+        ),
+      );
+      controller.refresh();
+      // 26 XP with no sales is capped at Gold.
+      expect(controller.dailyTier, DayTierEnum.gold);
 
-    await projectTxnRepository.save(
-      const ProjectTxnModel(
-        id: 'sale-today',
-        projectId: 'project-1',
-        typeKey: 'sell',
-        amountCents: 500,
-        at: 100,
-        dayKey: '2026-12-20',
-      ),
-    );
-    controller.refresh();
-    // Child heart skillXp does not count toward Legendary -> capped at Epic.
-    expect(controller.dailyTier, DayTierEnum.epic);
+      await projectTxnRepository.save(
+        const ProjectTxnModel(
+          id: 'sale-today',
+          projectId: 'project-1',
+          typeKey: 'sell',
+          amountCents: 500,
+          at: 100,
+          dayKey: '2026-12-20',
+        ),
+      );
+      controller.refresh();
+      // Child heart skillXp does not count toward Legendary -> capped at Epic.
+      expect(controller.dailyTier, DayTierEnum.epic);
 
-    await pointsRepository.save(
-      'xp-root',
-      PointsEntryModel.fromSource(
-        dayKey: '2026-12-20',
-        at: DateTime(2026, 12, 20, 12).millisecondsSinceEpoch,
-        source: PointsSourceEnum.skillSession,
-        skillId: 'heart-root',
-        skillKindKey: SkillKindEnum.foundation.name,
-        skillXp: 4,
-        characterXp: 0,
-        weight: 1,
-      ),
-    );
-    controller.refresh();
-    expect(controller.dailyTier, DayTierEnum.legendary);
-  });
+      await pointsRepository.save(
+        'xp-root',
+        PointsEntryModel.fromSource(
+          dayKey: '2026-12-20',
+          at: DateTime(2026, 12, 20, 12).millisecondsSinceEpoch,
+          source: PointsSourceEnum.skillSession,
+          skillId: 'heart-root',
+          skillKindKey: SkillKindEnum.foundation.name,
+          skillXp: 4,
+          characterXp: 0,
+          weight: 1,
+        ),
+      );
+      controller.refresh();
+      expect(controller.dailyTier, DayTierEnum.legendary);
+    },
+  );
 }

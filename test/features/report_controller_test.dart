@@ -69,7 +69,9 @@ void main() {
     }
 
     pointsBox = await Hive.openBox<PointsEntryModel>(BoxNames.ledger);
-    attentionBox = await Hive.openBox<AttentionRecordModel>(BoxNames.attentionLog);
+    attentionBox = await Hive.openBox<AttentionRecordModel>(
+      BoxNames.attentionLog,
+    );
     transactionBox = await Hive.openBox<ProjectTxnModel>(BoxNames.projectTxn);
     goalBox = await Hive.openBox<GoalModel>(BoxNames.goal);
     skillBox = await Hive.openBox<SkillModel>(BoxNames.skill);
@@ -142,135 +144,164 @@ void main() {
     expect(await controller.prepareYesterdayReport(), isNull);
   });
 
-  test('marking an older report never moves the checked day backwards', () async {
-    await preferences.setLastReportDay('2026-12-12');
+  test(
+    'marking an older report never moves the checked day backwards',
+    () async {
+      await preferences.setLastReportDay('2026-12-12');
 
-    await controller.markYesterdayReportPresented('2026-12-10');
+      await controller.markYesterdayReportPresented('2026-12-10');
 
-    expect(preferences.lastReportDay, '2026-12-12');
-  });
+      expect(preferences.lastReportDay, '2026-12-12');
+    },
+  );
 
-  test('does not auto-open a report when yesterday has no points ledger entry', () async {
-    await preferences.setLastReportDay('2026-12-11');
+  test(
+    'does not auto-open a report when yesterday has no points ledger entry',
+    () async {
+      await preferences.setLastReportDay('2026-12-11');
 
-    expect(await controller.prepareYesterdayReport(), isNull);
-    expect(preferences.lastReportDay, '2026-12-12');
-  });
+      expect(await controller.prepareYesterdayReport(), isNull);
+      expect(preferences.lastReportDay, '2026-12-12');
+    },
+  );
 
-  test('report calculations use ledger snapshots and live feature records', () async {
-    await addYesterdayLedger();
-    await skillRepository.save(SkillModel.fromKind(
-      id: 'foundation-skill',
-      kind: SkillKindEnum.foundation,
-      name: 'Muscles',
-      order: 0,
-      remainderSeconds: 0,
-      customActivities: const [],
-      createdAt: 1,
-    ));
-    await attentionRepository.save(const AttentionRecordModel(
-      id: 'attention-yesterday',
-      at: 1,
-      dayKey: '2026-12-11',
-      eventKey: 'spend',
-      before: 100,
-      after: 72,
-      delta: -28,
-      detail: 'Deep Reading',
-    ));
-    await transactionRepository.save(const ProjectTxnModel(
-      id: 'customer-yesterday',
-      projectId: 'project-1',
-      typeKey: 'newCustomer',
-      amountCents: 0,
-      at: 1,
-      dayKey: '2026-12-11',
-    ));
-    await transactionRepository.save(const ProjectTxnModel(
-      id: 'sale-yesterday',
-      projectId: 'project-1',
-      typeKey: 'sell',
-      amountCents: 12500,
-      at: 2,
-      dayKey: '2026-12-11',
-    ));
-    await goalRepository.insert(GoalModel(
-      id: 'goal-1',
-      name: 'Complete the guide',
-      description: '',
-      startDay: '2026-12-10',
-      endDay: '2026-12-12',
-      category: 'career',
-      priorityKey: 'high',
-      createdAt: 1,
-      completedAt: DateTime(2026, 12, 11, 16).toUtc().millisecondsSinceEpoch,
-    ));
+  test(
+    'report calculations use ledger snapshots and live feature records',
+    () async {
+      await addYesterdayLedger();
+      await skillRepository.save(
+        SkillModel.fromKind(
+          id: 'foundation-skill',
+          kind: SkillKindEnum.foundation,
+          name: 'Muscles',
+          order: 0,
+          remainderSeconds: 0,
+          customActivities: const [],
+          createdAt: 1,
+        ),
+      );
+      await attentionRepository.save(
+        const AttentionRecordModel(
+          id: 'attention-yesterday',
+          at: 1,
+          dayKey: '2026-12-11',
+          eventKey: 'spend',
+          before: 100,
+          after: 72,
+          delta: -28,
+          detail: 'Deep Reading',
+        ),
+      );
+      await transactionRepository.save(
+        const ProjectTxnModel(
+          id: 'customer-yesterday',
+          projectId: 'project-1',
+          typeKey: 'newCustomer',
+          amountCents: 0,
+          at: 1,
+          dayKey: '2026-12-11',
+        ),
+      );
+      await transactionRepository.save(
+        const ProjectTxnModel(
+          id: 'sale-yesterday',
+          projectId: 'project-1',
+          typeKey: 'sell',
+          amountCents: 12500,
+          at: 2,
+          dayKey: '2026-12-11',
+        ),
+      );
+      await goalRepository.insert(
+        GoalModel(
+          id: 'goal-1',
+          name: 'Complete the guide',
+          description: '',
+          startDay: '2026-12-10',
+          endDay: '2026-12-12',
+          category: 'career',
+          priorityKey: 'high',
+          createdAt: 1,
+          completedAt: DateTime(
+            2026,
+            12,
+            11,
+            16,
+          ).toUtc().millisecondsSinceEpoch,
+        ),
+      );
 
-    final report = controller.reportForDay('2026-12-11');
-    expect(report.totalCharacterXp, 2);
-    expect(report.foundationCharacterXp, 2);
-    expect(report.attention, 72);
-    expect(report.newCustomers, 1);
-    expect(report.salesCents, 12500);
-    expect(report.completedGoalNames, ['Complete the guide']);
+      final report = controller.reportForDay('2026-12-11');
+      expect(report.totalCharacterXp, 2);
+      expect(report.foundationCharacterXp, 2);
+      expect(report.attention, 72);
+      expect(report.newCustomers, 1);
+      expect(report.salesCents, 12500);
+      expect(report.completedGoalNames, ['Complete the guide']);
 
-    // The ledger's kind snapshot survives deletion of the original skill.
-    await skillRepository.delete('foundation-skill');
-    await controller.refresh();
-    final historicalReport = controller.reportForDay('2026-12-11');
-    expect(historicalReport.foundationCharacterXp, 2);
-  });
+      // The ledger's kind snapshot survives deletion of the original skill.
+      await skillRepository.delete('foundation-skill');
+      await controller.refresh();
+      final historicalReport = controller.reportForDay('2026-12-11');
+      expect(historicalReport.foundationCharacterXp, 2);
+    },
+  );
 
-  test('keeps historical daily rank frozen when settings change later', () async {
-    await skillRepository.save(
-      SkillModel.fromKind(
-        id: 'heart-root',
-        kind: SkillKindEnum.foundation,
-        systemKey: 'heart',
-        name: 'Heart',
-        order: 0,
-        remainderSeconds: 0,
-        customActivities: const [],
-        createdAt: 1,
-      ),
-    );
-    await pointsRepository.save(
-      'xp-yesterday-legendary',
-      PointsEntryModel.fromSource(
-        dayKey: '2026-12-11',
-        at: DateTime(2026, 12, 11, 14).millisecondsSinceEpoch,
-        source: PointsSourceEnum.skillSession,
-        skillId: 'heart-root',
-        skillKindKey: SkillKindEnum.foundation.name,
-        skillXp: 4,
-        characterXp: 26,
-        weight: 1,
-      ),
-    );
-    await transactionRepository.save(const ProjectTxnModel(
-      id: 'sale-epic',
-      projectId: 'project-1',
-      typeKey: 'sell',
-      amountCents: 500,
-      at: 2,
-      dayKey: '2026-12-11',
-    ));
-    await snapshotRepository.save(
-      const DailyRankSnapshotModel(
-        dayKey: '2026-12-11',
-        epicMinSalesCents: 500,
-        legendaryMinHeartSkillXp: 4,
-        recordedAt: 100,
-      ),
-    );
+  test(
+    'keeps historical daily rank frozen when settings change later',
+    () async {
+      await skillRepository.save(
+        SkillModel.fromKind(
+          id: 'heart-root',
+          kind: SkillKindEnum.foundation,
+          systemKey: 'heart',
+          name: 'Heart',
+          order: 0,
+          remainderSeconds: 0,
+          customActivities: const [],
+          createdAt: 1,
+        ),
+      );
+      await pointsRepository.save(
+        'xp-yesterday-legendary',
+        PointsEntryModel.fromSource(
+          dayKey: '2026-12-11',
+          at: DateTime(2026, 12, 11, 14).millisecondsSinceEpoch,
+          source: PointsSourceEnum.skillSession,
+          skillId: 'heart-root',
+          skillKindKey: SkillKindEnum.foundation.name,
+          skillXp: 4,
+          characterXp: 26,
+          weight: 1,
+        ),
+      );
+      await transactionRepository.save(
+        const ProjectTxnModel(
+          id: 'sale-epic',
+          projectId: 'project-1',
+          typeKey: 'sell',
+          amountCents: 500,
+          at: 2,
+          dayKey: '2026-12-11',
+        ),
+      );
+      await snapshotRepository.save(
+        const DailyRankSnapshotModel(
+          dayKey: '2026-12-11',
+          epicMinSalesCents: 500,
+          legendaryMinHeartSkillXp: 4,
+          recordedAt: 100,
+        ),
+      );
 
-    await preferences.setEpicMinSalesCents(2000);
-    await preferences.setLegendaryMinHeartSkillXp(10);
-    await controller.refresh();
+      await preferences.setEpicMinSalesCents(2000);
+      await preferences.setLegendaryMinHeartSkillXp(10);
+      await controller.refresh();
 
-    final pastReport = controller.reportForDay('2026-12-11');
-    expect(pastReport.rank.tier, DayTierEnum.legendary);
-    expect(pastReport.rank.requirements.epicMinSalesCents, 500);
-    expect(pastReport.rank.requirements.legendaryMinHeartSkillXp, 4);
-  });
+      final pastReport = controller.reportForDay('2026-12-11');
+      expect(pastReport.rank.tier, DayTierEnum.legendary);
+      expect(pastReport.rank.requirements.epicMinSalesCents, 500);
+      expect(pastReport.rank.requirements.legendaryMinHeartSkillXp, 4);
+    },
+  );
 }

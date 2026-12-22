@@ -60,31 +60,37 @@ void main() {
     expect(loaded.rulesVersion, 2);
   });
 
-  test('defaults rulesVersion to currentRulesVersion and preserves copyWith', () {
-    const model = DailyRankSnapshotModel(
-      dayKey: '2026-12-19',
-      epicMinSalesCents: 300,
-      legendaryMinHeartSkillXp: 2,
-      recordedAt: 900,
-    );
-    expect(model.rulesVersion, DailyRankSnapshotModel.currentRulesVersion);
+  test(
+    'defaults rulesVersion to currentRulesVersion and preserves copyWith',
+    () {
+      const model = DailyRankSnapshotModel(
+        dayKey: '2026-12-19',
+        epicMinSalesCents: 300,
+        legendaryMinHeartSkillXp: 2,
+        recordedAt: 900,
+      );
+      expect(model.rulesVersion, DailyRankSnapshotModel.currentRulesVersion);
 
-    final updated = model.copyWith(rulesVersion: 3);
-    expect(updated.rulesVersion, 3);
-    expect(updated.epicMinSalesCents, 300);
-  });
+      final updated = model.copyWith(rulesVersion: 3);
+      expect(updated.rulesVersion, 3);
+      expect(updated.epicMinSalesCents, 300);
+    },
+  );
 
-  test('saveIfAbsent inserts once and does not overwrite existing day', () async {
-    final first = snapshot(epicMinSalesCents: 500, rulesVersion: 1);
-    final second = snapshot(epicMinSalesCents: 900, rulesVersion: 2);
+  test(
+    'saveIfAbsent inserts once and does not overwrite existing day',
+    () async {
+      final first = snapshot(epicMinSalesCents: 500, rulesVersion: 1);
+      final second = snapshot(epicMinSalesCents: 900, rulesVersion: 2);
 
-    expect(await repository.saveIfAbsent(first), isTrue);
-    expect(await repository.saveIfAbsent(second), isFalse);
+      expect(await repository.saveIfAbsent(first), isTrue);
+      expect(await repository.saveIfAbsent(second), isFalse);
 
-    final loaded = repository.getByDay('2026-12-20');
-    expect(loaded?.epicMinSalesCents, 500);
-    expect(loaded?.rulesVersion, 1);
-  });
+      final loaded = repository.getByDay('2026-12-20');
+      expect(loaded?.epicMinSalesCents, 500);
+      expect(loaded?.rulesVersion, 1);
+    },
+  );
 
   test('save rejects invalid dayKey and negative thresholds', () async {
     await expectLater(

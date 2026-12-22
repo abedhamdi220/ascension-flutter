@@ -30,7 +30,6 @@ import 'package:life_game/core/services/seed_service.dart';
 import 'package:life_game/core/services/session_service.dart';
 import 'package:life_game/core/theme/app_theme_controller.dart';
 
-
 class AppBootstrap {
   const AppBootstrap._();
 

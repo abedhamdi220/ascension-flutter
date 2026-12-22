@@ -19,13 +19,16 @@ void main() {
       expect(accumulator.elapsed(const Duration(seconds: 120)).inSeconds, 19);
     });
 
-    test('does not add negative elapsed time when the clock source regresses', () {
-      final accumulator = ScreenTimeAccumulator();
-      accumulator.resume(const Duration(seconds: 10));
-      accumulator.pause(const Duration(seconds: 8));
+    test(
+      'does not add negative elapsed time when the clock source regresses',
+      () {
+        final accumulator = ScreenTimeAccumulator();
+        accumulator.resume(const Duration(seconds: 10));
+        accumulator.pause(const Duration(seconds: 8));
 
-      expect(accumulator.elapsed(const Duration(seconds: 9)).inSeconds, 0);
-    });
+        expect(accumulator.elapsed(const Duration(seconds: 9)).inSeconds, 0);
+      },
+    );
 
     test('reset clears completed and active segments', () {
       final accumulator = ScreenTimeAccumulator();

@@ -189,8 +189,7 @@ class PointsService {
       runningXp = nextXp;
     }
 
-    final snapshotTimestamp =
-        _clock.stamp().toUtc().millisecondsSinceEpoch;
+    final snapshotTimestamp = _clock.stamp().toUtc().millisecondsSinceEpoch;
     if (entries.isNotEmpty) {
       await _pointsRepository.saveAll(entries);
     }
@@ -272,11 +271,7 @@ class PointsService {
         totalCharacterXp: currentXp,
         timestamp: duplicate.at,
       );
-      return _result(
-        beforeXp: currentXp,
-        afterXp: currentXp,
-        duplicate: true,
-      );
+      return _result(beforeXp: currentXp, afterXp: currentXp, duplicate: true);
     }
 
     final current = _progressRepository.getCurrent() ?? _initialProgress();
@@ -306,7 +301,8 @@ class PointsService {
       } catch (_) {
         Error.throwWithStackTrace(error, stackTrace);
       }
-      final committed = persisted != null &&
+      final committed =
+          persisted != null &&
           persisted.skillXp == skillXp &&
           persisted.characterXp == characterXp &&
           persisted.sourceKey == source.name &&

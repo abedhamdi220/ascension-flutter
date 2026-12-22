@@ -71,6 +71,7 @@ class StroopController extends ChangeNotifier with SafeNotifyMixin {
     final seconds = _totalResponseMilliseconds ~/ 1000;
     return seconds < 1 ? 1 : seconds;
   }
+
   bool get isAppResumed => _isAppResumed;
   bool get isFinishing => _isFinishing;
   bool get isComplete => _isFinishing;

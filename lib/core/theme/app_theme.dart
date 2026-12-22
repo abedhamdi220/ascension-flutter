@@ -3,7 +3,6 @@ import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
 
-
 abstract final class AppTheme {
   static double? _cachedScaleFactor;
   static ThemeData? _cachedDark;
@@ -62,17 +61,15 @@ abstract final class AppTheme {
         fontWeight: FontWeight.w600,
       ),
       dayStyle: textTheme.bodyMedium?.copyWith(color: p.onSurface),
-      dayForegroundColor: WidgetStateProperty.resolveWith<Color?>(
-        (states) {
-          if (states.contains(WidgetState.disabled)) {
-            return p.muted.withValues(alpha: 0.48);
-          }
-          if (states.contains(WidgetState.selected)) {
-            return selectedDayForeground;
-          }
-          return p.onSurface;
-        },
-      ),
+      dayForegroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return p.muted.withValues(alpha: 0.48);
+        }
+        if (states.contains(WidgetState.selected)) {
+          return selectedDayForeground;
+        }
+        return p.onSurface;
+      }),
       dayBackgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
         if (states.contains(WidgetState.selected)) return p.gold;
         return null;
@@ -88,22 +85,17 @@ abstract final class AppTheme {
       dayShape: selectedDayShape,
       todayForegroundColor: WidgetStatePropertyAll(selectedDayForeground),
       todayBackgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-      todayBorder: BorderSide(
-        color: p.gold,
-        width: AppSizes.borderWidthStrong,
-      ),
+      todayBorder: BorderSide(color: p.gold, width: AppSizes.borderWidthStrong),
       yearStyle: textTheme.bodyMedium,
-      yearForegroundColor: WidgetStateProperty.resolveWith<Color?>(
-        (states) {
-          if (states.contains(WidgetState.disabled)) {
-            return p.muted.withValues(alpha: 0.48);
-          }
-          if (states.contains(WidgetState.selected)) {
-            return selectedDayForeground;
-          }
-          return p.onSurface;
-        },
-      ),
+      yearForegroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return p.muted.withValues(alpha: 0.48);
+        }
+        if (states.contains(WidgetState.selected)) {
+          return selectedDayForeground;
+        }
+        return p.onSurface;
+      }),
       yearBackgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
         if (states.contains(WidgetState.selected)) return p.gold;
         return null;
@@ -173,14 +165,8 @@ abstract final class AppTheme {
       hoverColor: goldOverlay,
       focusColor: goldOverlay,
       highlightColor: p.gold.withValues(alpha: 0.08),
-      iconTheme: IconThemeData(
-        color: p.muted,
-        size: AppSizes.iconM,
-      ),
-      primaryIconTheme: IconThemeData(
-        color: p.onSurface,
-        size: AppSizes.iconM,
-      ),
+      iconTheme: IconThemeData(color: p.muted, size: AppSizes.iconM),
+      primaryIconTheme: IconThemeData(color: p.onSurface, size: AppSizes.iconM),
       dividerTheme: DividerThemeData(
         color: p.outline,
         thickness: AppSizes.borderWidth,
@@ -304,9 +290,7 @@ abstract final class AppTheme {
         hoverElevation: 5,
         highlightElevation: 2,
         extendedPadding: EdgeInsets.symmetric(horizontal: AppSizes.s20),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: p.gold,
@@ -363,9 +347,7 @@ abstract final class AppTheme {
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? p.gold
-              : p.muted,
+          (states) => states.contains(WidgetState.selected) ? p.gold : p.muted,
         ),
         overlayColor: WidgetStatePropertyAll(goldOverlay),
       ),
@@ -378,9 +360,8 @@ abstract final class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStatePropertyAll(p.onPrimary),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? p.primary
-              : p.outline,
+          (states) =>
+              states.contains(WidgetState.selected) ? p.primary : p.outline,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),

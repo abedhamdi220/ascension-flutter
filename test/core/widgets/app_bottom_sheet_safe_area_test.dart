@@ -37,7 +37,9 @@ void main() {
       ),
     );
 
-    final actionRect = tester.getRect(find.byKey(const ValueKey('sheet-action')));
+    final actionRect = tester.getRect(
+      find.byKey(const ValueKey('sheet-action')),
+    );
     expect(actionRect.bottom, lessThanOrEqualTo(size.height - 24));
     expect(tester.takeException(), isNull);
   });
@@ -70,7 +72,9 @@ void main() {
       ),
     );
 
-    final actionRect = tester.getRect(find.byKey(const ValueKey('sheet-action')));
+    final actionRect = tester.getRect(
+      find.byKey(const ValueKey('sheet-action')),
+    );
     expect(actionRect.bottom, lessThanOrEqualTo(size.height - 12));
     expect(tester.takeException(), isNull);
   });

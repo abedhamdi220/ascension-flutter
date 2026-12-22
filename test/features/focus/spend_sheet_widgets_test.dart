@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:life_game/core/models/spend_item_model.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/focus/presentation/widgets/spend_sheet_widgets.dart';
+
 import '../../test_helpers/screen_util_test_harness.dart';
 
 void main() {
@@ -23,46 +24,44 @@ void main() {
   );
 
   group('SpendActivitySelector', () {
-    testWidgets('renders activities and forwards selection, deletion, and add', (
-      tester,
-    ) async {
-      SpendItemModel? selectedActivity;
-      SpendItemModel? deletedActivity;
-      var addRequested = false;
+    testWidgets(
+      'renders activities and forwards selection, deletion, and add',
+      (tester) async {
+        SpendItemModel? selectedActivity;
+        SpendItemModel? deletedActivity;
+        var addRequested = false;
 
-      await tester.pumpWidget(
-        withScreenUtil(
-          (_) => MaterialApp(
-            theme: AppTheme.light,
-            home: Scaffold(
-              body: SpendActivitySelector(
-                activities: [readingActivity, codingActivity],
-                selectedId: readingActivity.id,
-                deletingId: null,
-                onActivitySelected: (item) => selectedActivity = item,
-                onActivityDelete: (item) => deletedActivity = item,
-                onAddActivity: () => addRequested = true,
+        await tester.pumpWidget(
+          withScreenUtil(
+            (_) => MaterialApp(
+              theme: AppTheme.light,
+              home: Scaffold(
+                body: SpendActivitySelector(
+                  activities: [readingActivity, codingActivity],
+                  selectedId: readingActivity.id,
+                  deletingId: null,
+                  onActivitySelected: (item) => selectedActivity = item,
+                  onActivityDelete: (item) => deletedActivity = item,
+                  onAddActivity: () => addRequested = true,
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(
-        find.text('Reading · loss 5% per 10 min'),
-        findsOneWidget,
-      );
-      expect(find.text('Coding · loss 3% per 10 min'), findsOneWidget);
+        expect(find.text('Reading · loss 5% per 10 min'), findsOneWidget);
+        expect(find.text('Coding · loss 3% per 10 min'), findsOneWidget);
 
-      await tester.tap(find.text('Coding · loss 3% per 10 min'));
-      expect(selectedActivity?.id, codingActivity.id);
+        await tester.tap(find.text('Coding · loss 3% per 10 min'));
+        expect(selectedActivity?.id, codingActivity.id);
 
-      await tester.tap(find.byIcon(Icons.close_rounded).first);
-      expect(deletedActivity?.id, readingActivity.id);
+        await tester.tap(find.byIcon(Icons.close_rounded).first);
+        expect(deletedActivity?.id, readingActivity.id);
 
-      await tester.tap(find.text('Add activity'));
-      expect(addRequested, isTrue);
-    });
+        await tester.tap(find.text('Add activity'));
+        expect(addRequested, isTrue);
+      },
+    );
 
     testWidgets('shows the empty-state message when there are no activities', (
       tester,
@@ -86,7 +85,9 @@ void main() {
       );
 
       expect(
-        find.text('No active activities yet. Add one to start a Spend session.'),
+        find.text(
+          'No active activities yet. Add one to start a Spend session.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Add activity'), findsOneWidget);

@@ -28,10 +28,7 @@ void main() {
         AppColors.focusPanelDarkBackground,
         AppColors.surfacePanelDarkBackground,
       );
-      expect(
-        AppColors.focusPanelDarkBorder,
-        AppColors.surfacePanelDarkBorder,
-      );
+      expect(AppColors.focusPanelDarkBorder, AppColors.surfacePanelDarkBorder);
       expect(
         AppColors.focusPanelDarkForeground,
         AppColors.surfacePanelDarkForeground,
@@ -58,18 +55,9 @@ void main() {
         AppColors.focusSchulteStatLightForeground,
         AppColors.textPrimaryLight,
       );
-      expect(
-        AppColors.focusSchulteStatLightAccent,
-        AppColors.textAccentLight,
-      );
-      expect(
-        AppColors.focusSchulteStatDarkShadow,
-        AppColors.cardShadowDark,
-      );
-      expect(
-        AppColors.focusSchulteStatLightShadow,
-        AppColors.cardShadowLight,
-      );
+      expect(AppColors.focusSchulteStatLightAccent, AppColors.textAccentLight);
+      expect(AppColors.focusSchulteStatDarkShadow, AppColors.cardShadowDark);
+      expect(AppColors.focusSchulteStatLightShadow, AppColors.cardShadowLight);
     });
   });
 }

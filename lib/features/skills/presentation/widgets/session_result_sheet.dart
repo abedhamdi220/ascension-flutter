@@ -56,7 +56,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppStrings.instance.stageThreeText('session_error')),
+            content: Text(AppStrings.instance.sessionError),
           ),
         );
       }
@@ -83,7 +83,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppStrings.instance.stageThreeText('session_error')),
+            content: Text(AppStrings.instance.sessionError),
           ),
         );
       }
@@ -97,7 +97,6 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
   Widget _buildSelectionContent({
     required BuildContext context,
     required AppStrings strings,
-    required String Function(String) stageThreeText,
     required AppPalette palette,
   }) {
     SessionCompletionPreview? preview;
@@ -119,15 +118,13 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          stageThreeText('session_what_done'),
+          strings.sessionWhatDone,
           style: Theme.of(context).textTheme.titleLarge,
         ),
         AppSizes.gapH8,
         Text(
-          stageThreeText('session_weight_note'),
-          style: Theme.of(context)
-              .textTheme
-              .bodySmall
+          strings.sessionWeightNote,
+          style: Theme.of(context).textTheme.bodySmall
               ?.copyWith(color: palette.muted),
         ),
         AppSizes.gapH16,
@@ -157,17 +154,15 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
         AppSizes.gapH16,
         _buildPreviewCard(
           context: context,
-          stageThreeText: stageThreeText,
+          strings: strings,
           preview: preview,
           palette: palette,
         ),
         if (preview?.weightWasLimited == true) ...[
           AppSizes.gapH8,
           Text(
-            stageThreeText('session_weight_limit'),
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
+            strings.sessionWeightLimit,
+            style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: palette.muted),
           ),
         ],
@@ -175,7 +170,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
         _SaveSessionButton(
           enabled: selectedWeight != null && !_saving,
           loading: _saving,
-          label: stageThreeText('save'),
+          label: strings.commonSave,
           onTap: _finish,
         ),
       ],
@@ -189,7 +184,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
 
   Widget _buildPreviewCard({
     required BuildContext context,
-    required String Function(String) stageThreeText,
+    required AppStrings strings,
     required SessionCompletionPreview? preview,
     required AppPalette palette,
   }) {
@@ -207,7 +202,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
             children: [
               Expanded(
                 child: _CompletionXpCard(
-                  label: stageThreeText('skill_xp'),
+                  label: strings.skillXp,
                   value: preview == null
                       ? '—'
                       : AppStrings.instance.xpValue(preview.skillXp),
@@ -216,7 +211,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
               AppSizes.gapW8,
               Expanded(
                 child: _CompletionXpCard(
-                  label: stageThreeText('session_character_points'),
+                  label: strings.sessionCharacterPoints,
                   value: preview == null
                       ? '—'
                       : AppStrings.instance.xpValue(preview.characterXp),
@@ -227,16 +222,14 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
           AppSizes.gapH8,
           Text(
             preview == null
-                ? stageThreeText('session_weight_note')
+                ? strings.sessionWeightNote
                 : preview.weightWasLimited
-                    ? 'Selected ×${preview.requestedWeight} · '
-                        'Applied ×${preview.appliedWeight}'
-                    : 'Applied ×${preview.appliedWeight} · '
-                        '${preview.completedBlocks} blocks',
+                ? 'Selected ×${preview.requestedWeight} · '
+                      'Applied ×${preview.appliedWeight}'
+                : 'Applied ×${preview.appliedWeight} · '
+                      '${preview.completedBlocks} blocks',
             textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
+            style: Theme.of(context).textTheme.bodySmall
                 ?.copyWith(color: palette.muted),
           ),
         ],
@@ -247,7 +240,6 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.instance;
-    final stageThreeText = strings.stageThreeText;
     final completion = _completion;
     final palette = context.palette;
 
@@ -270,7 +262,6 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
                 ? _buildSelectionContent(
                     context: context,
                     strings: strings,
-                    stageThreeText: stageThreeText,
                     palette: palette,
                   )
                 : Column(
@@ -298,7 +289,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
                       ),
                       AppSizes.gapH8,
                       Text(
-                        stageThreeText('session_completed'),
+                        strings.sessionCompleted,
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
@@ -307,7 +298,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
                         children: [
                           Expanded(
                             child: _CompletionXpCard(
-                              label: stageThreeText('skill_xp'),
+                              label: strings.skillXp,
                               value: strings.xpValue(
                                 completion.session.skillXp,
                               ),
@@ -316,7 +307,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
                           AppSizes.gapW8,
                           Expanded(
                             child: _CompletionXpCard(
-                              label: stageThreeText('session_character_points'),
+                              label: strings.sessionCharacterPoints,
                               value: strings.xpValue(
                                 completion.session.characterXp,
                               ),
@@ -329,26 +320,27 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
                         padding: EdgeInsets.all(AppSizes.s12),
                         decoration: BoxDecoration(
                           color: palette.surface,
-                          borderRadius:
-                              BorderRadius.circular(AppSizes.radiusCard),
+                          borderRadius: BorderRadius.circular(
+                            AppSizes.radiusCard,
+                          ),
                           border: Border.all(color: palette.outline),
                         ),
                         child: Column(
                           children: [
                             _ResultLine(
-                              label: stageThreeText('session_duration'),
+                              label: strings.sessionDuration,
                               value: strings.minutesValue(
                                 completion.session.activeSeconds,
                               ),
                             ),
                             _ResultLine(
-                              label: stageThreeText('session_remainder'),
+                              label: strings.sessionRemainder,
                               value: strings.minutesValue(
                                 completion.remainderSeconds,
                               ),
                             ),
                             _ResultLine(
-                              label: stageThreeText('session_weight_applied'),
+                              label: strings.sessionWeightApplied,
                               value: '×${completion.appliedWeight}',
                             ),
                           ],
@@ -358,10 +350,8 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
                           completion.appliedWeight == 1) ...[
                         AppSizes.gapH8,
                         Text(
-                          stageThreeText('session_weight_limit'),
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
+                          strings.sessionWeightLimit,
+                          style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: palette.muted),
                         ),
                       ],
@@ -369,7 +359,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
                       _SaveSessionButton(
                         enabled: !_saving,
                         loading: _saving,
-                        label: stageThreeText('save'),
+                        label: strings.commonSave,
                         onTap: _acknowledgeAndClose,
                       ),
                     ],
@@ -379,7 +369,6 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
       ),
     );
   }
-
 }
 
 class _WeightButton extends StatelessWidget {
@@ -407,9 +396,7 @@ class _WeightButton extends StatelessWidget {
         onTap: enabled ? onTap : null,
         borderRadius: radius,
         child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: AppSizes.scale(56),
-          ),
+          constraints: BoxConstraints(minHeight: AppSizes.scale(56)),
           child: Ink(
             padding: EdgeInsets.symmetric(
               horizontal: AppSizes.s16,
@@ -427,24 +414,23 @@ class _WeightButton extends StatelessWidget {
             ),
             child: Row(
               children: [
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: enabled ? null : palette.muted,
-                      ),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: enabled ? null : palette.muted),
+                  ),
                 ),
-              ),
-              AppSizes.gapW12,
-              Text(
-                '×$weight',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: selected ? palette.gold : palette.muted,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
+                AppSizes.gapW12,
+                Text(
+                  '×$weight',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: selected ? palette.gold : palette.muted,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
           ),
@@ -504,18 +490,18 @@ class _SaveSessionButton extends StatelessWidget {
             ),
             child: Center(
               child: loading
-              ? AppButtonLoadingIndicator(
-                  color: palette.onPrimary,
-                  size: AppSizes.scale(18),
-                )
-              : Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  ? AppButtonLoadingIndicator(
+                      color: palette.onPrimary,
+                      size: AppSizes.scale(18),
+                    )
+                  : Text(
+                      label,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         color: enabled ? palette.onPrimary : palette.muted,
                         fontSize: AppSizes.scale(12),
                         fontWeight: FontWeight.w700,
                       ),
-                ),
+                    ),
             ),
           ),
         ),
@@ -550,9 +536,7 @@ class _CompletionXpCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
+            style: Theme.of(context).textTheme.labelSmall
                 ?.copyWith(color: palette.muted),
           ),
           AppSizes.gapH4,
@@ -560,10 +544,8 @@ class _CompletionXpCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: palette.gold,
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(color: palette.gold, fontWeight: FontWeight.w700),
             ),
           ),
         ],

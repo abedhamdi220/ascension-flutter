@@ -73,10 +73,7 @@ class RecoverReplayDialog extends StatelessWidget {
         insetPadding: EdgeInsets.symmetric(horizontal: AppSizes.s24),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSizes.scale(20)),
-          side: BorderSide(
-            color: borderColor,
-            width: AppSizes.borderWidth,
-          ),
+          side: BorderSide(color: borderColor, width: AppSizes.borderWidth),
         ),
         child: Padding(
           padding: EdgeInsets.all(AppSizes.s20),
@@ -107,19 +104,15 @@ class RecoverReplayDialog extends StatelessWidget {
               Text(
                 'Round $completedCycle complete',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: p.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: p.onSurface, fontWeight: FontWeight.w700),
               ),
               AppSizes.gapH8,
               Text(
                 'Do you want to play $gameName again to keep building your focus, or exit?',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: p.muted,
-                  height: 1.45,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: p.muted, height: 1.45),
               ),
               AppSizes.gapH12,
               Container(

@@ -4,7 +4,6 @@ import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 
-
 class AppHeroBackdrop extends StatelessWidget {
   const AppHeroBackdrop({
     required this.assetPath,

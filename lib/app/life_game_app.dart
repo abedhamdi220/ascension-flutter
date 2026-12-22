@@ -9,7 +9,6 @@ import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/widgets/app_backdrop.dart';
 
-
 class LifeGameApp extends StatelessWidget {
   const LifeGameApp({
     required this.dependencies,
@@ -44,7 +43,6 @@ class LifeGameApp extends StatelessWidget {
               builder: (context, navigator) => AppProviders(
                 dependencies: dependencies,
                 child: MaterialUiCompatibilityBridge(
-
                   child: Directionality(
                     // The product UI is English and uses LTR layout globally.
                     // Any intentional RTL data visualization must opt in locally.

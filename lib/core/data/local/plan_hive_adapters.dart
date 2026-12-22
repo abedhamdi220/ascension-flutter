@@ -100,7 +100,6 @@ class TaskModelAdapter extends TypeAdapter<TaskModel> {
   }
 }
 
-
 class AchievementModelAdapter extends TypeAdapter<AchievementModel> {
   @override
   final int typeId = HiveTypeIds.achievement;

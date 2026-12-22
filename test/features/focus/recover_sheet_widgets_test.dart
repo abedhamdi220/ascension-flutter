@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/focus/presentation/screens/focus_sheets.dart';
 import 'package:life_game/features/focus/presentation/widgets/recover_sheet_widgets.dart';
+
 import '../../test_helpers/screen_util_test_harness.dart';
 
 void main() {
@@ -184,5 +185,4 @@ void main() {
 
     expect(find.byType(FocusZoneBar), findsOneWidget);
   });
-
 }

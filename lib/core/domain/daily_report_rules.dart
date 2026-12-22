@@ -10,7 +10,6 @@ import 'package:life_game/core/models/goal_model.dart';
 import 'package:life_game/core/models/points_entry_model.dart';
 import 'package:life_game/core/models/project_txn_model.dart';
 
-
 abstract final class DailyReportRules {
   /// Computes the validated day-scoped inputs used to evaluate a daily rank.
   /// Shared by HomeController and DailyReportRules so both surfaces always
@@ -91,7 +90,6 @@ abstract final class DailyReportRules {
       }
     }
 
-
     final validAttentionEntries =
         <({int index, AttentionRecordModel record})>[];
     var index = 0;
@@ -140,9 +138,7 @@ abstract final class DailyReportRules {
           ).toLocal(),
         );
         if (completedDay == dayKey) completedGoalNames.add(goal.name);
-      } on RangeError {
-
-      }
+      } on RangeError {}
     }
     completedGoalNames.sort();
 
@@ -165,7 +161,6 @@ abstract final class DailyReportRules {
       heartSkillXp: rankInputs.heartSkillXp,
     );
   }
-
 
   static List<String> availableDayKeys({
     required Iterable<PointsEntryModel> points,
@@ -200,7 +195,6 @@ abstract final class DailyReportRules {
       (entry) => _isValidPointEntry(entry) && entry.dayKey == dayKey,
     );
   }
-
 
   static String? yesterdayToPresent({
     required Iterable<PointsEntryModel> points,

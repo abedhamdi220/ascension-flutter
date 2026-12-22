@@ -3,7 +3,6 @@ import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_font_sizes.dart';
 
 abstract final class AppFontFamilies {
-
   static const String body = 'IBMPlexSans';
 
   static const String brand = 'PlayfairDisplay';
@@ -32,10 +31,12 @@ abstract final class AppTextTheme {
       Color? color,
       double? height,
     }) {
-      return s(size, weight, color: color, height: height).copyWith(
-        fontFamily: AppFontFamilies.brand,
-        letterSpacing: 0.4,
-      );
+      return s(
+        size,
+        weight,
+        color: color,
+        height: height,
+      ).copyWith(fontFamily: AppFontFamilies.brand, letterSpacing: 0.4);
     }
 
     return TextTheme(
