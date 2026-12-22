@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:life_game/core/constants/app_strings.dart';
 import 'package:provider/provider.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/constants/economy_config.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_theme.dart';
-import 'package:life_game/features/focus/presentation/screens/focus_sheets.dart';
+import 'package:life_game/core/widgets/app_focus_action_buttons.dart';
+import 'package:life_game/features/focus/presentation/widgets/focus_panel.dart';
+import 'package:life_game/features/focus/presentation/widgets/focus_shared_widgets.dart';
 import 'package:life_game/features/settings/presentation/controllers/settings_controller.dart';
 
 class AddSpendItemSheet extends StatefulWidget {
@@ -35,9 +38,7 @@ class _AddSpendItemSheetState extends State<AddSpendItemSheet> {
         loss < EconomyConfig.spendLossMin ||
         loss > EconomyConfig.spendLossMax) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enter a name and a loss rate from 1% to 50%.'),
-        ),
+        SnackBar(content: Text(AppStrings.instance.spendAddInvalidInput)),
       );
       return;
     }
@@ -81,11 +82,9 @@ class _AddSpendItemSheetState extends State<AddSpendItemSheet> {
             const FocusSheetHandle(),
             AppSizes.gapH12,
             Text(
-              'New activity',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
+              AppStrings.instance.spendAddNewActivity,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             AppSizes.gapH16,
             _FormFieldLabel(label: 'Name'),
@@ -93,16 +92,12 @@ class _AddSpendItemSheetState extends State<AddSpendItemSheet> {
             TextField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontSize: 15,
-                color: palette.onSurface,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(fontSize: 15, color: palette.onSurface),
               decoration: InputDecoration(
                 hintText: 'Activity name',
-                hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: palette.muted,
-                  fontSize: 15,
-                ),
+                hintStyle: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: palette.muted, fontSize: 15),
                 isDense: true,
                 border: _addSpendInputBorder(context),
                 enabledBorder: _addSpendInputBorder(context),
@@ -124,12 +119,11 @@ class _AddSpendItemSheetState extends State<AddSpendItemSheet> {
             ),
             AppSizes.gapH12,
             FocusPanel(
-              padding: EdgeInsets.all(AppSizes.s16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Text(
-                    'Example',
+                    AppStrings.instance.spendAddExampleLabel,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: palette.muted,
                       fontWeight: FontWeight.w600,
@@ -151,9 +145,8 @@ class _AddSpendItemSheetState extends State<AddSpendItemSheet> {
                     ),
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.ltr,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -188,10 +181,7 @@ class _FormFieldLabel extends StatelessWidget {
 }
 
 class _LossRateField extends StatelessWidget {
-  const _LossRateField({
-    required this.controller,
-    required this.onChanged,
-  });
+  const _LossRateField({required this.controller, required this.onChanged});
 
   final TextEditingController controller;
   final VoidCallback onChanged;
@@ -250,7 +240,7 @@ class _LossRateField extends StatelessWidget {
           ),
           AppSizes.gapW12,
           Text(
-            'per 10 min',
+            AppStrings.instance.spendAddPerTenMin,
             textDirection: TextDirection.ltr,
             style: textTheme.bodySmall?.copyWith(
               color: palette.muted,

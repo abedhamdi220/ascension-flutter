@@ -89,9 +89,8 @@ class _TransactionSheetState extends State<TransactionSheet> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Color _previewColor(AppPalette palette) {
@@ -99,8 +98,8 @@ class _TransactionSheetState extends State<TransactionSheet> {
     return switch (widget.type) {
       ProjectTxnTypeEnum.sell => palette.gold,
       ProjectTxnTypeEnum.newCustomer => palette.muted,
-      ProjectTxnTypeEnum.promote || ProjectTxnTypeEnum.purchase =>
-        palette.danger,
+      ProjectTxnTypeEnum.promote ||
+      ProjectTxnTypeEnum.purchase => palette.danger,
     };
   }
 

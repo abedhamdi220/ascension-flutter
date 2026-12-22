@@ -66,7 +66,9 @@ class _SessionRecoveryCoordinatorState
       }
 
       final skill =
-          context.read<FoundationController>().skillById(activeSession.skillId) ??
+          context.read<FoundationController>().skillById(
+            activeSession.skillId,
+          ) ??
           context.read<ProfessionController>().skillById(activeSession.skillId);
       if (skill == null) {
         // A pending plan may already have written XP. Never discard it just
@@ -74,7 +76,13 @@ class _SessionRecoveryCoordinatorState
         if (service.hasPendingCompletion) {
           throw StateError('The skill for the pending session is missing.');
         }
-        await service.discardActiveSession();
+        final discarded = await service.discardActiveSessionIfMatches(
+          activeSession.id,
+        );
+        if (!discarded) {
+          _showRetryMessage();
+          return;
+        }
         _promptShown = true;
         return;
       }
@@ -108,7 +116,13 @@ class _SessionRecoveryCoordinatorState
 
         if (!mounted) return;
         if (shouldCount == false) {
-          await service.discardActiveSession();
+          final discarded = await service.discardActiveSessionIfMatches(
+            activeSession.id,
+          );
+          if (!discarded) {
+            _showRetryMessage();
+            return;
+          }
           _promptShown = true;
           return;
         }
@@ -118,11 +132,26 @@ class _SessionRecoveryCoordinatorState
         }
         // Freeze at acceptance time. The result-sheet decision and any later
         // retries must not accrue extra time while the user is deciding.
-        await service.pauseActiveSessionIfRunning();
+        final paused = await service.pauseActiveSessionIfRunning(
+          expectedSessionId: activeSession.id,
+        );
+        final latest = service.activeSession;
+        if (latest == null ||
+            latest.id != activeSession.id ||
+            (!paused && !latest.isPaused)) {
+          _showRetryMessage();
+          return;
+        }
         shouldOpenResult = true;
       }
 
       if (!shouldOpenResult || !mounted) return;
+      final latestBeforeResult = service.activeSession;
+      if (latestBeforeResult == null ||
+          latestBeforeResult.id != activeSession.id) {
+        _showRetryMessage();
+        return;
+      }
       await showModalBottomSheet<SessionCompletion>(
         context: context,
         useRootNavigator: false,

@@ -7,6 +7,7 @@ import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/services/overlay_queue.dart';
 import 'package:life_game/core/theme/app_colors.dart';
+import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
 import 'package:life_game/core/widgets/app_card.dart';
 import 'package:life_game/core/widgets/app_content_width.dart';
@@ -77,13 +78,11 @@ class _GoalCompletePage extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // V11.4 Editorial Palette Tokens
-    final baseBg = isDark ? AppColors.colorFF101114 : AppColors.lightPageBackgroundStart;
-    final cardBg = isDark
-        ? AppColors.editorialCardDarkBackground
-        : AppColors.editorialCardLightBackground;
-    final cardBorder = isDark
-        ? AppColors.editorialCardDarkBorder
-        : AppColors.editorialCardLightBorder;
+    final baseBg = isDark
+        ? AppColors.colorFF101114
+        : AppColors.lightPageBackgroundStart;
+    final cardBg = context.palette.cardBackground;
+    final cardBorder = context.palette.cardBorder;
     final primaryText = isDark
         ? AppColors.colorFFF0E8DA
         : AppColors.focusSchulteStatLightForeground;
@@ -99,15 +98,9 @@ class _GoalCompletePage extends StatelessWidget {
     final ringInner = isDark
         ? AppColors.colorFF18191C
         : AppColors.skillDetailHistoryLight;
-    final chipOnBg = isDark
-        ? AppColors.darkChipSelectedBackground
-        : AppColors.lightChipSelectedBackground;
-    final chipOnBorder = isDark
-        ? AppColors.darkChipSelectedBorder
-        : AppColors.lightChipSelectedBorder;
-    final chipOnText = isDark
-        ? AppColors.darkChipSelectedText
-        : AppColors.lightChipSelectedText;
+    final chipOnBg = context.palette.chipSelectedBackground;
+    final chipOnBorder = context.palette.chipSelectedBorder;
+    final chipOnText = context.palette.chipSelectedText;
 
     return PopScope<void>(
       canPop: false,
@@ -116,12 +109,13 @@ class _GoalCompletePage extends StatelessWidget {
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, viewport) {
-              final contentMinHeight = (viewport.maxHeight -
-                      AppSizes.buttonHeight -
-                      AppSizes.s24 -
-                      AppSizes.s24)
-                  .clamp(0.0, double.infinity)
-                  .toDouble();
+              final contentMinHeight =
+                  (viewport.maxHeight -
+                          AppSizes.buttonHeight -
+                          AppSizes.s24 -
+                          AppSizes.s24)
+                      .clamp(0.0, double.infinity)
+                      .toDouble();
 
               return Column(
                 children: [
@@ -160,7 +154,8 @@ class _GoalCompletePage extends StatelessWidget {
                                       child: CustomPaint(
                                         size: const Size(300, 300),
                                         painter: _AchievementRaysPainter(
-                                          color: AppColors.skillTreeRingDarkColor
+                                          color: AppColors
+                                              .skillTreeRingDarkColor
                                               .withValues(
                                                 alpha: isDark ? 0.19 : 0.22,
                                               ),
@@ -248,9 +243,7 @@ class _GoalCompletePage extends StatelessWidget {
                               Text(
                                 '${strings.planGoalLevelShort(event.progress.level)} · ${strings.planTaskCount(event.progress.completedTasks, event.progress.totalTasks)}',
                                 textAlign: TextAlign.center,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
+                                style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(color: mutedText),
                               ),
                               AppSizes.gapH16,
@@ -270,9 +263,7 @@ class _GoalCompletePage extends StatelessWidget {
                                       ? strings.planGoalMasterUnlocked
                                       : strings.planGoalAlreadyBadged,
                                   textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
+                                  style: Theme.of(context).textTheme.bodyMedium
                                       ?.copyWith(color: mutedText),
                                 ),
                               ),
@@ -323,7 +314,7 @@ class _GoalCompletePage extends StatelessWidget {
                               border: Border.all(
                                 color: isDark
                                     ? AppColors.skillDetailActionDarkBorder
-                                        .withValues(alpha: 0.55)
+                                          .withValues(alpha: 0.55)
                                     : AppColors.colorFFC39B5C,
                               ),
                             ),

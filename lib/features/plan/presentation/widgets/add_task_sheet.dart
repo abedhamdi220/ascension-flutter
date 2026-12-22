@@ -192,7 +192,7 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                     ),
                     onChanged: _canSchedule
                         ? (value) =>
-                            setState(() => _repeatDaily = value ?? false)
+                              setState(() => _repeatDaily = value ?? false)
                         : null,
                   ),
                 ),
@@ -201,10 +201,18 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                   onPressed: !_canSchedule || _saving ? null : _save,
                   style: _saving
                       ? FilledButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.primary,
-                          foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                          disabledBackgroundColor: Theme.of(context).colorScheme.primary,
-                          disabledForegroundColor: Theme.of(context).colorScheme.onPrimary,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onPrimary,
+                          disabledBackgroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
+                          disabledForegroundColor: Theme.of(context)
+                              .colorScheme
+                              .onPrimary,
                         )
                       : null,
                   child: _saving

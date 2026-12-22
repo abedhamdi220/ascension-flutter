@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
+import 'package:life_game/core/constants/app_label_mappers.dart';
 import 'package:life_game/core/constants/app_strings.dart';
-import 'package:life_game/core/enums/attention_zone_enum.dart';
 import 'package:life_game/core/enums/day_tier_enum.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
@@ -15,31 +15,9 @@ import 'package:life_game/features/report/presentation/controllers/report_contro
 class DailyReportScreen extends StatelessWidget {
   const DailyReportScreen({required this.dayKey, super.key});
 
-  static const Color _darkScaffoldBg = AppColors.colorFF101114;
-  static const Color _darkTitleText = AppColors.focusSchulteHeaderDarkForeground;
-  static const Color _lightTitleText = AppColors.focusSchulteStatLightForeground;
-
   final String dayKey;
 
   static final NumberFormat _numbers = NumberFormat.decimalPattern('en');
-
-  String _tierName(AppStrings strings, DayTierEnum tier) => switch (tier) {
-    DayTierEnum.blackIron => strings.reportRankBlackIron,
-    DayTierEnum.bronze => strings.reportRankBronze,
-    DayTierEnum.silver => strings.reportRankSilver,
-    DayTierEnum.gold => strings.reportRankGold,
-    DayTierEnum.epic => strings.reportRankEpic,
-    DayTierEnum.legendary => strings.reportRankLegendary,
-  };
-
-  String _zoneName(AppStrings strings, AttentionZoneEnum zone) =>
-      switch (zone) {
-        AttentionZoneEnum.deepFocus => strings.zoneDeepFocus,
-        AttentionZoneEnum.sustained => strings.zoneSustained,
-        AttentionZoneEnum.fragmented => strings.zoneFragmented,
-        AttentionZoneEnum.popcorn => strings.zonePopcorn,
-        AttentionZoneEnum.critical => strings.zoneCritical,
-      };
 
   String _money(int cents) {
     final sign = cents < 0 ? '-' : '';
@@ -57,25 +35,15 @@ class DailyReportScreen extends StatelessWidget {
     final report = context.watch<ReportController>().reportForDay(dayKey);
     final palette = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark ? _darkScaffoldBg : palette.background;
-    final cardBg = isDark
-        ? AppColors.editorialCardDarkBackground
-        : AppColors.editorialCardLightBackground;
-    final cardBorder = isDark
-        ? AppColors.editorialCardDarkBorder
-        : AppColors.editorialCardLightBorder;
-    final heroBorder = isDark
-        ? AppColors.darkChipSelectedBorder
-        : AppColors.lightChipSelectedBorder;
+    final scaffoldBg = palette.background;
+    final cardBg = context.palette.cardBackground;
+    final cardBorder = context.palette.cardBorder;
+    final heroBorder = context.palette.chipSelectedBorder;
     final accentGold = isDark
         ? AppColors.onboardingLightCycleSelectedBorder
         : AppColors.focusSchulteStatLightAccent;
-    final textPrimary = isDark
-        ? AppColors.focusSchulteStatDarkForeground
-        : AppColors.skillTreeHeroLightTitle;
-    final textMuted = isDark
-        ? AppColors.focusMutedDark
-        : AppColors.focusMutedLight;
+    final textPrimary = palette.textPrimary;
+    final textMuted = palette.textMuted;
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -90,7 +58,7 @@ class DailyReportScreen extends StatelessWidget {
             fontFamily: AppFontFamilies.brand,
             fontWeight: FontWeight.w700,
             fontSize: AppSizes.font(21, min: 19, max: 22),
-            color: isDark ? _darkTitleText : _lightTitleText,
+            color: palette.appBarTitle,
           ),
         ),
       ),
@@ -125,7 +93,7 @@ class DailyReportScreen extends StatelessWidget {
                   ),
                   AppSizes.gapH8,
                   Text(
-                    '${_tierName(strings, report.rank.tier)}!',
+                    '${AppLabelMappers.reportRankName(strings, report.rank.tier)}!',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontFamily: AppFontFamilies.brand,
@@ -189,19 +157,17 @@ class DailyReportScreen extends StatelessWidget {
             _MetricRow(
               label: strings.reportFocusPerformance,
               value:
-              '${_zoneName(strings, report.attentionZone)} · ${report.attention.floor()}%',
+                  '${AppLabelMappers.zoneName(strings, report.attentionZone)} · ${report.attention.floor()}%',
             ),
             AppSizes.gapH10,
             _MetricRow(
               label: strings.reportFoundationProgress,
-              value:
-              '+${_numbers.format(report.foundationCharacterXp)} XP',
+              value: '+${_numbers.format(report.foundationCharacterXp)} XP',
             ),
             AppSizes.gapH10,
             _MetricRow(
               label: strings.reportProfessionProgress,
-              value:
-              '+${_numbers.format(report.professionCharacterXp)} XP',
+              value: '+${_numbers.format(report.professionCharacterXp)} XP',
             ),
             AppSizes.gapH10,
             _MetricRow(
@@ -235,7 +201,7 @@ class DailyReportScreen extends StatelessWidget {
                     ),
                     AppSizes.gapH8,
                     ...report.completedGoalNames.map(
-                          (name) => Padding(
+                      (name) => Padding(
                         padding: EdgeInsets.only(bottom: AppSizes.s4),
                         child: Row(
                           children: [
@@ -302,19 +268,11 @@ class _MetricRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark
-        ? AppColors.editorialCardDarkBackground
-        : AppColors.editorialCardLightBackground;
-    final cardBorder = isDark
-        ? AppColors.editorialCardDarkBorder
-        : AppColors.editorialCardLightBorder;
-    final textPrimary = isDark
-        ? AppColors.focusSchulteStatDarkForeground
-        : AppColors.skillTreeHeroLightTitle;
-    final textMuted = isDark
-        ? AppColors.focusMutedDark
-        : AppColors.focusMutedLight;
+    final cardBg = context.palette.cardBackground;
+    final cardBorder = context.palette.cardBorder;
+    final palette = context.palette;
+    final textPrimary = palette.textPrimary;
+    final textMuted = palette.textMuted;
 
     return AppCard(
       flat: true,
@@ -329,13 +287,11 @@ class _MetricRow extends StatelessWidget {
         builder: (context, constraints) {
           final compact =
               constraints.maxWidth < 280 ||
-                  MediaQuery.textScalerOf(context).scale(14) > 17.5;
+              MediaQuery.textScalerOf(context).scale(14) > 17.5;
           final labelText = Text(
             label,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: textMuted,
-              fontSize: AppSizes.scale(14),
-            ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: textMuted, fontSize: AppSizes.scale(14)),
           );
           final valueText = Text(
             value,

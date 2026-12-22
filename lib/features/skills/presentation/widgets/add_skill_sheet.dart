@@ -8,7 +8,7 @@ import 'package:life_game/core/widgets/app_button_loading_indicator.dart';
 import 'package:life_game/core/widgets/skill_operation_feedback.dart';
 
 
-/// Bottom sheet مشتركة لإضافة مهارة أو مهارة فرعية أو سمة.
+/// Shared bottom sheet for adding a skill, sub-skill, or characteristic.
 class AddSkillSheet extends StatefulWidget {
   const AddSkillSheet({
     required this.title,

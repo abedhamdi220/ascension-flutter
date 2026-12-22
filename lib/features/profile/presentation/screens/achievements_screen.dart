@@ -17,10 +17,6 @@ import 'package:life_game/features/profile/presentation/widgets/responsive_achie
 class AchievementsScreen extends StatelessWidget {
   const AchievementsScreen({super.key});
 
-  static const Color _darkScaffoldBg = AppColors.colorFF101114;
-  static const Color _darkTitleText = AppColors.focusSchulteHeaderDarkForeground;
-  static const Color _lightTitleText = AppColors.focusSchulteStatLightForeground;
-
   String _name(AppStrings strings, String key) => switch (key) {
     'first_step' => strings.achievementFirstStep,
     'focus_master' => strings.achievementFocusMaster,
@@ -47,34 +43,20 @@ class AchievementsScreen extends StatelessWidget {
     final controller = context.watch<AchievementController>();
     final palette = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark ? _darkScaffoldBg : palette.background;
-    final cardBg = isDark
-        ? AppColors.editorialCardDarkBackground
-        : AppColors.editorialCardLightBackground;
-    final cardBorder = isDark
-        ? AppColors.editorialCardDarkBorder
-        : AppColors.editorialCardLightBorder;
+    final scaffoldBg = palette.background;
+    final cardBg = palette.cardBackground;
+    final cardBorder = palette.cardBorder;
     final accentGold = isDark
         ? AppColors.onboardingLightCycleSelectedBorder
         : AppColors.focusSchulteStatLightAccent;
     final unlockedBorder = isDark
         ? AppColors.onboardingDarkCycleSelectedBorder
         : AppColors.onboardingLightCycleSelectedBorder;
-    final chipBg = isDark
-        ? AppColors.darkChipSelectedBackground
-        : AppColors.lightChipSelectedBackground;
-    final chipBorder = isDark
-        ? AppColors.darkChipSelectedBorder
-        : AppColors.lightChipSelectedBorder;
-    final chipText = isDark
-        ? AppColors.darkChipSelectedText
-        : AppColors.lightChipSelectedText;
-    final textPrimary = isDark
-        ? AppColors.focusSchulteStatDarkForeground
-        : AppColors.skillTreeHeroLightTitle;
-    final textMuted = isDark
-        ? AppColors.focusMutedDark
-        : AppColors.focusMutedLight;
+    final chipBg = palette.chipSelectedBackground;
+    final chipBorder = palette.chipSelectedBorder;
+    final chipText = palette.chipSelectedText;
+    final textPrimary = palette.textPrimary;
+    final textMuted = palette.textMuted;
     final ringTrack = isDark
         ? AppColors.skillTreeNodeDarkBorder
         : AppColors.skillTreeRingLightTrack;
@@ -98,7 +80,7 @@ class AchievementsScreen extends StatelessWidget {
             fontFamily: AppFontFamilies.brand,
             fontWeight: FontWeight.w700,
             fontSize: AppSizes.font(21, min: 19, max: 22),
-            color: isDark ? _darkTitleText : _lightTitleText,
+            color: palette.appBarTitle,
           ),
         ),
       ),
@@ -135,10 +117,10 @@ class AchievementsScreen extends StatelessWidget {
                           '${controller.streak.current}',
                           style: Theme.of(context).textTheme.headlineMedium
                               ?.copyWith(
-                            fontFamily: AppFontFamilies.brand,
-                            color: chipText,
-                            fontWeight: FontWeight.w700,
-                          ),
+                                fontFamily: AppFontFamilies.brand,
+                                color: chipText,
+                                fontWeight: FontWeight.w700,
+                              ),
                         ),
                         AppSizes.gapW8,
                         AppSvgIcon(
@@ -165,9 +147,8 @@ class AchievementsScreen extends StatelessWidget {
                     Text(
                       strings.achievementsBestStreak(controller.streak.best),
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: textMuted,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: textMuted),
                     ),
                   ],
                 ),
@@ -266,11 +247,11 @@ class AchievementsScreen extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(
-                              color: unlocked ? textPrimary : textMuted,
-                              fontWeight: unlocked
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                            ),
+                                  color: unlocked ? textPrimary : textMuted,
+                                  fontWeight: unlocked
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                ),
                           ),
                           AppSizes.gapH4,
                           Text(

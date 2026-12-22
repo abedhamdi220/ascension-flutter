@@ -27,8 +27,7 @@ class ResponsiveAchievementGrid extends StatelessWidget {
         final useSingleColumn = width < 300 || textScale >= 1.35;
         final columnCount = useSingleColumn ? 1 : 2;
         final spacing = AppSizes.s8;
-        final itemWidth =
-            (width - spacing * (columnCount - 1)) / columnCount;
+        final itemWidth = (width - spacing * (columnCount - 1)) / columnCount;
 
         return Wrap(
           spacing: spacing,

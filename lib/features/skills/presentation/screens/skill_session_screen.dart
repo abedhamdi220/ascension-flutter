@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
+import 'package:life_game/features/skills/presentation/theme/skills_sizes.dart';
 import 'package:life_game/core/widgets/app_bottom_sheet_safe_area.dart';
 import 'package:life_game/core/constants/economy_config.dart';
 import 'package:life_game/core/domain/skill_curve.dart';
@@ -12,6 +14,7 @@ import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/services/screen_time_tracker.dart';
 import 'package:life_game/core/services/session_service.dart';
 import 'package:life_game/core/theme/app_colors.dart';
+import 'package:life_game/features/skills/presentation/theme/skills_palette.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
 import 'package:life_game/core/theme/app_font_sizes.dart';
 import 'package:life_game/core/widgets/app_content_width.dart';
@@ -21,9 +24,9 @@ import 'package:life_game/features/foundation/presentation/controllers/foundatio
 import 'package:life_game/features/profession/presentation/controllers/profession_controller.dart';
 import 'package:life_game/core/enums/skill_kind_enum.dart';
 import 'package:life_game/features/skills/presentation/widgets/session_result_sheet.dart';
+import 'package:life_game/features/skills/presentation/widgets/skill_session_widgets.dart';
 import 'package:life_game/features/eye_break/presentation/screens/eye_break_overlay.dart';
 import 'package:life_game/core/constants/app_strings.dart';
-
 
 class SkillSessionScreen extends StatefulWidget {
   const SkillSessionScreen({
@@ -64,11 +67,17 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
     _lastPausedState = _ownsSession(active) ? active?.isPaused : null;
     _screenTimeTracker = context.read<ScreenTimeTracker>();
     final ownsActiveSession = _ownsSession(active);
+    // Register inactive first. watch() may synchronously dispatch a restored
+    // pending break; activating only after assignment guarantees that callback
+    // can safely use _screenTimeScope during initState.
     _screenTimeScope = _screenTimeTracker.watch(
-      isActive: active != null && ownsActiveSession && !active.isPaused,
+      isActive: false,
       onBreakDue: () => unawaited(_runEyeRestBreak()),
     );
-    if (active != null && ownsActiveSession && !active.isPaused) {
+    final shouldTrackSession =
+        active != null && ownsActiveSession && !active.isPaused;
+    _screenTimeScope.setActive(shouldTrackSession);
+    if (shouldTrackSession && !_eyeRestDialogVisible) {
       unawaited(_setWakelockEnabled(true));
     }
     _refreshElapsed();
@@ -97,9 +106,7 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
     if (state == AppLifecycleState.resumed) {
       _refreshElapsed();
       final active = context.read<SessionService>().activeSession;
-      if (_ownsSession(active) &&
-          !active!.isPaused &&
-          !_eyeRestDialogVisible) {
+      if (_ownsSession(active) && !active!.isPaused && !_eyeRestDialogVisible) {
         _screenTimeScope.setActive(!_ending);
         unawaited(_setWakelockEnabled(!_ending));
       }
@@ -138,8 +145,7 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
     if (pauseStateChanged) {
       setState(() => _lastPausedState = session.isPaused);
     }
-    final shouldRun =
-        !session.isPaused && !_ending && !_eyeRestDialogVisible;
+    final shouldRun = !session.isPaused && !_ending && !_eyeRestDialogVisible;
     _screenTimeScope.setActive(shouldRun);
     _syncRefreshTimer(shouldRun: shouldRun);
   }
@@ -197,7 +203,9 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
         return;
       }
       if (!before.isPaused) {
-        pausedByReminder = await service.pauseActiveSessionIfRunning();
+        pausedByReminder = await service.pauseActiveSessionIfRunning(
+          expectedSessionId: sessionId,
+        );
         shouldResumeAfterBreak = pausedByReminder;
       }
       _syncRefreshTimer(shouldRun: false);
@@ -211,7 +219,9 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
       }
       if (!pausedByReminder && !latest.isPaused) {
         pauseFailed = true;
-        throw StateError('The practice session could not be paused for Eye Rest.');
+        throw StateError(
+          'The practice session could not be paused for Eye Rest.',
+        );
       }
       if (!_screenTimeTracker.isBreakCurrent(breakGeneration)) {
         breakCancelled = true;
@@ -245,7 +255,24 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
           current.skillId == widget.skillId &&
           current.isPaused) {
         try {
-          await service.resumeActiveSession();
+          final resumed = await service.resumeActiveSessionIfPaused(
+            expectedSessionId: sessionId,
+          );
+          if (!resumed) {
+            final stillActive = service.activeSession;
+            if (stillActive != null &&
+                stillActive.id == sessionId &&
+                stillActive.isPaused &&
+                mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'The session is still paused. Please resume it.',
+                  ),
+                ),
+              );
+            }
+          }
         } catch (error) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -270,16 +297,17 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
         _screenTimeTracker.deferPendingBreak();
       }
       if (mounted) {
+        final stillOwnsSession = _ownsSession(currentAfterBreak);
         setState(() {
-          _lastPausedState = currentAfterBreak?.isPaused;
-          if (currentAfterBreak != null) {
-            _elapsedSeconds.value = service.elapsedSeconds(currentAfterBreak);
-          }
+          _lastPausedState = stillOwnsSession
+              ? currentAfterBreak!.isPaused
+              : null;
+          _elapsedSeconds.value = stillOwnsSession
+              ? service.elapsedSeconds(currentAfterBreak!)
+              : 0;
         });
-        final shouldResume = currentAfterBreak != null &&
-            _ownsSession(currentAfterBreak) &&
-            !currentAfterBreak.isPaused &&
-            !_ending;
+        final shouldResume =
+            stillOwnsSession && !currentAfterBreak!.isPaused && !_ending;
         _screenTimeScope.setActive(shouldResume);
         _syncRefreshTimer(shouldRun: shouldResume);
         await _setWakelockEnabled(shouldResume);
@@ -340,21 +368,29 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
     try {
       final current = service.activeSession;
       if (current == null || !_ownsSession(current)) {
-        throw StateError('This screen no longer owns the active skill session.');
+        throw StateError(
+          'This screen no longer owns the active skill session.',
+        );
       }
       if (current.isPaused != isPaused) {
         _refreshElapsed();
         return;
       }
-      if (isPaused) {
-        await service.resumeActiveSession();
-        await _setWakelockEnabled(true);
-      } else {
-        await service.pauseActiveSession();
-        await _setWakelockEnabled(false);
+      final changed = isPaused
+          ? await service.resumeActiveSessionIfPaused(
+              expectedSessionId: current.id,
+            )
+          : await service.pauseActiveSessionIfRunning(
+              expectedSessionId: current.id,
+            );
+      if (!changed) {
+        _refreshElapsed();
+        return;
       }
+      await _setWakelockEnabled(isPaused);
       final active = service.activeSession;
-      final shouldResume = active != null &&
+      final shouldResume =
+          active != null &&
           _ownsSession(active) &&
           !active.isPaused &&
           !_ending &&
@@ -407,7 +443,9 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
       // Freeze active time before the user chooses the session weight. Without
       // this, time spent reading the result sheet would incorrectly earn XP.
       if (!sessionBeforeFinish.isPaused) {
-        pausedByFinishFlow = await service.pauseActiveSessionIfRunning();
+        pausedByFinishFlow = await service.pauseActiveSessionIfRunning(
+          expectedSessionId: sessionId,
+        );
         if (pausedByFinishFlow) {
           await _setWakelockEnabled(false);
           final paused = service.activeSession;
@@ -423,6 +461,17 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
       }
 
       if (!mounted) return;
+      final latestBeforeResult = service.activeSession;
+      if (latestBeforeResult == null ||
+          latestBeforeResult.id != sessionId ||
+          latestBeforeResult.skillId != widget.skillId) {
+        if (messenger.mounted) {
+          messenger.showSnackBar(
+            const SnackBar(content: Text('The active session has changed.')),
+          );
+        }
+        return;
+      }
       result = await showModalBottomSheet<SessionCompletion>(
         context: context,
         isScrollControlled: true,
@@ -442,7 +491,9 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
     } catch (_) {
       if (mounted && messenger.mounted) {
         messenger.showSnackBar(
-          SnackBar(content: Text(AppStrings.instance.stageThreeText('session_error'))),
+          SnackBar(
+            content: Text(AppStrings.instance.stageThreeText('session_error')),
+          ),
         );
       }
     } finally {
@@ -458,12 +509,34 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
             current.skillId == widget.skillId &&
             current.isPaused) {
           try {
-            await service.resumeActiveSession();
-            await _setWakelockEnabled(true);
+            final resumed = await service.resumeActiveSessionIfPaused(
+              expectedSessionId: sessionId,
+            );
+            if (resumed) {
+              await _setWakelockEnabled(true);
+            } else {
+              final latestAfterResume = service.activeSession;
+              if (latestAfterResume != null &&
+                  latestAfterResume.id == sessionId &&
+                  latestAfterResume.isPaused &&
+                  messenger.mounted) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'The session remains paused. Resume it to continue.',
+                    ),
+                  ),
+                );
+              }
+            }
           } catch (_) {
             if (messenger.mounted) {
               messenger.showSnackBar(
-                const SnackBar(content: Text('The session remains paused. Resume it to continue.')),
+                const SnackBar(
+                  content: Text(
+                    'The session remains paused. Resume it to continue.',
+                  ),
+                ),
               );
             }
           }
@@ -477,7 +550,8 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
               ? service.elapsedSeconds(latest!)
               : 0;
         });
-        final shouldResumeTimer = latest != null &&
+        final shouldResumeTimer =
+            latest != null &&
             _ownsSession(latest) &&
             !latest.isPaused &&
             !_eyeRestDialogVisible;
@@ -526,14 +600,16 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
   Widget build(BuildContext context) {
     final strings = AppStrings.instance;
     final stageThreeText = strings.stageThreeText;
-    final eyeBreakEveryMinutes =
-        context.read<PreferencesManager>().eyeBreakEveryMinutes;
+    final eyeBreakEveryMinutes = context
+        .read<PreferencesManager>()
+        .eyeBreakEveryMinutes;
     // The local one-second clock remains the sole owner of timer rebuilds.
     final sessionService = context.read<SessionService>();
     final active = sessionService.activeSession;
     final foundationController = context.read<FoundationController>();
     final professionController = context.read<ProfessionController>();
-    final skill = foundationController.skillById(widget.skillId) ??
+    final skill =
+        foundationController.skillById(widget.skillId) ??
         professionController.skillById(widget.skillId);
     if (active == null || !_ownsSession(active) || skill == null) {
       return Scaffold(
@@ -569,14 +645,18 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
           child: LayoutBuilder(
             builder: (context, viewportConstraints) {
               final availableRingWidth =
-                  (viewportConstraints.maxWidth - AppSizes.s32)
-                      .clamp(120.0, 480.0);
-              final availableRingHeight =
-                  (viewportConstraints.maxHeight * 0.36).clamp(120.0, 320.0);
-              final ringSize = math.min(
-                AppSizes.sessionRingSize,
-                math.min(availableRingWidth, availableRingHeight),
-              ).toDouble();
+                  (viewportConstraints.maxWidth - AppSizes.s32).clamp(
+                    120.0,
+                    480.0,
+                  );
+              final availableRingHeight = (viewportConstraints.maxHeight * 0.36)
+                  .clamp(120.0, 320.0);
+              final ringSize = math
+                  .min(
+                    SkillsSizes.sessionRingSize,
+                    math.min(availableRingWidth, availableRingHeight),
+                  )
+                  .toDouble();
 
               final isNarrow = viewportConstraints.maxWidth < 360;
               final buttonTextStyle = TextStyle(
@@ -589,10 +669,10 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                 onPressed: _ending ? null : () => _togglePause(active.isPaused),
                 style: OutlinedButton.styleFrom(
                   minimumSize: Size(0, AppSizes.buttonHeight),
-                  backgroundColor: AppColors.skillSessionPauseBackground,
-                  foregroundColor: AppColors.skillSessionPauseText,
+                  backgroundColor: SkillsPalette.skillSessionPauseBackground,
+                  foregroundColor: SkillsPalette.skillSessionPauseText,
                   side: const BorderSide(
-                    color: AppColors.skillSessionPauseBorder,
+                    color: SkillsPalette.skillSessionPauseBorder,
                     width: 1,
                   ),
                   shape: RoundedRectangleBorder(
@@ -609,7 +689,7 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                   overflow: TextOverflow.ellipsis,
                 ),
               );
-              final endButton = _SessionEndButton(
+              final endButton = SkillSessionEndButton(
                 label: stageThreeText('session_end'),
                 enabled: !_ending,
                 onTap: _endSession,
@@ -636,16 +716,16 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                               width: double.infinity,
                               padding: EdgeInsets.all(AppSizes.s12),
                               decoration: BoxDecoration(
-                                color: AppColors.skillSessionCardBackground,
+                                color: SkillsPalette.skillSessionCardBackground,
                                 borderRadius: BorderRadius.circular(
                                   AppSizes.radiusCard,
                                 ),
                                 border: Border.all(
-                                  color: AppColors.skillSessionCardBorder,
+                                  color: SkillsPalette.skillSessionCardBorder,
                                 ),
                                 boxShadow: const [
                                   BoxShadow(
-                                    color: AppColors.skillSessionScrim,
+                                    color: SkillsPalette.skillSessionScrim,
                                     blurRadius: 18,
                                     offset: Offset(0, 7),
                                   ),
@@ -662,11 +742,11 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                                     style: TextStyle(
                                       fontFamily: AppFontFamilies.body,
                                       fontSize: AppSizes.font(
-                                      10,
-                                      min: 10,
-                                      max: 10,
-                                    ),
-                                      color: AppColors.skillSessionMuted,
+                                        10,
+                                        min: 10,
+                                        max: 10,
+                                      ),
+                                      color: SkillsPalette.skillSessionMuted,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -674,13 +754,14 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                                   AppProgressBar(
                                     value: SkillCurve.progressFor(skillXp),
                                     height: 5,
-                                    trackColor: AppColors.skillSessionProgressTrack,
+                                    trackColor:
+                                        SkillsPalette.skillSessionProgressTrack,
                                     gradient: const LinearGradient(
                                       begin: Alignment.centerLeft,
                                       end: Alignment.centerRight,
                                       colors: [
-                                        AppColors.skillSessionProgressStart,
-                                        AppColors.skillSessionProgressEnd,
+                                        SkillsPalette.skillSessionProgressStart,
+                                        SkillsPalette.skillSessionProgressEnd,
                                       ],
                                     ),
                                   ),
@@ -693,14 +774,16 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                               builder: (context, elapsedSeconds, child) {
                                 final combinedSeconds =
                                     skill.remainderSeconds + elapsedSeconds;
-                                final remainder = combinedSeconds %
+                                final remainder =
+                                    combinedSeconds %
                                     EconomyConfig.secondsPerPoint;
                                 final nextPointSeconds = remainder == 0
                                     ? EconomyConfig.secondsPerPoint
                                     : EconomyConfig.secondsPerPoint - remainder;
-                                final progress = remainder /
-                                    EconomyConfig.secondsPerPoint;
-                                final earnedBlocks = combinedSeconds ~/
+                                final progress =
+                                    remainder / EconomyConfig.secondsPerPoint;
+                                final earnedBlocks =
+                                    combinedSeconds ~/
                                     EconomyConfig.secondsPerPoint;
                                 return Column(
                                   mainAxisSize: MainAxisSize.min,
@@ -716,14 +799,20 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                                             ringSize / 2,
                                           ),
                                           showGlow: false,
-                                          color: AppColors.skillSessionRingProgress,
-                                          trackColor: AppColors.skillSessionRingTrack,
-                                          innerColor: AppColors.skillSessionRingCenter,
+                                          color: AppColors
+                                              .skillSessionRingProgress,
+                                          trackColor:
+                                              AppColors.skillSessionRingTrack,
+                                          innerColor:
+                                              AppColors.skillSessionRingCenter,
                                           innerInset: AppSizes.s20,
-                                          borderColor: AppColors.skillSessionRingBorder,
+                                          borderColor:
+                                              AppColors.skillSessionRingBorder,
                                           borderWidth: AppSizes.scale(1),
                                           child: Padding(
-                                            padding: EdgeInsets.all(AppSizes.s8),
+                                            padding: EdgeInsets.all(
+                                              AppSizes.s8,
+                                            ),
                                             child: FittedBox(
                                               fit: BoxFit.scaleDown,
                                               child: Column(
@@ -732,10 +821,14 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                                                   Text(
                                                     _formatTime(elapsedSeconds),
                                                     style: TextStyle(
-                                                      fontFamily: AppFontFamilies.body,
-                                                      fontSize: AppFontSizes.sessionTimer,
-                                                      fontWeight: FontWeight.w700,
-                                                      color: AppColors.skillSessionText,
+                                                      fontFamily:
+                                                          AppFontFamilies.body,
+                                                      fontSize: AppFontSizes
+                                                          .sessionTimer,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: SkillsPalette
+                                                          .skillSessionText,
                                                       fontFeatures: const [
                                                         FontFeature.tabularFigures(),
                                                       ],
@@ -746,9 +839,15 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                                                     '${stageThreeText('session_next_point')} ${_formatTime(nextPointSeconds)}',
                                                     textAlign: TextAlign.center,
                                                     style: TextStyle(
-                                                      fontFamily: AppFontFamilies.body,
-                                                      fontSize: AppSizes.font(10, min: 10, max: 10),
-                                                      color: AppColors.skillSessionMuted,
+                                                      fontFamily:
+                                                          AppFontFamilies.body,
+                                                      fontSize: AppSizes.font(
+                                                        10,
+                                                        min: 10,
+                                                        max: 10,
+                                                      ),
+                                                      color: SkillsPalette
+                                                          .skillSessionMuted,
                                                     ),
                                                   ),
                                                 ],
@@ -762,16 +861,17 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                                     Row(
                                       children: [
                                         Expanded(
-                                          child: _SessionMetricCard(
+                                          child: SkillSessionMetricCard(
                                             label: stageThreeText('skill_xp'),
                                             value: '+$earnedBlocks',
                                           ),
                                         ),
                                         AppSizes.gapW8,
                                         Expanded(
-                                          child: _SessionMetricCard(
+                                          child: SkillSessionMetricCard(
                                             label: 'Character XP',
-                                            value: '+${sessionService.previewCharacterXp(active, elapsedSeconds)}',
+                                            value:
+                                                '+${sessionService.previewCharacterXp(active, elapsedSeconds)}',
                                           ),
                                         ),
                                       ],
@@ -792,12 +892,8 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                                 softWrap: true,
                                 style: TextStyle(
                                   fontFamily: AppFontFamilies.body,
-                                  fontSize: AppSizes.font(
-                                    10,
-                                    min: 10,
-                                    max: 10,
-                                  ),
-                                  color: AppColors.skillSessionMuted,
+                                  fontSize: AppSizes.font(10, min: 10, max: 10),
+                                  color: SkillsPalette.skillSessionMuted,
                                   height: 1.4,
                                 ),
                               ),
@@ -838,149 +934,6 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
                 ],
               );
             },
-          ),
-        ),
-      ),
-    );
-  }
-
-}
-
-
-class _SessionMetricCard extends StatelessWidget {
-  const _SessionMetricCard({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(AppSizes.s10),
-      decoration: BoxDecoration(
-        color: AppColors.skillSessionCardBackground,
-        borderRadius: BorderRadius.circular(AppSizes.radiusCard),
-        border: Border.all(color: AppColors.skillSessionCardBorder),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.skillSessionScrim,
-            blurRadius: 18,
-            offset: Offset(0, 7),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: AppFontFamilies.body,
-              fontSize: AppSizes.font(10, min: 10, max: 10),
-              color: AppColors.skillSessionMuted,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          AppSizes.gapH4,
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: TextStyle(
-                fontFamily: AppFontFamilies.body,
-                fontSize: AppSizes.font(
-                  22,
-                  min: 22,
-                  max: 22,
-                ),
-                color: AppColors.skillSessionMetricValue,
-                fontWeight: FontWeight.w700,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SessionEndButton extends StatelessWidget {
-  const _SessionEndButton({
-    required this.label,
-    required this.enabled,
-    required this.onTap,
-    required this.textStyle,
-  });
-
-  final String label;
-  final bool enabled;
-  final VoidCallback onTap;
-  final TextStyle textStyle;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppSizes.radiusButton);
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: enabled
-                  ? const [
-                      AppColors.skillSessionEndStart,
-                      AppColors.skillSessionEndEnd,
-                    ]
-                  : [
-                      AppColors.skillSessionEndStart.withValues(alpha: 0.45),
-                      AppColors.skillSessionEndEnd.withValues(alpha: 0.45),
-                    ],
-            ),
-            border: Border.all(
-              color: AppColors.skillSessionEndBorder.withValues(
-                alpha: enabled ? 1 : 0.45,
-              ),
-            ),
-            borderRadius: radius,
-            boxShadow: enabled
-                ? const [
-                    BoxShadow(
-                      color: AppColors.skillSessionScrim,
-                      blurRadius: 14,
-                      offset: Offset(0, 5),
-                    ),
-                  ]
-                : const [],
-          ),
-          child: InkWell(
-            onTap: enabled ? onTap : null,
-            borderRadius: radius,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: AppSizes.buttonHeight),
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppSizes.s12),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textStyle.copyWith(
-                      color: AppColors.skillSessionEndText.withValues(
-                        alpha: enabled ? 1 : 0.55,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
           ),
         ),
       ),

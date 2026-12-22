@@ -41,12 +41,14 @@ class _ProjectScreenState extends State<ProjectScreen> {
   void initState() {
     super.initState();
     _screenTimeTracker = context.read<ScreenTimeTracker>();
+    final hasProject =
+        context.read<BusinessController>().projectById(widget.projectId) !=
+        null;
     _screenTimeScope = _screenTimeTracker.watch(
-      isActive:
-          context.read<BusinessController>().projectById(widget.projectId) !=
-          null,
+      isActive: false,
       onBreakDue: () => unawaited(_runEyeBreak()),
     );
+    _screenTimeScope.setActive(hasProject);
   }
 
   Future<void> _runEyeBreak() async {
@@ -69,7 +71,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
     final breakGeneration = _screenTimeTracker.breakGeneration;
     _isEyeBreakOpen = true;
     try {
-      final returnLabel = context
+      final returnLabel =
+          context
               .read<BusinessController>()
               .projectById(widget.projectId)
               ?.name ??
@@ -98,7 +101,9 @@ class _ProjectScreenState extends State<ProjectScreen> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not present the eye-rest break.')),
+          const SnackBar(
+            content: Text('Could not present the eye-rest break.'),
+          ),
         );
       }
       if (_screenTimeTracker.isBreakCurrent(breakGeneration)) {
@@ -208,9 +213,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
                 Text(
                   strings.async_errorBody,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: palette.muted,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: palette.muted),
                 ),
                 AppSizes.gapH12,
                 OutlinedButton(
@@ -253,16 +257,9 @@ class _ProjectScreenState extends State<ProjectScreen> {
         leading: IconButton(
           onPressed: () => Navigator.of(context).maybePop(),
           tooltip: strings.back,
-          icon: AppSvgIcon(
-            AppAssets.iconChevronLeft,
-            size: AppSizes.iconM,
-          ),
+          icon: AppSvgIcon(AppAssets.iconChevronLeft, size: AppSizes.iconM),
         ),
-        title: Text(
-          project.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: Text(project.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       body: ColoredBox(
         color: palette.background,
@@ -294,9 +291,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     children: [
                       Text(
                         strings.businessBudget,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: palette.muted,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: palette.muted),
                       ),
                       AppSizes.gapH4,
                       SizedBox(
@@ -306,13 +302,14 @@ class _ProjectScreenState extends State<ProjectScreen> {
                           child: Text(
                             BusinessFormatters.money(metrics.balanceCents),
                             textDirection: TextDirection.ltr,
-                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              fontSize: AppFontSizes.businessAmount,
-                              color: isDark
-                                  ? AppColors.businessMoneyDark
-                                  : AppColors.businessMoneyLight,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(
+                                  fontSize: AppFontSizes.businessAmount,
+                                  color: isDark
+                                      ? AppColors.businessMoneyDark
+                                      : AppColors.businessMoneyLight,
+                                  fontWeight: FontWeight.w700,
+                                ),
                           ),
                         ),
                       ),
@@ -322,9 +319,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
                         child: Text(
                           '${BusinessFormatters.count(metrics.customerCount)} ${strings.businessCustomers} · ${strings.businessSales} ${BusinessFormatters.money(metrics.salesCents)}',
                           textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: palette.muted,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: palette.muted),
                         ),
                       ),
                     ],
@@ -347,9 +343,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                                 strings.businessLevelShort(metrics.levelNumber),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
+                                style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(color: palette.muted),
                               ),
                             ),
@@ -382,7 +376,6 @@ class _ProjectScreenState extends State<ProjectScreen> {
                           ],
                         ),
                       ),
-
                     ],
                   ),
                 ),
@@ -447,9 +440,8 @@ class _ProjectScreenState extends State<ProjectScreen> {
                 AppSizes.gapH16,
                 Text(
                   strings.businessRecentTransactions,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: palette.muted,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: palette.muted),
                 ),
                 AppSizes.gapH8,
                 if (transactions.isEmpty)
@@ -461,22 +453,23 @@ class _ProjectScreenState extends State<ProjectScreen> {
                     child: Text(
                       strings.businessNoTransactions,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: palette.muted,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: palette.muted),
                     ),
                   )
                 else
                   ...transactions.take(12).map((transaction) {
-                    final isIncome = transaction.type == ProjectTxnTypeEnum.sell;
-                    final isCustomer = transaction.type == ProjectTxnTypeEnum.newCustomer;
+                    final isIncome =
+                        transaction.type == ProjectTxnTypeEnum.sell;
+                    final isCustomer =
+                        transaction.type == ProjectTxnTypeEnum.newCustomer;
                     final signedAmount = isCustomer
                         ? '+1 ${strings.businessCustomerSingular}'
                         : '${isIncome ? '+' : '−'}${BusinessFormatters.money(transaction.amountCents)}';
                     final color = isIncome || isCustomer
                         ? (isDark
-                            ? AppColors.businessMoneyDark
-                            : AppColors.businessMoneyLight)
+                              ? AppColors.businessMoneyDark
+                              : AppColors.businessMoneyLight)
                         : palette.danger;
                     return Padding(
                       padding: EdgeInsets.symmetric(vertical: AppSizes.s8),
@@ -496,9 +489,7 @@ class _ProjectScreenState extends State<ProjectScreen> {
                                 signedAmount,
                                 maxLines: 1,
                                 textDirection: TextDirection.ltr,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall
+                                style: Theme.of(context).textTheme.titleSmall
                                     ?.copyWith(
                                       color: color,
                                       fontWeight: FontWeight.w700,
@@ -555,9 +546,8 @@ class _TransactionAction extends StatelessWidget {
               type.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontSize: 15,
-              ),
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(fontSize: 15),
               textAlign: TextAlign.center,
             ),
             AppSizes.gapH4,
@@ -566,9 +556,8 @@ class _TransactionAction extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                fontSize: 12,
-              ),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(fontSize: 12),
             ),
           ],
         ),

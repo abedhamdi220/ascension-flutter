@@ -19,6 +19,7 @@ class BusinessVisualCard extends StatelessWidget {
   final String eyebrow;
   final String title;
   final String subtitle;
+
   /// Project detail keeps the previous artwork treatment until its dedicated
   /// screen pass. The dashboard uses the pure editorial reference treatment.
   final bool useArtworkBackground;
@@ -164,7 +165,6 @@ class BusinessVisualCard extends StatelessWidget {
       child: content,
     );
   }
-
 }
 
 class _BusinessTrendPainter extends CustomPainter {
@@ -178,9 +178,7 @@ class _BusinessTrendPainter extends CustomPainter {
     // SVG viewBox="0 0 300 82" uses the default xMidYMid meet behavior.
     // Keep one scale factor and center the original coordinate system instead
     // of stretching the chart independently on each axis.
-    final scale = (size.width / 300)
-        .clamp(0.0, size.height / 82)
-        .toDouble();
+    final scale = (size.width / 300).clamp(0.0, size.height / 82).toDouble();
     final scaledWidth = 300 * scale;
     final scaledHeight = 82 * scale;
     canvas.translate(

@@ -105,11 +105,8 @@ class _AddProjectSheetState extends State<AddProjectSheet> {
     return Text(
       label,
       textAlign: TextAlign.start,
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-        color: color,
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-      ),
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: color, fontSize: 13, fontWeight: FontWeight.w500),
     );
   }
 
@@ -147,160 +144,167 @@ class _AddProjectSheetState extends State<AddProjectSheet> {
       child: SafeArea(
         child: Padding(
           padding: EdgeInsetsDirectional.fromSTEB(
-          AppSizes.s16,
-          AppSizes.s8,
-          AppSizes.s16,
-          MediaQuery.viewInsetsOf(context).bottom + AppSizes.s16,
-        ),
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: AppSizes.s40,
-                    height: AppSizes.s4,
-                    decoration: BoxDecoration(
-                      color: palette.outline,
-                      borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-                    ),
-                  ),
-                ),
-                AppSizes.gapH16,
-                Text(
-                  sheetTitle,
-                  textAlign: TextAlign.start,
-                  textDirection: TextDirection.ltr,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                AppSizes.gapH12,
-                _fieldLabel(strings.businessProjectName, color: palette.muted),
-                AppSizes.gapH6,
-                TextFormField(
-                  controller: _nameController,
-                  enabled: !_saving,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  textAlign: TextAlign.start,
-                  decoration: InputDecoration(
-                    hintText: strings.businessProjectNameHint,
-                    contentPadding: fieldContentPadding,
-                    border: fieldBorder,
-                    enabledBorder: fieldBorder,
-                    focusedBorder: focusedFieldBorder,
-                    errorBorder: errorFieldBorder,
-                    focusedErrorBorder: errorFieldBorder,
-                  ),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? strings.businessProjectNameRequired
-                      : null,
-                ),
-                AppSizes.gapH12,
-                _fieldLabel(strings.businessProjectType, color: palette.muted),
-                AppSizes.gapH8,
-                // The application and this English form use LTR ordering.
-                Row(
-                  children: [
-                    Expanded(
-                      child: _ProjectTypeChip(
-                        label: 'Commercial',
-                        selected: _type == ProjectTypeEnum.commercial,
-                        onTap: _saving
-                            ? null
-                            : () => setState(
-                                () => _type = ProjectTypeEnum.commercial,
-                              ),
-                      ),
-                    ),
-                    AppSizes.gapW8,
-                    Expanded(
-                      child: _ProjectTypeChip(
-                        label: 'Personal Skill',
-                        selected: _type == ProjectTypeEnum.personalSkill,
-                        onTap: _saving
-                            ? null
-                            : () => setState(
-                                () => _type = ProjectTypeEnum.personalSkill,
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-                AppSizes.gapH12,
-                _fieldLabel(strings.businessInitialBudget, color: palette.muted),
-                AppSizes.gapH6,
-                TextFormField(
-                  controller: _budgetController,
-                  enabled: !_saving,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                  ],
-                  textInputAction: TextInputAction.next,
-                  textAlign: TextAlign.start,
-                  textDirection: TextDirection.ltr,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  decoration: InputDecoration(
-                    prefixText: '\$ ',
-                    contentPadding: fieldContentPadding,
-                    border: fieldBorder,
-                    enabledBorder: fieldBorder,
-                    focusedBorder: focusedFieldBorder,
-                    errorBorder: errorFieldBorder,
-                    focusedErrorBorder: errorFieldBorder,
-                  ),
-                  validator: (value) =>
-                      BusinessFormatters.parseCents(value ?? '') == null
-                      ? strings.businessValidMoney
-                      : null,
-                ),
-                AppSizes.gapH12,
-                _fieldLabel(
-                  strings.businessProjectDescription,
-                  color: palette.muted,
-                ),
-                AppSizes.gapH6,
-                TextFormField(
-                  controller: _descriptionController,
-                  enabled: !_saving,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.done,
-                  minLines: 2,
-                  maxLines: 2,
-                  textAlign: TextAlign.start,
-                  textAlignVertical: TextAlignVertical.top,
-                  decoration: InputDecoration(
-                    hintText: 'Add a short project description...',
-                    alignLabelWithHint: true,
-                    contentPadding: fieldContentPadding,
-                    border: fieldBorder,
-                    enabledBorder: fieldBorder,
-                    focusedBorder: focusedFieldBorder,
-                    errorBorder: errorFieldBorder,
-                    focusedErrorBorder: errorFieldBorder,
-                  ),
-                ),
-                AppSizes.gapH16,
-                BusinessPrimaryButton(
-                  label: submitLabel,
-                  onPressed: _saving ? null : _save,
-                  isLoading: _saving,
-                ),
-              ],
-            ),
+            AppSizes.s16,
+            AppSizes.s8,
+            AppSizes.s16,
+            MediaQuery.viewInsetsOf(context).bottom + AppSizes.s16,
           ),
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: AppSizes.s40,
+                      height: AppSizes.s4,
+                      decoration: BoxDecoration(
+                        color: palette.outline,
+                        borderRadius: BorderRadius.circular(
+                          AppSizes.radiusPill,
+                        ),
+                      ),
+                    ),
+                  ),
+                  AppSizes.gapH16,
+                  Text(
+                    sheetTitle,
+                    textAlign: TextAlign.start,
+                    textDirection: TextDirection.ltr,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                  AppSizes.gapH12,
+                  _fieldLabel(
+                    strings.businessProjectName,
+                    color: palette.muted,
+                  ),
+                  AppSizes.gapH6,
+                  TextFormField(
+                    controller: _nameController,
+                    enabled: !_saving,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    textAlign: TextAlign.start,
+                    decoration: InputDecoration(
+                      hintText: strings.businessProjectNameHint,
+                      contentPadding: fieldContentPadding,
+                      border: fieldBorder,
+                      enabledBorder: fieldBorder,
+                      focusedBorder: focusedFieldBorder,
+                      errorBorder: errorFieldBorder,
+                      focusedErrorBorder: errorFieldBorder,
+                    ),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? strings.businessProjectNameRequired
+                        : null,
+                  ),
+                  AppSizes.gapH12,
+                  _fieldLabel(
+                    strings.businessProjectType,
+                    color: palette.muted,
+                  ),
+                  AppSizes.gapH8,
+                  // The application and this English form use LTR ordering.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ProjectTypeChip(
+                          label: 'Commercial',
+                          selected: _type == ProjectTypeEnum.commercial,
+                          onTap: _saving
+                              ? null
+                              : () => setState(
+                                  () => _type = ProjectTypeEnum.commercial,
+                                ),
+                        ),
+                      ),
+                      AppSizes.gapW8,
+                      Expanded(
+                        child: _ProjectTypeChip(
+                          label: 'Personal Skill',
+                          selected: _type == ProjectTypeEnum.personalSkill,
+                          onTap: _saving
+                              ? null
+                              : () => setState(
+                                  () => _type = ProjectTypeEnum.personalSkill,
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  AppSizes.gapH12,
+                  _fieldLabel(
+                    strings.businessInitialBudget,
+                    color: palette.muted,
+                  ),
+                  AppSizes.gapH6,
+                  TextFormField(
+                    controller: _budgetController,
+                    enabled: !_saving,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                    ],
+                    textInputAction: TextInputAction.next,
+                    textAlign: TextAlign.start,
+                    textDirection: TextDirection.ltr,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+                    decoration: InputDecoration(
+                      prefixText: '\$ ',
+                      contentPadding: fieldContentPadding,
+                      border: fieldBorder,
+                      enabledBorder: fieldBorder,
+                      focusedBorder: focusedFieldBorder,
+                      errorBorder: errorFieldBorder,
+                      focusedErrorBorder: errorFieldBorder,
+                    ),
+                    validator: (value) =>
+                        BusinessFormatters.parseCents(value ?? '') == null
+                        ? strings.businessValidMoney
+                        : null,
+                  ),
+                  AppSizes.gapH12,
+                  _fieldLabel(
+                    strings.businessProjectDescription,
+                    color: palette.muted,
+                  ),
+                  AppSizes.gapH6,
+                  TextFormField(
+                    controller: _descriptionController,
+                    enabled: !_saving,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.done,
+                    minLines: 2,
+                    maxLines: 2,
+                    textAlign: TextAlign.start,
+                    textAlignVertical: TextAlignVertical.top,
+                    decoration: InputDecoration(
+                      hintText: 'Add a short project description...',
+                      alignLabelWithHint: true,
+                      contentPadding: fieldContentPadding,
+                      border: fieldBorder,
+                      enabledBorder: fieldBorder,
+                      focusedBorder: focusedFieldBorder,
+                      errorBorder: errorFieldBorder,
+                      focusedErrorBorder: errorFieldBorder,
+                    ),
+                  ),
+                  AppSizes.gapH16,
+                  BusinessPrimaryButton(
+                    label: submitLabel,
+                    onPressed: _saving ? null : _save,
+                    isLoading: _saving,
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

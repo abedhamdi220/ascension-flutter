@@ -28,7 +28,7 @@ class ProfileController extends ChangeNotifier with SafeNotifyMixin {
     if (_isSaving) throw StateError('A profile save is already in progress.');
     final cleanName = name.trim();
     if (cleanName.isEmpty) throw ArgumentError('Name is required');
-    // لا نعتمد على DatePicker وحده؛ قد يصل تاريخ غير صالح من مسار آخر.
+    // Do not rely on DatePicker alone; another path may provide an invalid date.
     AgeCalculator.ageOn(birthDate, _clock.now());
 
     _isSaving = true;

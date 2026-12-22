@@ -1,0 +1,60 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Colors owned exclusively by the Skills feature.
+/// Shared design tokens remain in the Core theme.
+abstract final class SkillsPalette {
+  static const Color skillSessionScrim = Color(0x4D000000);
+  static const Color skillSessionCardBackground = Color(0xFF17181B);
+  static const Color skillSessionCardBorder = Color(0xFF2C2D31);
+  static const Color skillSessionProgressTrack = Color(0xFF303136);
+  static const Color skillSessionProgressStart = Color(0xFF927145);
+  static const Color skillSessionProgressEnd = Color(0xFFD1B277);
+  static const Color skillSessionText = Color(0xFFEEE9DF);
+  static const Color skillSessionMuted = Color(0xFF969188);
+  static const Color skillSessionMetricValue = Color(0xFFC5A36D);
+  static const Color skillSessionPauseBackground = Color(0xFF17181B);
+  static const Color skillSessionPauseBorder = Color(0xFF51432F);
+  static const Color skillSessionPauseText = Color(0xFFC7A873);
+  static const Color skillSessionEndStart = Color(0xFFD1B078);
+  static const Color skillSessionEndEnd = Color(0xFFA9844C);
+  static const Color skillSessionEndBorder = Color(0xFFD7B77D);
+  static const Color skillDetailHeroBackground = Color(0xFF17191B);
+  static const Color skillDetailHeroBorder = Color(0xFF33343A);
+  static const Color skillDetailHeroText = Color(0xFFF0ECE4);
+  static const Color skillDetailEyebrow = Color(0xFFB99A67);
+  static const Color skillDetailSubtitle = Color(0xFF928D84);
+  static const Color skillDetailMedalBackground = Color(0xFF24231F);
+  static const Color skillDetailMedalBorder = Color(0xFF5B4A31);
+  static const Color skillDetailMedalIcon = Color(0xFFD0AE71);
+  static const Color skillDetailRingDark = Color(0xFFD4AF37);
+  static const Color skillDetailRingDarkTrack = Color(0xFF51472F);
+  static const Color skillDetailRingDarkCenter = Color(0xFF18191D);
+  static const Color skillDetailRingDarkBorder = Color(0xFF80643B);
+  static const Color skillDetailRingDarkText = Color(0xFFF4D987);
+  static const Color skillDetailRingLight = Color(0xFFAA8249);
+  static const Color skillDetailRingLightTrack = Color(0xFFDED7CB);
+  static const Color skillDetailRingLightCenter = Color(0xFFFBF8F2);
+  static const Color skillDetailRingLightText = Color(0xFF332D24);
+  static const Color skillDetailPanelDark = Color(0xFF17181B);
+  static const Color skillDetailPanelDarkBorder = Color(0xFF303136);
+  static const Color skillDetailPanelLight = Color(0xFFFBF7EF);
+  static const Color skillDetailPanelLightBorder = Color(0xFFD9CCB8);
+  static const Color skillDetailPillDark = Color(0xFF202226);
+  static const Color skillDetailPillDarkBorder = Color(0xFF37393E);
+  static const Color skillDetailPillDarkText = Color(0xFFBEB7AB);
+  static const Color skillDetailPillLight = Color(0xFFF1E7D6);
+  static const Color skillDetailPillLightBorder = Color(0xFFD7C6A9);
+  static const Color skillDetailPillLightText = Color(0xFF574A37);
+  static const Color skillDetailHistoryDark = Color(0xFF17181B);
+  static const Color skillDetailHistoryDarkBorder = Color(0xFF2E2F33);
+  static const Color skillDetailHistoryLightBorder = Color(0xFFD9CCB8);
+  static const Color skillDetailHistoryGoldDark = Color(0xFFE0BC70);
+  static const Color skillDetailHistoryGoldLight = Color(0xFF936D38);
+  static const Color skillDetailHistoryTitleDark = Color(0xFFF0ECE4);
+  static const Color skillDetailHistoryTitleLight = Color(0xFF332E27);
+  static const Color skillDetailActionLightStart = Color(0xFFD5B983);
+  static const Color skillDetailActionLightEnd = Color(0xFFB58C52);
+  static const Color skillDetailActionLightBorder = Color(0xFFC5A36D);
+  static const Color skillDetailActionLightText = Color(0xFF241B0F);
+  static const Color skillDetailXpText = Color(0xFFD5C5A4);
+}

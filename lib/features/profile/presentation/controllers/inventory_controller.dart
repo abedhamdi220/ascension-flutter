@@ -42,9 +42,7 @@ class InventoryController extends ChangeNotifier with SafeNotifyMixin {
       }),
       _pointsRepository.watchChanges().listen((_) {
         if (isDisposed) return;
-        unawaited(
-          _serialize(_initializeDefaultsAndReload).catchError((_) {}),
-        );
+        unawaited(_serialize(_initializeDefaultsAndReload).catchError((_) {}));
       }),
     ];
     _ready = _initializeDefaultsAndReload();
@@ -249,17 +247,19 @@ class InventoryController extends ChangeNotifier with SafeNotifyMixin {
         return false;
       }
 
-      final selectedSkin = savedSkin != null &&
+      final selectedSkin =
+          savedSkin != null &&
               isUnlocked('skin', savedSkin.itemKey) &&
               _skinArtworkReady(savedSkin.itemKey)
           ? savedSkin.itemKey
           : InventoryCatalog.defaultSkinKey;
       final defaultTitle = CharacterCurve.titleKeyForLevel(nextLevel);
-      final selectedTitle = savedTitle != null &&
-              isUnlocked('title', savedTitle.itemKey)
+      final selectedTitle =
+          savedTitle != null && isUnlocked('title', savedTitle.itemKey)
           ? savedTitle.itemKey
           : defaultTitle;
-      final hasUserSelectedTitle = savedTitle != null &&
+      final hasUserSelectedTitle =
+          savedTitle != null &&
           savedTitle.isUserSelected &&
           savedTitle.itemKey == selectedTitle &&
           isUnlocked('title', savedTitle.itemKey);

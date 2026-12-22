@@ -210,10 +210,7 @@ class BusinessController extends ChangeNotifier with SafeNotifyMixin {
                 'while restoring a Business project after deletion failed',
               ),
               informationCollector: () => [
-                DiagnosticsProperty<Object>(
-                  'original deletion error',
-                  error,
-                ),
+                DiagnosticsProperty<Object>('original deletion error', error),
               ],
             ),
           );

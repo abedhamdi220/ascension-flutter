@@ -30,7 +30,7 @@ import 'package:life_game/core/domain/plan_rules.dart';
 
 import 'package:life_game/core/enums/skill_kind_enum.dart';
 
-/// يجمع بيانات الرئيسية من Profile/Progress/ledger دون إدخال أرقام شكلية.
+/// Aggregates Home data from Profile, Progress, and the ledger without placeholder values.
 class HomeController extends ChangeNotifier with SafeNotifyMixin {
   HomeController({
     required this._progressRepository,
@@ -97,8 +97,8 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
     );
     _ledgerSubscription = _pointsRepository.watchChanges().listen((_) {
       if (isDisposed) return;
-      // الدفتر هو مصدر الحقيقة؛ لا نعتمد على نجاح تحديث ProgressModel
-      // اللاحق كي لا تتأخر الرئيسية إن انقطع التطبيق بين كتابتين.
+      // The ledger is the source of truth; do not rely on a successful ProgressModel update
+      // afterward, so Home is not stale if the app stops between the two writes.
       try {
         _ledgerCharacterXp = _pointsRepository.totalCharacterXp;
         _reportedCalculationErrors.remove('character');
@@ -177,7 +177,7 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
   int get planLevel => _planLevel;
   double get planProgress => _planProgress;
 
-  /// استدعاؤها عند عودة التطبيق من الخلفية لاحتساب اليوم المحلي الجديد.
+  /// Called when the app resumes from the background to calculate the new local day.
   void refresh() {
     if (isDisposed) return;
     _refreshProgressSnapshot();
@@ -352,8 +352,7 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
               DailyRankSnapshotModel(
                 dayKey: today,
                 epicMinSalesCents: requirements.epicMinSalesCents,
-                legendaryMinHeartSkillXp:
-                    requirements.legendaryMinHeartSkillXp,
+                legendaryMinHeartSkillXp: requirements.legendaryMinHeartSkillXp,
                 recordedAt: _clock.now().millisecondsSinceEpoch,
               ),
             ),
