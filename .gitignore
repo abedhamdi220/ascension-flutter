@@ -1,4 +1,4 @@
-# Flutter / Dart build & tool artifacts
+# Flutter / Dart generated files
 .dart_tool/
 .packages
 .pub/
@@ -6,24 +6,28 @@
 build/
 coverage/
 *.log
+.flutter-plugins
+.flutter-plugins-dependencies
 
-# IDE / OS
+# Android local configuration and generated build output
+android/local.properties
+android/key.properties
+android/.gradle/
+android/.kotlin/
+android/app/debug/
+android/app/profile/
+android/app/release/
+**/*.jks
+**/*.keystore
+
+# IDE and OS
 .idea/
 .vscode/
 *.iml
 .DS_Store
-
-# Android local & signing
-android/local.properties
-android/key.properties
-android/.gradle/
-android/app/debug/
-android/app/profile/
-android/app/release/
-*.jks
-*.keystore
+Thumbs.db
 
 # Local archives and shortcuts
 life_game.zip
+life_game.rar
 *.lnk
-.flutter-plugins-dependencies
