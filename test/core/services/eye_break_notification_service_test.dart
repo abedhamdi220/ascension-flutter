@@ -86,15 +86,12 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             methods.add(call.method);
-            return call.method == 'ackBreakDue' ||
-                    call.method == 'cancelAlarmOnly'
-                ? null
-                : true;
+            return true;
           });
 
       expect(await service.ackAutomaticBreakDue(), isTrue);
-      await service.ackBreakDue();
-      await service.cancelAlarmOnly();
+      expect(await service.ackBreakDue(), isTrue);
+      expect(await service.cancelAlarmOnly(), isTrue);
 
       expect(methods, [
         'ackAutomaticBreakDue',
@@ -104,17 +101,66 @@ void main() {
     },
   );
 
+  test('completed-break ACK rejects null native results', () async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async => null);
+
+    expect(await service.ackBreakDue(), isFalse);
+  });
+
   test('setEnabled forwards the requested preference to Android', () async {
     MethodCall? captured;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           captured = call;
-          return null;
+          return true;
         });
 
-    await service.setEnabled(false);
+    expect(await service.setEnabled(false), isTrue);
 
     expect(captured?.method, 'setEnabled');
     expect(captured?.arguments, {'enabled': false});
   });
+  test(
+    'reports MissingPlugin separately from Android PlatformException',
+    () async {
+      final failures = <EyeBreakNotificationFailure>[];
+      final diagnosticService = EyeBreakNotificationService(
+        channel: channel,
+        onFailure: failures.add,
+      );
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            throw MissingPluginException('No native handler in this test.');
+          });
+
+      expect(await diagnosticService.schedule(delaySeconds: 10), isFalse);
+      expect(failures, hasLength(1));
+      expect(
+        failures.single.kind,
+        EyeBreakNotificationFailureKind.missingPlugin,
+      );
+      expect(failures.single.operation, 'schedule');
+      expect(failures.single.code, isNull);
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            throw PlatformException(
+              code: 'alarm_manager_failure',
+              message: 'Unable to persist alarm.',
+            );
+          });
+
+      expect(await diagnosticService.schedule(delaySeconds: 10), isFalse);
+      expect(failures, hasLength(2));
+      expect(
+        failures.last.kind,
+        EyeBreakNotificationFailureKind.platformFailure,
+      );
+      expect(failures.last.operation, 'schedule');
+      expect(failures.last.code, 'alarm_manager_failure');
+      expect(failures.last.message, 'Unable to persist alarm.');
+    },
+  );
 }

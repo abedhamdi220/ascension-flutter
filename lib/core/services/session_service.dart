@@ -14,6 +14,7 @@ import 'package:life_game/core/enums/attention_event_enum.dart';
 import 'package:life_game/core/enums/points_source_enum.dart';
 import 'package:life_game/core/enums/skill_kind_enum.dart';
 import 'package:life_game/core/id_generator.dart';
+import 'package:life_game/core/mixins/safe_notify_mixin.dart';
 import 'package:life_game/core/models/session_model.dart';
 import 'package:life_game/core/models/skill_model.dart';
 import 'package:life_game/core/data/repositories/session_repository.dart';
@@ -390,6 +391,7 @@ class SessionCompletionPreview {
 }
 
 class SessionService extends ChangeNotifier
+    with SafeNotifyMixin
     implements SkillSessionDeletionGuard {
   SessionService({
     required this._preferences,
@@ -485,7 +487,7 @@ class SessionService extends ChangeNotifier
   /// flow. The request is intentionally in-memory: the native notification tap
   /// queue is durable, and the screen consumes this command only after routing.
   void requestFinishFlow(String sessionId) {
-    if (sessionId.trim().isEmpty) return;
+    if (isDisposed || sessionId.trim().isEmpty) return;
     _pendingFinishFlowSessionId = sessionId;
     notifyListeners();
   }

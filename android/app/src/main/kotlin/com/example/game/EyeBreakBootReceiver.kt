@@ -1,17 +1,27 @@
 package com.example.game
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 
 /**
- * Reschedules any pending Eye Break reminder alarm after a device reboot
- * (since Android clears AlarmManager schedules on restart).
+ * Reschedules any pending Eye Break reminder alarm after a device reboot,
+ * app update, or exact-alarm permission state change.
  */
 class EyeBreakBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
-            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        when (intent.action) {
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
+                // Permission changes are NOT reboots and must never trigger
+                // long-rest expiry logic that deletes an active due reminder.
+                EyeBreakNotificationReceiver.rescheduleAlarmForExactPermissionChange(context)
+                return
+            }
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED -> Unit
+            else -> return
+        }
 
         val recoveryDue = EyeBreakNotificationReceiver.isRecoveryBreakDue(context)
         if (!recoveryDue && !EyeBreakNotificationReceiver.isEnabled(context)) {
@@ -38,8 +48,13 @@ class EyeBreakBootReceiver : BroadcastReceiver() {
         }
 
         if (EyeBreakNotificationReceiver.isBreakDue(context)) {
-            EyeBreakNotificationReceiver.clearScheduledTrigger(context)
-            EyeBreakNotificationReceiver.showNotification(context, isRecovery = recoveryDue)
+            val shownOrPersisted = EyeBreakNotificationReceiver.showNotification(
+                context,
+                isRecovery = recoveryDue,
+            )
+            if (shownOrPersisted) {
+                EyeBreakNotificationReceiver.clearScheduledTrigger(context)
+            }
             return
         }
 
@@ -48,16 +63,21 @@ class EyeBreakBootReceiver : BroadcastReceiver() {
 
         val remainingMs = triggerWallMs - System.currentTimeMillis()
         if (remainingMs <= 0L) {
-            EyeBreakNotificationReceiver.clearScheduledTrigger(context)
             val overdueByMs = -remainingMs
             if (overdueByMs >= EyeBreakNotificationReceiver.LONG_REST_RESET_THRESHOLD_MS) {
                 // The device was away long enough after the reminder became
                 // due; treat that off-screen interval as the required rest.
-                EyeBreakNotificationReceiver.clearAutomaticBreakDue(context)
-                EyeBreakNotificationReceiver.cancelNotification(context)
+                // Clear durable due state first, then consume the trigger.
+                if (EyeBreakNotificationReceiver.clearAutomaticBreakDue(context)) {
+                    EyeBreakNotificationReceiver.clearScheduledTrigger(context)
+                    EyeBreakNotificationReceiver.cancelNotification(context)
+                }
                 return
             }
-            EyeBreakNotificationReceiver.showNotification(context)
+            val shownOrPersisted = EyeBreakNotificationReceiver.showNotification(context)
+            if (shownOrPersisted) {
+                EyeBreakNotificationReceiver.clearScheduledTrigger(context)
+            }
             return
         }
         val remainingSeconds = ((remainingMs + 999L) / 1000L).toInt()

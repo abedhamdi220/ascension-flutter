@@ -2,16 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/services/eye_break_notification_service.dart';
 import 'package:life_game/core/services/screen_time_tracker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeEyeBreakNotificationService extends EyeBreakNotificationService {
   _FakeEyeBreakNotificationService({required this.dueOnConsume});
 
   bool dueOnConsume;
   bool recoveryDue = false;
+  int? automaticBreakDueCreatedAtMs;
   final Completer<void> cancelCompleter = Completer<void>();
   bool waitOnCancel = false;
   int cancelCalls = 0;
@@ -22,6 +24,8 @@ class _FakeEyeBreakNotificationService extends EyeBreakNotificationService {
   int markCalls = 0;
   int recoveryMarkCalls = 0;
   int automaticAckCalls = 0;
+  int ackFailuresRemaining = 0;
+  int cancelNotificationFailuresRemaining = 0;
   int automaticMarkFailuresRemaining = 0;
   int recoveryMarkFailuresRemaining = 0;
   Completer<bool>? markBreakDueCompleter;
@@ -51,6 +55,10 @@ class _FakeEyeBreakNotificationService extends EyeBreakNotificationService {
   Future<bool> hasAutomaticBreakDue() async => dueOnConsume;
 
   @override
+  Future<int?> getAutomaticBreakDueCreatedAtMs() async =>
+      automaticBreakDueCreatedAtMs;
+
+  @override
   Future<bool> hasRecoveryBreakDue() async {
     recoveryReadCalls++;
     final completer = recoveryReadCompleter;
@@ -78,10 +86,15 @@ class _FakeEyeBreakNotificationService extends EyeBreakNotificationService {
   }
 
   @override
-  Future<void> ackBreakDue() async {
+  Future<bool> ackBreakDue() async {
     ackCalls++;
+    if (ackFailuresRemaining > 0) {
+      ackFailuresRemaining--;
+      return false;
+    }
     dueOnConsume = false;
     recoveryDue = false;
+    return true;
   }
 
   @override
@@ -93,33 +106,46 @@ class _FakeEyeBreakNotificationService extends EyeBreakNotificationService {
   }
 
   @override
-  Future<void> cancelAlarmOnly() async {
+  Future<bool> cancelNotification() async {
+    if (cancelNotificationFailuresRemaining > 0) {
+      cancelNotificationFailuresRemaining--;
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  Future<bool> cancelAlarmOnly() async {
     cancelAlarmOnlyCalls++;
     if (waitOnCancel) {
       await cancelCompleter.future;
     }
+    return true;
   }
 
   @override
-  Future<void> cancel() async {
+  Future<bool> cancel() async {
     cancelCalls++;
     if (waitOnCancel) {
       await cancelCompleter.future;
     }
+    return true;
   }
 
   @override
-  Future<void> showNow({bool isRecovery = false}) async {
+  Future<bool> showNow({bool isRecovery = false}) async {
     showNowCalls++;
+    return true;
   }
 
   @override
-  Future<void> setEnabled(bool enabled) async {
+  Future<bool> setEnabled(bool enabled) async {
     if (!enabled) dueOnConsume = false;
+    return true;
   }
 
   @override
-  Future<void> schedule({required int delaySeconds}) async {}
+  Future<bool> schedule({required int delaySeconds}) async => true;
 }
 
 void main() {
@@ -160,6 +186,230 @@ void main() {
   );
 
   test(
+    'retries a failed completed-break ACK before restoring native markers',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await PreferencesManager.create();
+      final notifications = _FakeEyeBreakNotificationService(
+        dueOnConsume: true,
+      );
+      final tracker = ScreenTimeTracker(
+        preferences: prefs,
+        notificationService: notifications,
+      );
+      final scope = tracker.watch(onBreakDue: () {});
+      await Future<void>.delayed(Duration.zero);
+
+      expect(tracker.isBreakPending, isTrue);
+      notifications.ackFailuresRemaining = 1;
+      tracker.completeBreak();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(tracker.isBreakPending, isFalse);
+      expect(notifications.ackCalls, 1);
+      expect(notifications.dueOnConsume, isTrue);
+
+      notifications.ackFailuresRemaining = 0;
+      tracker.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(notifications.ackCalls, 2);
+      expect(notifications.dueOnConsume, isFalse);
+      expect(tracker.isBreakPending, isFalse);
+
+      scope.dispose();
+      tracker.dispose();
+    },
+  );
+
+  test(
+    'retries notification cleanup without repeating a successful durable ACK',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await PreferencesManager.create();
+      final notifications = _FakeEyeBreakNotificationService(dueOnConsume: true)
+        ..cancelNotificationFailuresRemaining = 1;
+      final tracker = ScreenTimeTracker(
+        preferences: prefs,
+        notificationService: notifications,
+      );
+      final scope = tracker.watch(onBreakDue: () {});
+      await Future<void>.delayed(Duration.zero);
+
+      tracker.completeBreak();
+      await Future<void>.delayed(Duration.zero);
+      expect(notifications.ackCalls, 1);
+      expect(notifications.dueOnConsume, isFalse);
+
+      tracker.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(notifications.ackCalls, 1);
+      expect(notifications.dueOnConsume, isFalse);
+
+      scope.dispose();
+      tracker.dispose();
+    },
+  );
+
+  test('does not resurrect an automatic break after a long rest during process death', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await PreferencesManager.create();
+    final clock = ManualClock(DateTime.utc(2026, 12, 23, 12));
+    final now = clock.now();
+    final notifications = _FakeEyeBreakNotificationService(dueOnConsume: true)
+      ..automaticBreakDueCreatedAtMs = now
+          .subtract(const Duration(minutes: 3))
+          .millisecondsSinceEpoch;
+    var callbackCount = 0;
+    final tracker = ScreenTimeTracker(
+      preferences: prefs,
+      notificationService: notifications,
+      clock: clock,
+    );
+    final scope = tracker.watch(onBreakDue: () => callbackCount++);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(tracker.isBreakPending, isFalse);
+    expect(callbackCount, 0);
+    expect(notifications.automaticAckCalls, 1);
+    expect(notifications.dueOnConsume, isFalse);
+
+    scope.dispose();
+    tracker.dispose();
+  });
+
+  test('automatic reminder at 119 seconds is restored, not expired', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await PreferencesManager.create();
+    final clock = ManualClock(DateTime.utc(2026, 12, 23, 12));
+    final now = clock.now();
+    final notifications = _FakeEyeBreakNotificationService(dueOnConsume: true)
+      ..automaticBreakDueCreatedAtMs = now
+          .subtract(const Duration(seconds: 119))
+          .millisecondsSinceEpoch;
+    var callbackCount = 0;
+    final tracker = ScreenTimeTracker(
+      preferences: prefs,
+      notificationService: notifications,
+      clock: clock,
+    );
+    final scope = tracker.watch(onBreakDue: () => callbackCount++);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(tracker.isBreakPending, isTrue);
+    expect(callbackCount, 1);
+    expect(notifications.automaticAckCalls, 0);
+    expect(notifications.dueOnConsume, isTrue);
+
+    scope.dispose();
+    tracker.dispose();
+  });
+
+  test('a due timestamp in the future is not expired when the wall clock moves backward', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await PreferencesManager.create();
+    final clock = ManualClock(DateTime.utc(2026, 12, 23, 12));
+    final now = clock.now();
+    final notifications = _FakeEyeBreakNotificationService(dueOnConsume: true)
+      ..automaticBreakDueCreatedAtMs = now
+          .add(const Duration(minutes: 1))
+          .millisecondsSinceEpoch;
+    final tracker = ScreenTimeTracker(
+      preferences: prefs,
+      notificationService: notifications,
+      clock: clock,
+    );
+    final scope = tracker.watch(onBreakDue: () {});
+    await Future<void>.delayed(Duration.zero);
+
+    expect(tracker.isBreakPending, isTrue);
+    expect(notifications.automaticAckCalls, 0);
+    expect(notifications.dueOnConsume, isTrue);
+
+    scope.dispose();
+    tracker.dispose();
+  });
+
+  test(
+    'automatic reminder is expired at exactly 120 seconds and after',
+    () async {
+      for (final seconds in [120, 121]) {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await PreferencesManager.create();
+        final clock = ManualClock(DateTime.utc(2026, 12, 23, 12));
+        final now = clock.now();
+        final notifications =
+            _FakeEyeBreakNotificationService(dueOnConsume: true)
+              ..automaticBreakDueCreatedAtMs = now
+                  .subtract(Duration(seconds: seconds))
+                  .millisecondsSinceEpoch;
+        var callbackCount = 0;
+        final tracker = ScreenTimeTracker(
+          preferences: prefs,
+          notificationService: notifications,
+          clock: clock,
+        );
+        final scope = tracker.watch(onBreakDue: () => callbackCount++);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(tracker.isBreakPending, isFalse, reason: 'at $seconds seconds');
+        expect(callbackCount, 0, reason: 'at $seconds seconds');
+        expect(
+          notifications.automaticAckCalls,
+          1,
+          reason: 'at $seconds seconds',
+        );
+        expect(
+          notifications.dueOnConsume,
+          isFalse,
+          reason: 'at $seconds seconds',
+        );
+
+        scope.dispose();
+        tracker.dispose();
+      }
+    },
+  );
+
+  test(
+    'a recovery break is never expired by automatic long-rest age',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await PreferencesManager.create();
+      final clock = ManualClock(DateTime.utc(2026, 12, 23, 12));
+      final now = clock.now();
+      final notifications = _FakeEyeBreakNotificationService(dueOnConsume: true)
+        ..recoveryDue = true
+        ..automaticBreakDueCreatedAtMs = now
+            .subtract(const Duration(hours: 2))
+            .millisecondsSinceEpoch;
+      var callbackCount = 0;
+      final tracker = ScreenTimeTracker(
+        preferences: prefs,
+        notificationService: notifications,
+        clock: clock,
+      );
+      final scope = tracker.watch(onBreakDue: () => callbackCount++);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(tracker.isBreakPending, isTrue);
+      expect(
+        tracker.breakOrigin,
+        EyeBreakRequestOrigin.interruptedSessionRecovery,
+      );
+      expect(callbackCount, 1);
+      expect(notifications.automaticAckCalls, 0);
+      expect(notifications.recoveryDue, isTrue);
+
+      scope.dispose();
+      tracker.dispose();
+    },
+  );
+
+  test(
     'recovery marker write is awaited before session pause can proceed',
     () async {
       SharedPreferences.setMockInitialValues({});
@@ -174,13 +424,14 @@ void main() {
       final scope = tracker.watch(onBreakDue: () {});
 
       var owningSessionPauseStarted = false;
-      final pauseOnlyAfterDurableMarker = () async {
+      Future<bool> pauseOnlyAfterDurableMarker() async {
         final persisted = await tracker
             .markPendingBreakAsInterruptedSessionRecovery();
         if (!persisted) return false;
         owningSessionPauseStarted = true;
         return true;
-      };
+      }
+
       final pauseFlow = pauseOnlyAfterDurableMarker();
       await Future<void>.delayed(Duration.zero);
       expect(owningSessionPauseStarted, isFalse);

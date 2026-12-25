@@ -62,6 +62,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   final List<Widget?> _pageCache = List<Widget?>.filled(5, null);
   bool _sessionRecoveryReady = false;
+  bool _sessionNotificationReconcileRunning = false;
   bool _reportCheckRunning = false;
   bool _reportRouteOpen = false;
   bool _resumeRefreshPending = false;
@@ -146,13 +147,21 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     _screenTimeTracker = tracker;
     tracker.longRestResetCount.addListener(_onLongRestReset);
     unawaited(notifications.setEnabled(prefs.eyeBreakEnabled));
-    if (prefs.eyeBreakEnabled) {
+    // POST_NOTIFICATIONS is app-wide, not owned by Eye Break. Request it when
+    // any notification feature is enabled so session reminders still work
+    // when the user has disabled Eye Break.
+    final hasEnabledNotifications =
+        prefs.eyeBreakEnabled ||
+        prefs.spendSessionNotificationsEnabled ||
+        prefs.chessSessionNotificationsEnabled ||
+        prefs.skillSessionNotificationsEnabled;
+    if (hasEnabledNotifications) {
       unawaited(notifications.requestPermission());
     }
     final service = context.read<HomeWidgetService>();
     _homeWidgetService = service;
     _widgetFocusController = context.read<FocusController>()
-      ..addListener(_pushWidgetSnapshot);
+      ..addListener(_onFocusControllerChanged);
     _widgetHomeController = context.read<HomeController>()
       ..addListener(_pushWidgetSnapshot);
     _widgetActionSubscription = service.actions.listen((_) {
@@ -166,14 +175,73 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }());
   }
 
-  Future<void> _reconcileSessionNotifications() async {
-    if (!mounted) return;
+  Future<bool> _reconcileSessionNotifications() async {
+    if (!mounted || _sessionNotificationReconcileRunning) return false;
+    _sessionNotificationReconcileRunning = true;
+    try {
+      return await _performSessionNotificationReconciliation();
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'life game notification reconciliation',
+        ),
+      );
+      return false;
+    } finally {
+      _sessionNotificationReconcileRunning = false;
+    }
+  }
+
+  Future<bool> _performSessionNotificationReconciliation() async {
+    if (!mounted) return false;
+    final clock = context.read<GuardedClock>();
+    final preferences = context.read<PreferencesManager>();
+    final notificationService = context.read<SessionNotificationService>();
+    // Synchronize Flutter preferences to native storage before rebuilding
+    // alarms. The native boot receiver uses this store while Flutter is stopped.
+    final nativePreferencesSynced = await Future.wait<bool>([
+      notificationService.setFeatureEnabled(
+        feature: SessionNotificationFeature.spend,
+        enabled: preferences.spendSessionNotificationsEnabled,
+        restore: false,
+      ),
+      notificationService.setFeatureEnabled(
+        feature: SessionNotificationFeature.chess,
+        enabled: preferences.chessSessionNotificationsEnabled,
+        restore: false,
+      ),
+      notificationService.setFeatureEnabled(
+        feature: SessionNotificationFeature.skill,
+        enabled: preferences.skillSessionNotificationsEnabled,
+        restore: false,
+      ),
+    ]);
+    if (nativePreferencesSynced.any((saved) => !saved)) {
+      debugPrint(
+        'One or more session notification preferences could not sync to Android; reconciliation will retry later.',
+      );
+      return false;
+    }
+    if (!mounted) return false;
     final focusController = context.read<FocusController>();
+    if (!focusController.isBusy) {
+      try {
+        await focusController.recoverPendingChessCompletion();
+        await focusController.recoverPendingBrainGameCompletion();
+      } catch (error) {
+        debugPrint(
+          'Pending Focus completion recovery failed; will retry later: $error',
+        );
+      }
+    }
+    if (!mounted) return false;
     final sessionService = context.read<SessionService>();
     final spendSession = focusController.activeSpendSession;
     final chessSession = focusController.activeChessSession;
     final skillSession = sessionService.activeSession;
-    final now = context.read<GuardedClock>().now();
+    final now = clock.now();
     final nowWallMs = now.toUtc().millisecondsSinceEpoch;
 
     String? spendSessionId;
@@ -181,36 +249,65 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     var spendResumeAsContinue = false;
     String? spendTargetSessionId;
     int? spendTargetDelaySeconds;
+    int? spendTargetHeadsUpDelaySeconds;
     String? spendItemName;
     int? spendCapDelaySeconds;
+    int? spendCapHeadsUpDelaySeconds;
     int? spendLiveWhenWallMs;
     var spendLiveCountDown = false;
     if (spendSession != null) {
       spendItemName = spendSession.itemName;
       final elapsed = spendSession.elapsedSeconds(now);
       final targetRemaining = spendSession.remainingSeconds(now);
+      final capRemaining = EconomyConfig.maxSpendSessionSeconds - elapsed;
       final targetDecisionPending =
           !spendSession.targetReachedAcknowledged &&
           (!spendSession.isPaused ||
               spendSession.pauseReason == SpendPauseReason.targetReached);
-      if (targetDecisionPending) {
+      final targetBeforeCap = targetRemaining < capRemaining;
+      if (targetDecisionPending && targetBeforeCap) {
         spendTargetSessionId = spendSession.id;
         spendTargetDelaySeconds = targetRemaining;
       }
 
       if (spendSession.isPaused) {
+        final hardCapCompletion =
+            spendSession.pauseReason == SpendPauseReason.targetReached &&
+            elapsed >= EconomyConfig.maxSpendSessionSeconds;
         final canResumeFromNotification =
             spendSession.pauseReason == SpendPauseReason.manual ||
-            spendSession.pauseReason == SpendPauseReason.targetReached;
+            (spendSession.pauseReason == SpendPauseReason.targetReached &&
+                !hardCapCompletion);
         if (canResumeFromNotification) {
           spendPausedSessionId = spendSession.id;
           spendResumeAsContinue =
               spendSession.pauseReason == SpendPauseReason.targetReached;
         }
+        // A target configured at the hard cap is represented by the cap
+        // notification (there is intentionally no separate target alarm).
+        // Keep its due record during reconciliation while the completion
+        // decision is pending, including when notification permission was
+        // unavailable at the moment the timer reached zero. Do not restore a
+        // paused live-timer action because the hard cap cannot be resumed.
+        if (hardCapCompletion) {
+          spendSessionId = spendSession.id;
+          spendCapDelaySeconds = 0;
+        }
       } else {
         spendSessionId = spendSession.id;
-        final capRemaining = EconomyConfig.maxSpendSessionSeconds - elapsed;
         spendCapDelaySeconds = capRemaining > 0 ? capRemaining : 0;
+        // Spend accounting is capped. Do not warn about a target that cannot
+        // be reached before the session cap stops counting additional time.
+        if (targetDecisionPending &&
+            targetBeforeCap &&
+            targetRemaining > EconomyConfig.spendTargetHeadsUpSeconds) {
+          spendTargetHeadsUpDelaySeconds =
+              targetRemaining - EconomyConfig.spendTargetHeadsUpSeconds;
+        }
+        if (capRemaining > EconomyConfig.sessionCapHeadsUpSeconds) {
+          spendCapHeadsUpDelaySeconds =
+              capRemaining - EconomyConfig.sessionCapHeadsUpSeconds;
+        }
         if (elapsed < EconomyConfig.maxSpendSessionSeconds) {
           spendLiveCountDown =
               !spendSession.targetReachedAcknowledged && targetRemaining > 0;
@@ -225,6 +322,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     String? chessPausedSessionId;
     int? chessCheckInDelaySeconds;
     int? chessCapDelaySeconds;
+    int? chessCapHeadsUpDelaySeconds;
     int? chessLiveWhenWallMs;
     if (chessSession != null) {
       final elapsed = chessSession.elapsedSeconds(now);
@@ -233,11 +331,17 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       } else {
         chessSessionId = chessSession.id;
         final checkInRemaining = EconomyConfig.chessCheckInSeconds - elapsed;
+        // Send null once the one-shot check-in threshold has passed so
+        // reconciliation does not recreate an expired alarm with delay 0.
         chessCheckInDelaySeconds = checkInRemaining > 0
             ? checkInRemaining
-            : 0;
+            : null;
         final capRemaining = EconomyConfig.maxChessSessionSeconds - elapsed;
         chessCapDelaySeconds = capRemaining > 0 ? capRemaining : 0;
+        if (capRemaining > EconomyConfig.sessionCapHeadsUpSeconds) {
+          chessCapHeadsUpDelaySeconds =
+              capRemaining - EconomyConfig.sessionCapHeadsUpSeconds;
+        }
         if (elapsed < EconomyConfig.maxChessSessionSeconds) {
           chessLiveWhenWallMs = chessSession.effectiveStartWallMs;
         }
@@ -247,10 +351,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     String? skillSessionId;
     String? skillPausedSessionId;
     int? skillCapDelaySeconds;
+    int? skillCapHeadsUpDelaySeconds;
     String? skillName;
     int? skillLiveWhenWallMs;
     if (skillSession != null && skillSession.completionPlan == null) {
-      final skill = context.read<FoundationController>().skillById(
+      final skill =
+          context.read<FoundationController>().skillById(
             skillSession.skillId,
           ) ??
           context.read<ProfessionController>().skillById(skillSession.skillId);
@@ -265,6 +371,10 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         final skillCapSeconds = EconomyConfig.maxUnfinishedSessionHours * 3600;
         final capRemaining = skillCapSeconds - elapsed;
         skillCapDelaySeconds = capRemaining > 0 ? capRemaining : 0;
+        if (capRemaining > EconomyConfig.sessionCapHeadsUpSeconds) {
+          skillCapHeadsUpDelaySeconds =
+              capRemaining - EconomyConfig.sessionCapHeadsUpSeconds;
+        }
         if (elapsed < skillCapSeconds) {
           skillLiveWhenWallMs =
               skillSession.startedAt + (skillSession.pausedSeconds * 1000);
@@ -272,27 +382,66 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       }
     }
 
-    await context.read<SessionNotificationService>().reconcileActiveSessions(
+    final nativeReconciled = await notificationService.reconcileActiveSessions(
       spendSessionId: spendSessionId,
       spendPausedSessionId: spendPausedSessionId,
       spendResumeAsContinue: spendResumeAsContinue,
       spendTargetSessionId: spendTargetSessionId,
       spendTargetDelaySeconds: spendTargetDelaySeconds,
+      spendTargetHeadsUpDelaySeconds: spendTargetHeadsUpDelaySeconds,
       spendItemName: spendItemName,
       spendCapDelaySeconds: spendCapDelaySeconds,
+      spendCapHeadsUpDelaySeconds: spendCapHeadsUpDelaySeconds,
       spendLiveWhenWallMs: spendLiveWhenWallMs,
       spendLiveCountDown: spendLiveCountDown,
       chessSessionId: chessSessionId,
       chessPausedSessionId: chessPausedSessionId,
       chessCheckInDelaySeconds: chessCheckInDelaySeconds,
       chessCapDelaySeconds: chessCapDelaySeconds,
+      chessCapHeadsUpDelaySeconds: chessCapHeadsUpDelaySeconds,
       chessLiveWhenWallMs: chessLiveWhenWallMs,
       skillSessionId: skillSessionId,
       skillPausedSessionId: skillPausedSessionId,
       skillCapDelaySeconds: skillCapDelaySeconds,
+      skillCapHeadsUpDelaySeconds: skillCapHeadsUpDelaySeconds,
       skillName: skillName,
       skillLiveWhenWallMs: skillLiveWhenWallMs,
     );
+    if (!nativeReconciled) return false;
+
+    // Native full-state reconciliation can finish cleanup left pending by a
+    // Chess completion receipt. Retry the receipt now that cancellation has
+    // been repaired; the operation key and frozen ledger make this idempotent.
+    if (!focusController.isBusy) {
+      try {
+        await focusController.recoverPendingChessCompletion();
+        await focusController.recoverPendingBrainGameCompletion();
+      } catch (error) {
+        debugPrint(
+          'Focus completion receipt remains pending after native reconciliation: $error',
+        );
+        return false;
+      }
+    } else {
+      return false;
+    }
+
+    focusController.markNotificationSyncReconciled();
+    return true;
+  }
+
+  void _onFocusControllerChanged() {
+    _pushWidgetSnapshot();
+    final focus = _widgetFocusController;
+    if (!mounted ||
+        !_sessionRecoveryReady ||
+        _sessionNotificationReconcileRunning ||
+        focus == null ||
+        focus.isBusy ||
+        !focus.notificationSyncPending) {
+      return;
+    }
+    unawaited(_reconcileSessionNotifications());
   }
 
   void _pushWidgetSnapshot() {
@@ -393,10 +542,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   void _enqueueNotificationTap(NotificationTapEvent event) {
     if (!mounted || event.id.isEmpty || event.payload.isEmpty) return;
-    if (_handledNotificationTapIds.contains(event.id) ||
-        !_queuedNotificationTapIds.add(event.id)) {
+    if (_handledNotificationTapIds.contains(event.id)) {
+      // The action already ran, but its native ACK may have failed. If the
+      // durable queue replays this event, retry only the ACK, never the action.
+      final notifications = _notificationService;
+      if (notifications != null) {
+        unawaited(notifications.acknowledgeNotificationTap(event.id));
+      }
       return;
     }
+    if (!_queuedNotificationTapIds.add(event.id)) return;
     _pendingNotificationTaps.add(event);
     unawaited(_drainNotificationTaps());
   }
@@ -506,6 +661,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final focus = context.read<FocusController>();
     final sessions = context.read<SessionService>();
     final notifications = context.read<SessionNotificationService>();
+    final clock = context.read<GuardedClock>();
 
     try {
       switch (notification.type) {
@@ -520,14 +676,25 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 reason: SpendPauseReason.manual,
                 expectedSessionId: active.id,
               );
-              if (!paused) return true;
-              await notifications.showPausedSession(
+              final current = focus.activeSpendSession;
+              if (!paused && (current == null || current.id != active.id)) {
+                return true;
+              }
+              if (!paused && !current!.isPaused) return false;
+              if (!paused && current!.pauseReason != SpendPauseReason.manual) {
+                return true;
+              }
+              final shown = await notifications.showPausedSession(
                 kind: 'spend_live',
                 sessionId: active.id,
                 title: 'Spend paused: ${active.itemName}',
-                body: 'Your Spend session is paused. Resume when you are ready.',
+                body:
+                    'Your Spend session is paused. Resume when you are ready.',
                 resumeLabel: 'Resume',
               );
+              if (!shown && !await _reconcileSessionNotifications()) {
+                return false;
+              }
               _showNotificationActionMessage('Spend session paused.');
               return true;
             case 'resume':
@@ -536,9 +703,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                   active.pauseReason != SpendPauseReason.targetReached) {
                 return true;
               }
-              final spendElapsed = active.elapsedSeconds(
-                context.read<GuardedClock>().now(),
-              );
+              final spendElapsed = active.elapsedSeconds(clock.now());
               if (spendElapsed >= EconomyConfig.maxSpendSessionSeconds) {
                 _showNotificationActionMessage(
                   'The Spend session limit has been reached. Finish the session to save it.',
@@ -550,18 +715,35 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               // Convert that explicit Continue action into the same durable
               // pause/resume decision used by the foreground dialog.
               if (!active.isPaused &&
-                  active.remainingSeconds(context.read<GuardedClock>().now()) == 0 &&
+                  active.remainingSeconds(clock.now()) == 0 &&
                   !active.targetReachedAcknowledged) {
                 final markedReached = await focus.pauseSpendSessionIfRunning(
                   reason: SpendPauseReason.targetReached,
                   expectedSessionId: active.id,
                 );
-                if (!markedReached) return true;
+                if (!markedReached) {
+                  final current = focus.activeSpendSession;
+                  if (current == null || current.id != active.id) return true;
+                  if (!current.isPaused || focus.isBusy) return false;
+                  if (current.pauseReason != SpendPauseReason.targetReached) {
+                    return true;
+                  }
+                }
               }
               final resumed = await focus.resumeSpendSessionIfPaused(
                 expectedSessionId: active.id,
               );
-              if (resumed) _showNotificationActionMessage('Spend session resumed.');
+              final currentAfterResume = focus.activeSpendSession;
+              if (!resumed &&
+                  currentAfterResume != null &&
+                  currentAfterResume.id == active.id &&
+                  currentAfterResume.isPaused &&
+                  currentAfterResume.pauseReason != SpendPauseReason.eyeBreak) {
+                return false;
+              }
+              if (resumed) {
+                _showNotificationActionMessage('Spend session resumed.');
+              }
               return true;
             case 'finish':
               if (active.isPaused &&
@@ -569,6 +751,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 return true;
               }
               await focus.finishSpend(expectedSessionId: active.id);
+              final remaining = focus.activeSpendSession;
+              if (remaining != null && remaining.id == active.id) {
+                // Do not ACK the durable notification action or report success
+                // while the same session is still active.
+                return false;
+              }
               _showNotificationActionMessage('Spend session finished.');
               return true;
           }
@@ -584,13 +772,20 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               final paused = await focus.pauseChessSessionIfRunning(
                 expectedSessionId: active.id,
               );
-              if (!paused) return true;
-              await notifications.showPausedSession(
+              final current = focus.activeChessSession;
+              if (!paused && (current == null || current.id != active.id)) {
+                return true;
+              }
+              if (!paused && !current!.isPaused) return false;
+              final shown = await notifications.showPausedSession(
                 kind: 'chess_live',
                 sessionId: active.id,
                 title: 'Chess session paused',
                 body: 'Your chess timer is paused. Resume when you return to play.',
               );
+              if (!shown && !await _reconcileSessionNotifications()) {
+                return false;
+              }
               _showNotificationActionMessage('Chess session paused.');
               return true;
             case 'resume':
@@ -599,13 +794,24 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               );
               if (resumed) {
                 _showNotificationActionMessage('Chess session resumed.');
-              } else if (active.isPaused && mounted) {
-                _showNotificationActionMessage(
-                  'The chess time limit has been reached. Open the session to save it.',
-                );
-                return await _routeNotificationPayload(
-                  'chess_session|${active.id}',
-                );
+              } else {
+                final current = focus.activeChessSession;
+                if (current == null ||
+                    current.id != active.id ||
+                    !current.isPaused) {
+                  return true;
+                }
+                if (focus.isBusy) return false;
+                if (current.elapsedSeconds(clock.now()) >=
+                    EconomyConfig.maxChessSessionSeconds) {
+                  _showNotificationActionMessage(
+                    'The chess time limit has been reached. Open the session to save it.',
+                  );
+                  return await _routeNotificationPayload(
+                    'chess_session|${active.id}',
+                  );
+                }
+                return false;
               }
               return true;
             case 'finish':
@@ -637,35 +843,53 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               return true;
             }
             sessions.requestFinishFlow(active.id);
-            return await _routeNotificationPayload('skill_session|${active.id}');
+            return await _routeNotificationPayload(
+              'skill_session|${active.id}',
+            );
           }
           if (active.completionPlan != null) {
             // Completion needs the existing weight/confirmation flow on screen.
-            return await _routeNotificationPayload('skill_session|${active.id}');
+            return await _routeNotificationPayload(
+              'skill_session|${active.id}',
+            );
           }
-          final skill = context.read<FoundationController>().skillById(
-                active.skillId,
-              ) ??
+          final skill =
+              context.read<FoundationController>().skillById(active.skillId) ??
               context.read<ProfessionController>().skillById(active.skillId);
           final skillName = skill?.name ?? 'Skill practice';
-          final skillCapSeconds = EconomyConfig.maxUnfinishedSessionHours * 3600;
+          final skillCapSeconds =
+              EconomyConfig.maxUnfinishedSessionHours * 3600;
           switch (action) {
             case 'pause':
               final paused = await sessions.pauseActiveSessionIfRunning(
                 expectedSessionId: active.id,
                 reason: SkillSessionPauseReason.manual,
               );
-              if (!paused) return true;
-              await Future.wait<void>([
+              final current = sessions.activeSession;
+              if (!paused && (current == null || current.id != active.id)) {
+                return true;
+              }
+              if (!paused && current!.isPaused) {
+                if (current.pauseReason != SkillSessionPauseReason.manual) {
+                  return true;
+                }
+              } else if (!paused) {
+                return false;
+              }
+              final pauseDelivery = await Future.wait<bool>([
                 notifications.cancelSkillCap(sessionId: active.id),
                 notifications.cancelSkillLiveTimer(sessionId: active.id),
+                notifications.showPausedSession(
+                  kind: 'skill_live',
+                  sessionId: active.id,
+                  title: 'Practice paused: $skillName',
+                  body: 'Your skill practice is paused. Resume when you are ready.',
+                ),
               ]);
-              await notifications.showPausedSession(
-                kind: 'skill_live',
-                sessionId: active.id,
-                title: 'Practice paused: $skillName',
-                body: 'Your skill practice is paused. Resume when you are ready.',
-              );
+              if (pauseDelivery.any((ok) => !ok) &&
+                  !await _reconcileSessionNotifications()) {
+                return false;
+              }
               _showNotificationActionMessage('Skill session paused.');
               return true;
             case 'resume':
@@ -684,14 +908,22 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               final resumed = await sessions.resumeActiveSessionIfPaused(
                 expectedSessionId: active.id,
               );
-              if (!resumed) return true;
+              if (!resumed) {
+                final current = sessions.activeSession;
+                if (current == null ||
+                    current.id != active.id ||
+                    !current.isPaused) {
+                  return true;
+                }
+                return false;
+              }
               final resumedSession = sessions.activeSession;
               if (resumedSession == null || resumedSession.id != active.id) {
                 return true;
               }
               final elapsed = sessions.elapsedSeconds(resumedSession);
               final remaining = skillCapSeconds - elapsed;
-              await Future.wait<void>([
+              final resumeDelivery = await Future.wait<bool>([
                 notifications.scheduleSkillCap(
                   sessionId: active.id,
                   delaySeconds: remaining > 0 ? remaining : 0,
@@ -700,18 +932,17 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                 notifications.showSkillLiveTimer(
                   sessionId: active.id,
                   skillName: skillName,
-                  effectiveStartWallMs: resumedSession.startedAt +
+                  effectiveStartWallMs:
+                      resumedSession.startedAt +
                       (resumedSession.pausedSeconds * 1000),
                 ),
               ]);
+              if (resumeDelivery.any((ok) => !ok) &&
+                  !await _reconcileSessionNotifications()) {
+                return false;
+              }
               _showNotificationActionMessage('Skill session resumed.');
               return true;
-            case 'finish':
-              // Skill completion requires the user-selected completion weight.
-              // Open the existing completion flow instead of inventing a default.
-              return await _routeNotificationPayload(
-                'skill_session|${active.id}',
-              );
           }
           return true;
         default:
@@ -732,7 +963,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       _showNotificationActionMessage(
         'That session action could not be completed. Open the session to review it.',
       );
-      return true;
+      // Do not ACK a failed action so it can be retried safely instead of
+      // being silently dropped from the durable queue.
+      return false;
     }
   }
 
@@ -742,14 +975,38 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     if (payload == 'eye_break') {
       final tracker = context.read<ScreenTimeTracker>();
       if (!tracker.isBreakPending) return true;
-      unawaited(() async {
-        final result = await EyeBreakOverlay.show(
-          context,
-          returnLabel: 'your session',
-        );
-        if (result != null && mounted) tracker.completeBreak();
-      }());
-      return true;
+      final presented = Completer<bool>();
+      final overlayResult = EyeBreakOverlay.show(
+        context,
+        returnLabel: 'your session',
+        onPresented: () {
+          if (!presented.isCompleted) presented.complete(true);
+        },
+      );
+      unawaited(
+        overlayResult.then(
+          (result) {
+            if (result != null && mounted) tracker.completeBreak();
+            if (!presented.isCompleted) presented.complete(false);
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            FlutterError.reportError(
+              FlutterErrorDetails(
+                exception: error,
+                stack: stackTrace,
+                library: 'life game Eye Break notification',
+                context: ErrorDescription(
+                  'while presenting a pending Eye Break overlay',
+                ),
+              ),
+            );
+            if (!presented.isCompleted) presented.complete(false);
+          },
+        ),
+      );
+      // ACK only after the overlay has completed its first frame. If the
+      // overlay queue is unavailable, the durable native tap remains retryable.
+      return presented.future;
     }
 
     final notification = SessionNotificationPayload.tryParse(payload);
@@ -769,38 +1026,39 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     switch (notification.type) {
       case 'spend_session':
         final session = context.read<FocusController>().activeSpendSession;
-        if (session == null || session.id != notification.sessionId) return true;
+        if (session == null || session.id != notification.sessionId) {
+          return true;
+        }
         _openingNotificationSessions.add(session.id);
         return _launchTrackedNotificationRoute(
           sessionId: session.id,
-          launch: (onPresented) => FocusNavigation.openSpend(
-            navContext,
-            onPresented: onPresented,
-          ),
+          launch: (onPresented) =>
+              FocusNavigation.openSpend(navContext, onPresented: onPresented),
         );
 
       case 'chess_session':
         final session = context.read<FocusController>().activeChessSession;
-        if (session == null || session.id != notification.sessionId) return true;
+        if (session == null || session.id != notification.sessionId) {
+          return true;
+        }
         _openingNotificationSessions.add(session.id);
         return _launchTrackedNotificationRoute(
           sessionId: session.id,
-          launch: (onPresented) => FocusNavigation.openRecover(
-            navContext,
-            onPresented: onPresented,
-          ),
+          launch: (onPresented) =>
+              FocusNavigation.openRecover(navContext, onPresented: onPresented),
         );
 
       case 'skill_session':
         final sessionService = context.read<SessionService>();
         final session = sessionService.activeSession;
-        if (session == null || session.id != notification.sessionId) return true;
+        if (session == null || session.id != notification.sessionId) {
+          return true;
+        }
         if (sessionService.hasRegisteredSessionScreen(session.id)) {
           return _bringSkillSessionToFront(session.id);
         }
-        final skill = context.read<FoundationController>().skillById(
-              session.skillId,
-            ) ??
+        final skill =
+            context.read<FoundationController>().skillById(session.skillId) ??
             context.read<ProfessionController>().skillById(session.skillId);
         if (skill == null) return true;
         final navigator = _contentNavigatorKey.currentState;
@@ -1080,7 +1338,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _widgetFocusController?.removeListener(_pushWidgetSnapshot);
+    _widgetFocusController?.removeListener(_onFocusControllerChanged);
     _widgetHomeController?.removeListener(_pushWidgetSnapshot);
     _screenTimeTracker?.longRestResetCount.removeListener(_onLongRestReset);
     _notificationService?.setOnNotificationTap(null);
