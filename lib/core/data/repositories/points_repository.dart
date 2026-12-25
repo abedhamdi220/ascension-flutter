@@ -108,6 +108,10 @@ class PointsRepository {
   }
 
   void _ensureIndex() {
+    // Runtime writes must go through this repository so invalidation is
+    // synchronous. Direct Box writes are reserved for bootstrap/migrations;
+    // their Box.watch event invalidates this cache asynchronously, so code
+    // performing such a write must await that event before reading aggregates.
     final currentLength = _box.length;
     if (!_indexDirty && _indexedLength == currentLength) return;
     final rawEntries = _box.values.toList(growable: false);

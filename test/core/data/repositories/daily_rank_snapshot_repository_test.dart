@@ -106,4 +106,31 @@ void main() {
       throwsA(isA<ArgumentError>()),
     );
   });
+
+  test(
+    'concurrent first snapshot and settings update preserve the newer value',
+    () async {
+      final firstSnapshot = snapshot(
+        epicMinSalesCents: 500,
+        legendaryMinHeartSkillXp: 4,
+        recordedAt: 1000,
+      );
+      final settingsUpdate = snapshot(
+        epicMinSalesCents: 2400,
+        legendaryMinHeartSkillXp: 12,
+        recordedAt: 2000,
+      );
+
+      final results = await Future.wait([
+        repository.saveIfAbsent(firstSnapshot),
+        repository.save(settingsUpdate).then((_) => true),
+      ]);
+
+      expect(results, [true, true]);
+      final saved = repository.getByDay('2026-12-20');
+      expect(saved?.epicMinSalesCents, 2400);
+      expect(saved?.legendaryMinHeartSkillXp, 12);
+      expect(saved?.recordedAt, 2000);
+    },
+  );
 }

@@ -3,8 +3,9 @@ import 'dart:math';
 import 'package:life_game/core/clock.dart';
 
 class IdGenerator {
-  IdGenerator({this._clock = const SystemClock(), Random? random})
-    : _random = random ?? Random.secure();
+  IdGenerator({Clock clock = const SystemClock(), Random? random})
+    : _clock = clock,
+      _random = random ?? Random.secure();
 
   final Clock _clock;
   final Random _random;

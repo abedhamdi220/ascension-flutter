@@ -202,7 +202,9 @@ abstract final class StatsRules {
         if (inside(completedDay, range.startDay, range.endDay)) {
           completedGoals++;
         }
-      } on RangeError {}
+      } on RangeError {
+        // Ignore malformed persisted timestamps; this report skips that record.
+      }
     }
 
     final currentFoundationXp = foundationXpFor(range.startDay, range.endDay);

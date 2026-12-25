@@ -21,6 +21,8 @@ abstract final class EconomyConfig {
   static const int weightGoal = 3;
 
   static const int maxWeightedSessionsPerDay = 3;
+  static const int achievementFocusMasterSeconds = 6000;
+  static const int achievementConsistencyDays = 7;
 
   static const int activityBonusMin = 0;
   static const int activityBonusMax = 2;
@@ -70,6 +72,11 @@ abstract final class EconomyConfig {
   static const int maxSpendSessionSeconds = 4 * 60 * 60;
   static const int maxChessSessionSeconds = 2 * 60 * 60;
   static const int chessCheckInSeconds = 30 * 60;
+
+  // One-shot heads-up reminders. They are skipped when the remaining
+  // duration is shorter than the lead time to avoid immediate alerts.
+  static const int spendTargetHeadsUpSeconds = 5 * 60;
+  static const int sessionCapHeadsUpSeconds = 15 * 60;
 
   // ── Daily ranking (Decision 20) ────────────────────────────────
   static const int dayTierMaxBlackIron = 5;

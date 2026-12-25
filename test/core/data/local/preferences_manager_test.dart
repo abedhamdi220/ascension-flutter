@@ -24,6 +24,26 @@ void main() {
     },
   );
 
+  test('session notification preferences default to enabled and persist independently', () async {
+    final preferences = await PreferencesManager.create();
+
+    expect(preferences.spendSessionNotificationsEnabled, isTrue);
+    expect(preferences.chessSessionNotificationsEnabled, isTrue);
+    expect(preferences.skillSessionNotificationsEnabled, isTrue);
+
+    await preferences.setSpendSessionNotificationsEnabled(false);
+    await preferences.setSkillSessionNotificationsEnabled(false);
+
+    expect(preferences.spendSessionNotificationsEnabled, isFalse);
+    expect(preferences.chessSessionNotificationsEnabled, isTrue);
+    expect(preferences.skillSessionNotificationsEnabled, isFalse);
+
+    await preferences.setSpendSessionNotificationsEnabled(true);
+    expect(preferences.spendSessionNotificationsEnabled, isTrue);
+    expect(preferences.chessSessionNotificationsEnabled, isTrue);
+    expect(preferences.skillSessionNotificationsEnabled, isFalse);
+  });
+
   test(
     'persists and reads the Schulte personal best in milliseconds',
     () async {

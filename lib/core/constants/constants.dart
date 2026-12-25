@@ -1,6 +1,6 @@
 abstract final class Constants {
   static const String appName = 'Ascension';
-  static const String applicationId = 'com.lifegame.app';
+  static const String applicationId = 'com.ascension.app';
 
   static const double designWidth = 375;
   static const double designHeight = 832;
@@ -73,6 +73,9 @@ abstract final class PrefKeys {
   static const String activeSession = 'active_session';
   static const String activeSpendSession = 'active_spend_session';
   static const String activeChessSession = 'active_chess_session';
+  static const String chessCompletionReceipt = 'chess_completion_receipt';
+  static const String brainGameCompletionReceipt =
+      'brain_game_completion_receipt';
   static const String brainGameAccumulatedSeconds =
       'brain_game_accumulated_seconds';
   static const String chessAccumulatedSeconds = 'chess_accumulated_seconds';
@@ -80,6 +83,12 @@ abstract final class PrefKeys {
   static const String schulteBestMs = 'schulte_best_ms';
   static const String eyeBreakEveryMinutes = 'eye_break_every_minutes';
   static const String eyeBreakEnabled = 'eye_break_enabled';
+  static const String spendSessionNotificationsEnabled =
+      'session_notifications_spend_enabled';
+  static const String chessSessionNotificationsEnabled =
+      'session_notifications_chess_enabled';
+  static const String skillSessionNotificationsEnabled =
+      'session_notifications_skill_enabled';
   static const String activityBonusXp = 'activity_bonus_xp';
   static const String schemaVersion = 'schema_version';
   static const String isDarkMode = 'is_dark_mode';

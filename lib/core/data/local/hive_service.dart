@@ -67,16 +67,23 @@ class HiveService {
     try {
       await _openBoxes(openedByAttempt);
       _ready = true;
-    } catch (_) {
+    } catch (error, stackTrace) {
       for (final name in openedByAttempt.toList().reversed) {
         if (Hive.isBoxOpen(name)) {
           try {
             await Hive.box(name).close();
-          } catch (_) {}
+          } catch (closeError, closeStackTrace) {
+            developer.log(
+              'Failed to close Hive box $name during initialization rollback.',
+              name: 'HiveService',
+              error: closeError,
+              stackTrace: closeStackTrace,
+            );
+          }
         }
       }
       _ready = false;
-      rethrow;
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 
