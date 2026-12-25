@@ -19,6 +19,7 @@ class PreferencesManager {
   Future<void> _activeSessionMutationTail = Future<void>.value();
   Future<void> _activeSpendSessionMutationTail = Future<void>.value();
   Future<void> _activeChessSessionMutationTail = Future<void>.value();
+  Future<void> _brainGameCompletionMutationTail = Future<void>.value();
 
   static Future<PreferencesManager> create() async {
     return PreferencesManager(await SharedPreferences.getInstance());
@@ -172,6 +173,84 @@ class PreferencesManager {
         if (!removed) throw StateError('Could not clear active chess session.');
       });
 
+  // ── Chess completion receipt (JSON) ────────────────────────────
+  String? get chessCompletionReceipt =>
+      _read<String>(PrefKeys.chessCompletionReceipt);
+
+  Future<void> setChessCompletionReceipt(String json) {
+    final decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException(
+        'Chess completion receipt must be a JSON object.',
+      );
+    }
+    return _serializeActiveChessSessionMutation(() async {
+      final saved = await _prefs.setString(
+        PrefKeys.chessCompletionReceipt,
+        json,
+      );
+      if (!saved) {
+        throw StateError('Could not persist chess completion receipt.');
+      }
+    });
+  }
+
+  Future<void> clearChessCompletionReceipt() =>
+      _serializeActiveChessSessionMutation(() async {
+        final removed = await _prefs.remove(PrefKeys.chessCompletionReceipt);
+        if (!removed) {
+          throw StateError('Could not clear chess completion receipt.');
+        }
+      });
+
+  // ── Brain-game completion receipt (Schulte / Stroop) ───────────
+  String? get brainGameCompletionReceipt =>
+      _read<String>(PrefKeys.brainGameCompletionReceipt);
+
+  Future<T> _serializeBrainGameCompletionMutation<T>(
+    Future<T> Function() operation,
+  ) {
+    final completer = Completer<T>();
+    _brainGameCompletionMutationTail = _brainGameCompletionMutationTail.then((
+      _,
+    ) async {
+      try {
+        completer.complete(await operation());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
+  }
+
+  Future<void> setBrainGameCompletionReceipt(String json) {
+    final decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException(
+        'Brain-game completion receipt must be a JSON object.',
+      );
+    }
+    return _serializeBrainGameCompletionMutation(() async {
+      final saved = await _prefs.setString(
+        PrefKeys.brainGameCompletionReceipt,
+        json,
+      );
+      if (!saved) {
+        throw StateError('Could not persist brain-game completion receipt.');
+      }
+    });
+  }
+
+  Future<void> clearBrainGameCompletionReceipt() =>
+      _serializeBrainGameCompletionMutation(() async {
+        final removed = await _prefs.remove(
+          PrefKeys.brainGameCompletionReceipt,
+        );
+        if (!removed) {
+          throw StateError('Could not clear brain-game completion receipt.');
+        }
+      });
+
   // ── Accumulated brain-game time (Stroop / Schulte) ─────────────
   int get brainGameAccumulatedSeconds {
     final value = _read<int>(PrefKeys.brainGameAccumulatedSeconds);
@@ -232,6 +311,48 @@ class PreferencesManager {
   Future<void> setEyeBreakEnabled(bool enabled) async {
     final saved = await _prefs.setBool(PrefKeys.eyeBreakEnabled, enabled);
     if (!saved) throw StateError('Could not persist eye-break preference.');
+  }
+
+  // ── Session notification preferences ───────────────────────────
+  // Default true preserves the existing notification behavior for users
+  // upgrading from versions without per-feature notification controls.
+  bool get spendSessionNotificationsEnabled =>
+      _read<bool>(PrefKeys.spendSessionNotificationsEnabled) ?? true;
+
+  Future<void> setSpendSessionNotificationsEnabled(bool enabled) async {
+    final saved = await _prefs.setBool(
+      PrefKeys.spendSessionNotificationsEnabled,
+      enabled,
+    );
+    if (!saved) {
+      throw StateError('Could not persist Spend notification preference.');
+    }
+  }
+
+  bool get chessSessionNotificationsEnabled =>
+      _read<bool>(PrefKeys.chessSessionNotificationsEnabled) ?? true;
+
+  Future<void> setChessSessionNotificationsEnabled(bool enabled) async {
+    final saved = await _prefs.setBool(
+      PrefKeys.chessSessionNotificationsEnabled,
+      enabled,
+    );
+    if (!saved) {
+      throw StateError('Could not persist Chess notification preference.');
+    }
+  }
+
+  bool get skillSessionNotificationsEnabled =>
+      _read<bool>(PrefKeys.skillSessionNotificationsEnabled) ?? true;
+
+  Future<void> setSkillSessionNotificationsEnabled(bool enabled) async {
+    final saved = await _prefs.setBool(
+      PrefKeys.skillSessionNotificationsEnabled,
+      enabled,
+    );
+    if (!saved) {
+      throw StateError('Could not persist Skill notification preference.');
+    }
   }
 
   // ── Eye-break interval: 15, 20, or 30 minutes (Decision 15) ──

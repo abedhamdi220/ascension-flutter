@@ -874,6 +874,16 @@ void main() {
     expect(results.where((result) => result.error != null), hasLength(1));
     expect(sessionService.activeSession, isNotNull);
   });
+
+  test('finish-flow notifications are ignored after service disposal', () {
+    sessionService.dispose();
+
+    expect(
+      () => sessionService.requestFinishFlow('session-skill'),
+      returnsNormally,
+    );
+    expect(sessionService.consumeFinishFlowRequest('session-skill'), isFalse);
+  });
 }
 
 Map<String, dynamic> _activeJson({

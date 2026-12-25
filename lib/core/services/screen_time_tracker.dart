@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/domain/screen_time_accumulator.dart';
 import 'package:life_game/core/services/eye_break_notification_service.dart';
@@ -10,12 +11,18 @@ enum EyeBreakRequestOrigin { automaticReminder, interruptedSessionRecovery }
 
 class ScreenTimeTracker with WidgetsBindingObserver {
   ScreenTimeTracker({
-    required this._preferences,
+    required PreferencesManager preferences,
     ValueListenable<bool>? overlayVisibility,
-    this._monotonicNow,
-    this._notificationService,
-    this._restResetThreshold = const Duration(minutes: 2),
-  }) : _overlayVisibility = overlayVisibility {
+    Duration Function()? monotonicNow,
+    Clock? clock,
+    EyeBreakNotificationService? notificationService,
+    Duration restResetThreshold = const Duration(minutes: 2),
+  }) : _preferences = preferences,
+       _monotonicNow = monotonicNow,
+       _clock = clock ?? const SystemClock(),
+       _notificationService = notificationService,
+       _restResetThreshold = restResetThreshold,
+       _overlayVisibility = overlayVisibility {
     _overlaySuspended = overlayVisibility?.value ?? false;
     overlayVisibility?.addListener(_handleOverlayVisibilityChanged);
     final binding = WidgetsBinding.instance;
@@ -31,6 +38,7 @@ class ScreenTimeTracker with WidgetsBindingObserver {
   final PreferencesManager _preferences;
   final ValueListenable<bool>? _overlayVisibility;
   final Duration Function()? _monotonicNow;
+  final Clock _clock;
   final EyeBreakNotificationService? _notificationService;
   final Duration _restResetThreshold;
   final Stopwatch _stopwatch = Stopwatch()..start();
@@ -40,11 +48,15 @@ class ScreenTimeTracker with WidgetsBindingObserver {
   Timer? _timer;
   Timer? _retryTimer;
   Timer? _notificationPersistRetryTimer;
+  Timer? _breakCompletionAckRetryTimer;
   bool _isForeground = true;
   bool _overlaySuspended = false;
   bool _breakPending = false;
   bool _breakDispatched = false;
   bool _persistingBreakDue = false;
+  bool _breakCompletionAckPending = false;
+  bool _breakCompletionAckPersisted = false;
+  int _breakCompletionAckAttempts = 0;
   EyeBreakRequestOrigin? _breakOrigin;
   String? _recoverySessionId;
   String? _recoveryKind;
@@ -534,11 +546,58 @@ class ScreenTimeTracker with WidgetsBindingObserver {
     _accumulator.reset();
     final notifications = _notificationService;
     if (notifications != null) {
-      unawaited(notifications.ackBreakDue());
-      unawaited(notifications.cancelAlarmOnly());
-      unawaited(notifications.cancelNotification());
+      _breakCompletionAckPending = true;
+      _breakCompletionAckPersisted = false;
+      _breakCompletionAckAttempts = 0;
+      unawaited(_retryBreakCompletionAcknowledgement(notifications));
     }
     _sync();
+  }
+
+  Future<void> _retryBreakCompletionAcknowledgement(
+    EyeBreakNotificationService notifications,
+  ) async {
+    if (_disposed || !_breakCompletionAckPending) return;
+    _breakCompletionAckRetryTimer?.cancel();
+    _breakCompletionAckRetryTimer = null;
+
+    try {
+      if (!_breakCompletionAckPersisted) {
+        _breakCompletionAckPersisted = await notifications.ackBreakDue();
+        if (!_breakCompletionAckPersisted) {
+          throw StateError('Android did not confirm the Eye Break ACK.');
+        }
+      }
+
+      final cleanupResults = await Future.wait<bool>([
+        notifications.cancelAlarmOnly(),
+        notifications.cancelNotification(),
+      ]);
+      if (cleanupResults.every((result) => result)) {
+        _breakCompletionAckPending = false;
+        _breakCompletionAckPersisted = false;
+        _breakCompletionAckAttempts = 0;
+        return;
+      }
+      throw StateError('Android did not confirm complete Eye Break cleanup.');
+    } catch (error) {
+      if (!_disposed) {
+        debugPrint(
+          'Eye Break completion ACK/cleanup failed; a retry is scheduled: $error',
+        );
+        _breakCompletionAckAttempts++;
+        final delaySeconds = _breakCompletionAckAttempts >= 5
+            ? 30
+            : 1 << (_breakCompletionAckAttempts - 1);
+        _breakCompletionAckRetryTimer = Timer(
+          Duration(seconds: delaySeconds),
+          () {
+            _breakCompletionAckRetryTimer = null;
+            unawaited(_retryBreakCompletionAcknowledgement(notifications));
+          },
+        );
+      }
+    }
   }
 
   @override
@@ -624,6 +683,14 @@ class ScreenTimeTracker with WidgetsBindingObserver {
         restoreGeneration == _restoreGeneration &&
         expectedBreakGeneration == _breakGeneration;
 
+    // A completed break must be durably acknowledged before any pending
+    // native marker can be restored into a new in-memory break. If the native
+    // write failed, keep retrying the ACK instead of resurrecting stale UI.
+    if (_breakCompletionAckPending) {
+      await _retryBreakCompletionAcknowledgement(notifications);
+      if (!isCurrentRestore() || _breakCompletionAckPending) return;
+    }
+
     // Recovery obligations take precedence and survive a disabled reminder
     // preference. Automatic reminders remain optional and are acknowledged
     // when the user has disabled them or returned after a long rest.
@@ -659,9 +726,27 @@ class ScreenTimeTracker with WidgetsBindingObserver {
 
     final automaticDue = await notifications.hasAutomaticBreakDue();
     if (!isCurrentRestore()) return;
+    var automaticDueExpiredByRest = false;
+    if (automaticDue && _preferences.eyeBreakEnabled) {
+      final dueCreatedAtMs = await notifications
+          .getAutomaticBreakDueCreatedAtMs();
+      if (!isCurrentRestore()) return;
+      if (dueCreatedAtMs != null) {
+        final nowWallMs = _clock.now().toUtc().millisecondsSinceEpoch;
+        final restedForMs = nowWallMs - dueCreatedAtMs;
+        automaticDueExpiredByRest =
+            restedForMs >= _restResetThreshold.inMilliseconds;
+      }
+    }
+
+    // The in-memory background timestamp is lost when Android kills only the
+    // Flutter process. The durable native due timestamp closes that gap: after
+    // the same long-rest threshold, an automatic reminder is acknowledged;
+    // recovery breaks are checked above and are never expired this way.
     if (automaticDue &&
         _preferences.eyeBreakEnabled &&
-        !clearAutomaticDueOnLongRest) {
+        !clearAutomaticDueOnLongRest &&
+        !automaticDueExpiredByRest) {
       if (!_breakPending) {
         requestBreak(origin: EyeBreakRequestOrigin.automaticReminder);
       }
@@ -678,9 +763,16 @@ class ScreenTimeTracker with WidgetsBindingObserver {
     }
 
     if (automaticDue &&
-        (!_preferences.eyeBreakEnabled || clearAutomaticDueOnLongRest)) {
-      await notifications.ackAutomaticBreakDue();
+        (!_preferences.eyeBreakEnabled ||
+            clearAutomaticDueOnLongRest ||
+            automaticDueExpiredByRest)) {
+      final acknowledged = await notifications.ackAutomaticBreakDue();
       if (!isCurrentRestore()) return;
+      if (!acknowledged) {
+        // Do not hide the durable native reminder if acknowledging it failed.
+        // A later resume retries this recovery path.
+        return;
+      }
       await notifications.cancelNotification();
       if (!isCurrentRestore()) return;
     }
@@ -697,6 +789,8 @@ class ScreenTimeTracker with WidgetsBindingObserver {
     _retryTimer = null;
     _notificationPersistRetryTimer?.cancel();
     _notificationPersistRetryTimer = null;
+    _breakCompletionAckRetryTimer?.cancel();
+    _breakCompletionAckRetryTimer = null;
     _timer = null;
     _accumulator.pause(_now());
     _scopes.clear();

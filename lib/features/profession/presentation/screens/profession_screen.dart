@@ -215,10 +215,6 @@ class ProfessionScreen extends StatelessWidget {
                         context,
                         () => _addSkill(context, item.id),
                       ),
-                      onAddCharacteristic: () => _runAction(
-                        context,
-                        () => _addCharacteristic(context),
-                      ),
                       onRename: () => _runAction(
                         context,
                         () => _renameCharacteristic(context, item),

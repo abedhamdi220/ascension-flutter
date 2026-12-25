@@ -29,14 +29,11 @@ class TaskRepository {
         throw StateError('A task ID is empty or already exists: ${task.id}');
       }
     }
-    final written = <String>[];
+    final values = <String, TaskModel>{for (final task in items) task.id: task};
     try {
-      for (final task in items) {
-        written.add(task.id);
-        await _box.put(task.id, task);
-      }
+      await _box.putAll(values);
     } catch (_) {
-      await _box.deleteAll(written);
+      await _box.deleteAll(values.keys.toList(growable: false));
       rethrow;
     }
   }
@@ -63,14 +60,39 @@ class TaskRepository {
     }
 
     final previous = getForGoal(goalId);
-    try {
-      await deleteForGoal(goalId);
-      await insertAll(next);
-    } catch (_) {
-      await deleteForGoal(goalId);
-      for (final task in previous) {
-        await _box.put(task.id, task);
+    final previousById = <String, TaskModel>{
+      for (final task in previous) task.id: task,
+    };
+    final nextById = <String, TaskModel>{
+      for (final task in next) task.id: task,
+    };
+
+    // IDs are global across goals. Existing IDs from another goal must not be
+    // silently overwritten by a replacement batch.
+    for (final task in next) {
+      final existing = _box.get(task.id);
+      if (existing != null && existing.goalId != goalId) {
+        throw StateError('Task ${task.id} belongs to another goal.');
       }
+    }
+
+    final obsoleteIds = previousById.keys
+        .where((id) => !nextById.containsKey(id))
+        .toList(growable: false);
+    final introducedIds = nextById.keys
+        .where((id) => !previousById.containsKey(id))
+        .toList(growable: false);
+
+    try {
+      // Commit the replacement set in one Hive batch before cleaning old IDs.
+      await _box.putAll(nextById);
+      if (obsoleteIds.isNotEmpty) await _box.deleteAll(obsoleteIds);
+    } catch (_) {
+      // Best-effort rollback for ordinary write failures. A process kill cannot
+      // run rollback; putAll minimizes the partial-write window, but Hive does
+      // not provide a transaction spanning putAll + deleteAll.
+      if (introducedIds.isNotEmpty) await _box.deleteAll(introducedIds);
+      if (previousById.isNotEmpty) await _box.putAll(previousById);
       rethrow;
     }
   }
@@ -125,28 +147,29 @@ class TaskRepository {
         .where((task) => task.seriesId == seriesId)
         .toList(growable: false);
 
+    final updates = <String, TaskModel>{};
+    for (final task in seriesTasks) {
+      final isCompleted = task.done && !task.cancelled;
+      updates[task.id] = TaskModel(
+        id: task.id,
+        goalId: task.goalId,
+        title: task.title,
+        dayKey: task.dayKey,
+        done: isCompleted,
+        doneAt: isCompleted ? task.doneAt : null,
+        repeatDaily: false,
+        seriesId: null,
+        cancelled: !isCompleted,
+      );
+    }
+
     try {
-      for (final task in seriesTasks) {
-        final isCompleted = task.done && !task.cancelled;
-        await _box.put(
-          task.id,
-          TaskModel(
-            id: task.id,
-            goalId: task.goalId,
-            title: task.title,
-            dayKey: task.dayKey,
-            done: isCompleted,
-            doneAt: isCompleted ? task.doneAt : null,
-            repeatDaily: false,
-            seriesId: null,
-            cancelled: !isCompleted,
-          ),
-        );
-      }
+      await _box.putAll(updates);
     } catch (_) {
-      for (final task in seriesTasks) {
-        await _box.put(task.id, task);
-      }
+      final original = <String, TaskModel>{
+        for (final task in seriesTasks) task.id: task,
+      };
+      await _box.putAll(original);
       rethrow;
     }
   }

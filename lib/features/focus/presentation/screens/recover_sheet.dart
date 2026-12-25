@@ -47,17 +47,20 @@ class _RecoverSheetState extends State<RecoverSheet> {
     required String url,
   }) async {
     final focus = context.read<FocusController>();
+    if (focus.activeChessSession != null || focus.isBusy) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final uri = Uri.parse(url);
+    String? startedSessionId;
 
     try {
-      await focus.startChessSession(mode: mode, url: url);
+      final session = await focus.startChessSession(mode: mode, url: url);
+      startedSessionId = session.id;
       final launched = await launchUrl(
         uri,
         mode: LaunchMode.externalApplication,
       );
       if (!launched) {
-        await focus.discardChessSession();
+        await focus.discardChessSession(expectedSessionId: startedSessionId);
         if (mounted) {
           messenger?.showSnackBar(
             SnackBar(
@@ -67,7 +70,9 @@ class _RecoverSheetState extends State<RecoverSheet> {
         }
       }
     } catch (error) {
-      await focus.discardChessSession();
+      if (startedSessionId != null) {
+        await focus.discardChessSession(expectedSessionId: startedSessionId);
+      }
       if (!mounted) return;
       messenger?.showSnackBar(
         SnackBar(
@@ -105,7 +110,8 @@ class _RecoverSheetState extends State<RecoverSheet> {
 
   Future<void> _discardChessSession() async {
     final focus = context.read<FocusController>();
-    await focus.discardChessSession();
+    final sessionId = focus.activeChessSession?.id;
+    await focus.discardChessSession(expectedSessionId: sessionId);
   }
 
   static String _formatMmSs(int totalSeconds) {
@@ -201,23 +207,36 @@ class _RecoverSheetState extends State<RecoverSheet> {
               thresholdSeconds: chessThreshold,
             ),
             AppSizes.gapH8,
-            RecoverOptionTile(
-              title: 'Chess · Play',
-              subtitle: 'chess.com/play · 10 min = +10% focus',
-              icon: Icons.sports_esports_outlined,
-              trailingIcon: Icons.open_in_new_rounded,
-              onTap: () =>
-                  _openChessLink(mode: 'play', url: EconomyConfig.chessPlayUrl),
-            ),
-            AppSizes.gapH8,
-            RecoverOptionTile(
-              title: 'Chess · Training',
-              subtitle: 'lichess.org/study · 10 min = +10% focus',
-              icon: Icons.school_outlined,
-              trailingIcon: Icons.open_in_new_rounded,
-              onTap: () => _openChessLink(
-                mode: 'study',
-                url: EconomyConfig.lichessStudyUrl,
+            IgnorePointer(
+              ignoring: activeChess != null,
+              child: Opacity(
+                opacity: activeChess != null ? 0.5 : 1.0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    RecoverOptionTile(
+                      title: 'Chess · Play',
+                      subtitle: 'chess.com/play · 10 min = +10% focus',
+                      icon: Icons.sports_esports_outlined,
+                      trailingIcon: Icons.open_in_new_rounded,
+                      onTap: () => _openChessLink(
+                        mode: 'play',
+                        url: EconomyConfig.chessPlayUrl,
+                      ),
+                    ),
+                    AppSizes.gapH8,
+                    RecoverOptionTile(
+                      title: 'Chess · Training',
+                      subtitle: 'lichess.org/study · 10 min = +10% focus',
+                      icon: Icons.school_outlined,
+                      trailingIcon: Icons.open_in_new_rounded,
+                      onTap: () => _openChessLink(
+                        mode: 'study',
+                        url: EconomyConfig.lichessStudyUrl,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             AppSizes.gapH12,

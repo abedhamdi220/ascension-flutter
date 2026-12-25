@@ -72,18 +72,66 @@ class SkillChildTile extends StatelessWidget {
                   ?.copyWith(color: context.palette.muted),
             ),
             PopupMenuButton<String>(
+              position: PopupMenuPosition.under,
+              offset: Offset(0, AppSizes.s4),
+              icon: Icon(Icons.more_vert_rounded, color: context.palette.muted),
               onSelected: (value) {
                 if (value == 'rename') onRename();
                 if (value == 'delete') onDelete();
               },
               itemBuilder: (_) => [
-                PopupMenuItem(
+                PopupMenuItem<String>(
                   value: 'rename',
-                  child: Text(strings.commonRename),
+                  height: AppSizes.scale(42),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.edit_outlined,
+                        size: AppSizes.scale(18),
+                        color: context.palette.onSurface.withValues(
+                          alpha: 0.85,
+                        ),
+                      ),
+                      SizedBox(width: AppSizes.scale(10)),
+                      Flexible(
+                        child: Text(
+                          strings.commonRename,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: context.palette.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                PopupMenuItem(
+                PopupMenuDivider(height: AppSizes.s8),
+                PopupMenuItem<String>(
                   value: 'delete',
-                  child: Text(strings.commonDelete),
+                  height: AppSizes.scale(42),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.delete_outline_rounded,
+                        size: AppSizes.scale(18),
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      SizedBox(width: AppSizes.scale(10)),
+                      Flexible(
+                        child: Text(
+                          strings.commonDelete,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.error,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -209,6 +257,7 @@ class FoundationTimerPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final strings = AppStrings.instance;
     final safeRemainder = remainderSeconds
@@ -220,20 +269,12 @@ class FoundationTimerPanel extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(AppSizes.s14),
       decoration: BoxDecoration(
-        color: isDark
-            ? SkillsPalette.skillSessionCardBackground
-            : SkillsPalette.skillDetailPanelLight,
+        color: palette.cardBackground,
         borderRadius: BorderRadius.circular(AppSizes.scale(15)),
-        border: Border.all(
-          color: isDark
-              ? SkillsPalette.skillSessionCardBorder
-              : SkillsPalette.skillDetailPanelLightBorder,
-        ),
+        border: Border.all(color: palette.cardBorder),
         boxShadow: [
           BoxShadow(
-            color: isDark
-                ? SkillsPalette.skillSessionScrim
-                : AppColors.focusButtonLightShadow,
+            color: AppColors.black.withValues(alpha: isDark ? 0.24 : 0.08),
             blurRadius: 18,
             offset: Offset(0, 7),
           ),
@@ -248,9 +289,7 @@ class FoundationTimerPanel extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: isDark
-                  ? SkillsPalette.skillSessionMuted
-                  : AppColors.foundationIntroMetaLight,
+              color: palette.muted,
               fontSize: AppSizes.font(10, min: 9.5, max: 10.5),
               fontWeight: FontWeight.w500,
             ),
@@ -263,18 +302,10 @@ class FoundationTimerPanel extends StatelessWidget {
               strokeWidth: AppSizes.scale(10),
               innerInset: AppSizes.scale(16),
               showGlow: false,
-              color: isDark
-                  ? AppColors.skillSessionRingProgress
-                  : SkillsPalette.skillDetailRingLight,
-              trackColor: isDark
-                  ? AppColors.skillSessionRingTrack
-                  : SkillsPalette.skillDetailRingLightTrack,
-              innerColor: isDark
-                  ? AppColors.skillSessionRingCenter
-                  : SkillsPalette.skillDetailRingLightCenter,
-              borderColor: isDark
-                  ? AppColors.skillSessionRingBorder
-                  : AppColors.focusSpendRingBorderLight,
+              color: palette.gold,
+              trackColor: palette.track,
+              innerColor: palette.surface,
+              borderColor: palette.outline,
               borderWidth: AppSizes.scale(1),
               child: Padding(
                 padding: EdgeInsets.all(AppSizes.s8),
@@ -286,9 +317,7 @@ class FoundationTimerPanel extends StatelessWidget {
                       Text(
                         _formatDuration(safeRemainder),
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: isDark
-                              ? SkillsPalette.skillSessionText
-                              : SkillsPalette.skillDetailRingLightText,
+                          color: palette.onSurface,
                           fontSize: AppSizes.font(34, min: 28, max: 36),
                           fontWeight: FontWeight.w700,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -299,9 +328,7 @@ class FoundationTimerPanel extends StatelessWidget {
                         '${strings.sessionNextPoint} ${_formatDuration(nextPointSeconds)}',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: isDark
-                              ? SkillsPalette.skillSessionMuted
-                              : AppColors.foundationIntroMetaLight,
+                          color: palette.muted,
                           fontSize: AppSizes.font(9.5, min: 9, max: 10),
                         ),
                       ),
@@ -316,9 +343,7 @@ class FoundationTimerPanel extends StatelessWidget {
             'Every 10 minutes of active practice = 1 point',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: isDark
-                  ? SkillsPalette.skillSessionMuted
-                  : AppColors.foundationIntroMetaLight,
+              color: palette.muted,
               fontSize: AppSizes.font(10, min: 9, max: 10.5),
               height: 1.35,
             ),

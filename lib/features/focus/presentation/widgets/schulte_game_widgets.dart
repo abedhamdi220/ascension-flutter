@@ -49,6 +49,14 @@ class SchulteGameAppBar extends StatelessWidget implements PreferredSizeWidget {
         PopupMenuButton<int>(
           tooltip: 'Grid size',
           color: menuColor,
+          surfaceTintColor: Colors.transparent,
+          elevation: 6,
+          position: PopupMenuPosition.under,
+          offset: const Offset(0, 4),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: outlineColor),
+          ),
           onSelected: onGridSizeSelected,
           itemBuilder: (context) => gridOptions
               .map(

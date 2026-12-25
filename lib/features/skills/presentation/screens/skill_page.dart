@@ -152,16 +152,20 @@ class _SkillPageState extends State<SkillPage> {
       messenger = ScaffoldMessenger.maybeOf(context);
 
       final isFoundationSkill = skill.kind == SkillKindEnum.foundation;
-      createdSession = await sessionService.startSession(
+      final startedSession = await sessionService.startSession(
         skillId: skill.id,
         activity: isFoundationSkill ? null : _selectedActivity,
         activityKey: isFoundationSkill ? null : _selectedActivityKey,
       );
+      // Keep a nullable copy only for best-effort cleanup in the catch block.
+      // Use the non-null local for navigation so Dart can prove the session
+      // exists after startSession completes successfully.
+      createdSession = startedSession;
 
       // Both the owning page and its Navigator must still be alive. A nested
       // route can keep the Navigator mounted after this page was removed.
       if (!mounted || !navigator.mounted) {
-        await sessionService.discardActiveSessionIfMatches(createdSession.id);
+        await sessionService.discardActiveSessionIfMatches(startedSession.id);
         return;
       }
 
@@ -169,12 +173,12 @@ class _SkillPageState extends State<SkillPage> {
         MaterialPageRoute<SessionCompletion>(
           settings: RouteSettings(
             name: '/skill-session',
-            arguments: createdSession!.id,
+            arguments: startedSession.id,
           ),
           builder: (_) => SkillSessionScreen(
             skillId: skill.id,
             skillName: skillName,
-            sessionId: createdSession!.id,
+            sessionId: startedSession.id,
           ),
         ),
       );
@@ -455,11 +459,12 @@ class _SkillPageState extends State<SkillPage> {
                             Row(
                               textDirection: TextDirection.ltr,
                               children: [
-                                Text(
-                                  '$currentLevelXp / $nextLevelXp XP',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.labelSmall
+                                Expanded(
+                                  child: Text(
+                                    '$currentLevelXp / $nextLevelXp XP',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.labelSmall
                                       ?.copyWith(
                                         color: isDark
                                             ? SkillsPalette.skillDetailXpText
@@ -472,10 +477,12 @@ class _SkillPageState extends State<SkillPage> {
                                         ),
                                         fontWeight: FontWeight.w600,
                                       ),
+                                  ),
                                 ),
-                                const Spacer(),
+                                const SizedBox(width: 4),
                                 Text(
                                   '${(progress * 100).round()}%',
+                                  maxLines: 1,
                                   style: Theme.of(context).textTheme.labelSmall
                                       ?.copyWith(
                                         color: isDark
@@ -549,15 +556,9 @@ class _SkillPageState extends State<SkillPage> {
                   Container(
                     padding: EdgeInsets.all(AppSizes.s12),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? SkillsPalette.skillDetailPanelDark
-                          : SkillsPalette.skillDetailPanelLight,
+                      color: palette.cardBackground,
                       borderRadius: BorderRadius.circular(AppSizes.scale(14)),
-                      border: Border.all(
-                        color: isDark
-                            ? SkillsPalette.skillDetailPanelDarkBorder
-                            : SkillsPalette.skillDetailPanelLightBorder,
-                      ),
+                      border: Border.all(color: palette.cardBorder),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -571,10 +572,7 @@ class _SkillPageState extends State<SkillPage> {
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.titleSmall
                                     ?.copyWith(
-                                      color: isDark
-                                          ? AppColors.foundationSectionTitleDark
-                                          : AppColors
-                                                .foundationSectionTitleLight,
+                                      color: palette.textPrimary,
                                       fontSize: AppSizes.font(
                                         12,
                                         min: 11,
@@ -589,9 +587,7 @@ class _SkillPageState extends State<SkillPage> {
                               'Choose one',
                               style: Theme.of(context).textTheme.labelSmall
                                   ?.copyWith(
-                                    color: isDark
-                                        ? AppColors.foundationIntroMetaDark
-                                        : AppColors.foundationIntroMetaLight,
+                                    color: palette.muted,
                                     fontSize: AppSizes.font(
                                       10,
                                       min: 9,
@@ -606,11 +602,7 @@ class _SkillPageState extends State<SkillPage> {
                           Text(
                             strings.skillActivityHint,
                             style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: isDark
-                                      ? AppColors.foundationIntroMetaDark
-                                      : AppColors.foundationIntroMetaLight,
-                                ),
+                                ?.copyWith(color: palette.textMuted),
                           )
                         else
                           Wrap(

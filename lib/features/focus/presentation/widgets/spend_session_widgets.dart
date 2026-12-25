@@ -28,10 +28,10 @@ class SpendAttentionBar extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final marker =
-              (constraints.maxWidth *
-                      (1 - attention / EconomyConfig.maxAttention))
-                  .clamp(0.0, constraints.maxWidth)
-                  .toDouble();
+          (constraints.maxWidth *
+              (1 - attention / EconomyConfig.maxAttention))
+              .clamp(0.0, constraints.maxWidth)
+              .toDouble();
 
           return Stack(
             clipBehavior: Clip.none,
@@ -150,33 +150,45 @@ class SpendTimerRing extends StatelessWidget {
                           : AppColors.focusSpendRingCenterDark,
                       shape: BoxShape.circle,
                     ),
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            isOvertime
-                                ? '+${_formatSpendDuration(displaySeconds)}'
-                                : _formatSpendDuration(displaySeconds),
-                            textDirection: TextDirection.ltr,
-                            style: Theme.of(context).textTheme.headlineLarge
-                                ?.copyWith(
+                    child: Padding(
+                      padding: EdgeInsets.all(AppSizes.s16),
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                isOvertime
+                                    ? '+${_formatSpendDuration(displaySeconds)}'
+                                    : _formatSpendDuration(displaySeconds),
+                                maxLines: 1,
+                                softWrap: false,
+                                textDirection: TextDirection.ltr,
+                                style: Theme.of(context).textTheme.headlineLarge
+                                    ?.copyWith(
                                   fontSize: 44,
                                   color: isLightTheme
-                                      ? AppColors.surfacePanelLightForeground
-                                      : AppColors.surfacePanelDarkForeground,
+                                      ? AppColors
+                                      .surfacePanelLightForeground
+                                      : AppColors
+                                      .surfacePanelDarkForeground,
                                   fontWeight: FontWeight.w700,
                                 ),
+                              ),
+                              Text(
+                                isOvertime
+                                    ? 'overtime · ${_formatSpendDuration(targetSeconds)}'
+                                    : 'left of ${_formatSpendDuration(targetSeconds)}',
+                                maxLines: 1,
+                                softWrap: false,
+                                textDirection: TextDirection.ltr,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: mutedColor, fontSize: 13),
+                              ),
+                            ],
                           ),
-                          Text(
-                            isOvertime
-                                ? 'overtime · ${_formatSpendDuration(targetSeconds)}'
-                                : 'left of ${_formatSpendDuration(targetSeconds)}',
-                            textDirection: TextDirection.ltr,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: mutedColor, fontSize: 13),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
@@ -288,7 +300,7 @@ class _SpendRingPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SpendRingPainter oldDelegate) =>
       oldDelegate.progress != progress ||
-      oldDelegate.isLightTheme != isLightTheme;
+          oldDelegate.isLightTheme != isLightTheme;
 }
 
 class _SpendAttentionSegment extends StatelessWidget {

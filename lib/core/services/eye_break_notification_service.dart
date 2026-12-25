@@ -3,277 +3,211 @@ import 'package:flutter/services.dart';
 
 import 'notification_tap_event.dart';
 
+enum EyeBreakNotificationFailureKind {
+  /// The native channel is not registered (expected on unsupported platforms
+  /// and in tests that do not install a channel handler).
+  missingPlugin,
+
+  /// Android registered the channel but an operation failed inside the native
+  /// implementation (for example AlarmManager or persistence failure).
+  platformFailure,
+}
+
+@immutable
+class EyeBreakNotificationFailure {
+  const EyeBreakNotificationFailure({
+    required this.operation,
+    required this.kind,
+    this.code,
+    this.message,
+  });
+
+  final String operation;
+  final EyeBreakNotificationFailureKind kind;
+  final String? code;
+  final String? message;
+}
+
+typedef EyeBreakNotificationFailureReporter = void Function(
+  EyeBreakNotificationFailure failure,
+);
+
 /// Lightweight MethodChannel bridge for scheduling status-bar Eye Break
 /// notifications when the user moves outside the app on Android.
+///
+/// The public methods intentionally retain their safe fallback return values.
+/// [onFailure] provides structured diagnostics so callers and tests can tell
+/// an unavailable native plugin from an actual Android platform failure.
 class EyeBreakNotificationService {
-  const EyeBreakNotificationService({MethodChannel? channel})
+  const EyeBreakNotificationService({MethodChannel? channel, this.onFailure})
     : _channel = channel ?? const MethodChannel(_channelName);
 
   static const String _channelName = 'com.example.game/eye_break_notification';
 
   final MethodChannel _channel;
+  final EyeBreakNotificationFailureReporter? onFailure;
 
-  Future<bool> requestPermission() async {
+  Future<T?> _invoke<T>(String operation, [Object? arguments]) async {
     try {
-      final granted = await _channel.invokeMethod<bool>('requestPermission');
-      return granted ?? false;
-    } on MissingPluginException {
-      return false;
-    } on PlatformException {
-      return false;
+      return await _channel.invokeMethod<T>(operation, arguments);
+    } on MissingPluginException catch (error) {
+      _reportFailure(
+        EyeBreakNotificationFailure(
+          operation: operation,
+          kind: EyeBreakNotificationFailureKind.missingPlugin,
+          message: error.message,
+        ),
+      );
+      return null;
+    } on PlatformException catch (error) {
+      final failure = EyeBreakNotificationFailure(
+        operation: operation,
+        kind: EyeBreakNotificationFailureKind.platformFailure,
+        code: error.code,
+        message: error.message ?? error.details?.toString(),
+      );
+      _reportFailure(failure);
+      debugPrint(
+        'EyeBreakNotificationService.$operation failed on platform '
+        '[${error.code}]: ${error.message ?? error.details ?? error}',
+      );
+      return null;
     }
   }
 
-  Future<void> schedule({required int delaySeconds}) async {
+  void _reportFailure(EyeBreakNotificationFailure failure) {
+    if (failure.kind == EyeBreakNotificationFailureKind.missingPlugin &&
+        onFailure == null) {
+      debugPrint(
+        'EyeBreakNotificationService.${failure.operation} unavailable: '
+        'the native MethodChannel is not registered.',
+      );
+    }
     try {
-      await _channel.invokeMethod<void>('schedule', <String, Object>{
+      onFailure?.call(failure);
+    } catch (error, stackTrace) {
+      debugPrint(
+        'EyeBreakNotificationService diagnostic callback failed: '
+        '$error\n$stackTrace',
+      );
+    }
+  }
+
+  Future<bool> requestPermission() async =>
+      await _invoke<bool>('requestPermission') ?? false;
+
+  Future<bool> schedule({required int delaySeconds}) async =>
+      await _invoke<bool>('schedule', <String, Object>{
         'delaySeconds': delaySeconds < 0 ? 0 : delaySeconds,
-      });
-    } on MissingPluginException {
-      // Safe no-op outside Android runtime.
-    } on PlatformException catch (error) {
-      debugPrint('EyeBreakNotificationService.schedule failed: $error');
-    }
-  }
+      }) ??
+      false;
 
-  Future<void> setEnabled(bool enabled) async {
-    try {
-      await _channel.invokeMethod<void>('setEnabled', <String, Object>{
-        'enabled': enabled,
-      });
-    } on MissingPluginException {
-      // Safe no-op outside Android runtime.
-    } on PlatformException catch (error) {
-      debugPrint('EyeBreakNotificationService.setEnabled failed: $error');
-    }
-  }
+  Future<bool> setEnabled(bool enabled) async =>
+      await _invoke<bool>('setEnabled', <String, Object>{'enabled': enabled}) ??
+      false;
 
   /// Cancels only the scheduled AlarmManager trigger, leaving any visible
   /// status-bar notification intact until explicitly dismissed.
-  Future<void> cancelAlarmOnly() async {
-    try {
-      await _channel.invokeMethod<void>('cancelAlarmOnly');
-    } on MissingPluginException {
-      // Safe no-op outside Android runtime.
-    } on PlatformException catch (error) {
-      debugPrint('EyeBreakNotificationService.cancelAlarmOnly failed: $error');
-    }
-  }
+  Future<bool> cancelAlarmOnly() async =>
+      await _invoke<bool>('cancelAlarmOnly') ?? false;
 
   /// Dismisses any visible Eye Break status-bar notification without clearing
   /// persisted due flags.
-  Future<void> cancelNotification() async {
-    try {
-      await _channel.invokeMethod<void>('cancelNotification');
-    } on MissingPluginException {
-      // Safe no-op outside Android runtime.
-    } on PlatformException catch (error) {
-      debugPrint(
-        'EyeBreakNotificationService.cancelNotification failed: $error',
-      );
-    }
+  Future<bool> cancelNotification() async =>
+      await _invoke<bool>('cancelNotification') ?? false;
+
+  Future<bool> cancel() async => await _invoke<bool>('cancel') ?? false;
+
+  Future<bool> markBreakDue() async =>
+      await _invoke<bool>('markBreakDue') ?? false;
+
+  Future<bool> hasBreakDue() async =>
+      await _invoke<bool>('hasBreakDue') ?? false;
+
+  Future<bool> hasAutomaticBreakDue() async =>
+      await _invoke<bool>('hasAutomaticBreakDue') ?? false;
+
+  /// Wall-clock timestamp at which Android persisted the current automatic
+  /// Eye Break obligation. This lets a fresh Flutter process distinguish a
+  /// long rest from an interrupted foreground session without relying on the
+  /// lost in-memory background timestamp.
+  Future<int?> getAutomaticBreakDueCreatedAtMs() async {
+    final createdAt = await _invoke<int>('getAutomaticBreakDueCreatedAtMs');
+    return createdAt != null && createdAt > 0 ? createdAt : null;
   }
 
-  Future<void> cancel() async {
-    try {
-      await _channel.invokeMethod<void>('cancel');
-    } on MissingPluginException {
-      // Safe no-op outside Android runtime.
-    } on PlatformException catch (error) {
-      debugPrint('EyeBreakNotificationService.cancel failed: $error');
-    }
-  }
-
-  Future<bool> markBreakDue() async {
-    try {
-      final persisted = await _channel.invokeMethod<bool>('markBreakDue');
-      return persisted ?? false;
-    } on MissingPluginException {
-      // There is no Android notification store on non-Android platforms.
-      return false;
-    } on PlatformException catch (error) {
-      debugPrint('EyeBreakNotificationService.markBreakDue failed: $error');
-      return false;
-    }
-  }
-
-  Future<bool> hasBreakDue() async {
-    try {
-      final due = await _channel.invokeMethod<bool>('hasBreakDue');
-      return due ?? false;
-    } on MissingPluginException {
-      return false;
-    } on PlatformException {
-      return false;
-    }
-  }
-
-  Future<bool> hasAutomaticBreakDue() async {
-    try {
-      final due = await _channel.invokeMethod<bool>('hasAutomaticBreakDue');
-      return due ?? false;
-    } on MissingPluginException {
-      return false;
-    } on PlatformException {
-      return false;
-    }
-  }
-
-  Future<bool> hasRecoveryBreakDue() async {
-    try {
-      final due = await _channel.invokeMethod<bool>('hasRecoveryBreakDue');
-      return due ?? false;
-    } on MissingPluginException {
-      return false;
-    } on PlatformException {
-      return false;
-    }
-  }
+  Future<bool> hasRecoveryBreakDue() async =>
+      await _invoke<bool>('hasRecoveryBreakDue') ?? false;
 
   Future<String?> getRecoverySessionId() async {
-    try {
-      final sessionId = await _channel.invokeMethod<String>(
-        'getRecoverySessionId',
-      );
-      return sessionId == null || sessionId.isEmpty ? null : sessionId;
-    } on MissingPluginException {
-      return null;
-    } on PlatformException {
-      return null;
-    }
+    final sessionId = await _invoke<String>('getRecoverySessionId');
+    return sessionId == null || sessionId.isEmpty ? null : sessionId;
   }
 
   Future<bool> markRecoveryBreakDue({String? sessionId, String? kind}) async {
-    try {
-      final args = <String, Object>{
-        if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
-        if (kind != null && kind.isNotEmpty) 'kind': kind,
-      };
-      final persisted = await _channel.invokeMethod<bool>(
-        'markRecoveryBreakDue',
-        args.isEmpty ? null : args,
-      );
-      return persisted ?? false;
-    } on MissingPluginException {
-      return false;
-    } on PlatformException catch (error) {
-      debugPrint(
-        'EyeBreakNotificationService.markRecoveryBreakDue failed: $error',
-      );
-      return false;
-    }
+    final args = <String, Object>{
+      if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
+      if (kind != null && kind.isNotEmpty) 'kind': kind,
+    };
+    return await _invoke<bool>(
+          'markRecoveryBreakDue',
+          args.isEmpty ? null : args,
+        ) ??
+        false;
   }
 
   Future<bool> clearRecoveryBreakDue({String? sessionId}) async {
-    try {
-      final args = <String, Object>{
-        if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
-      };
-      final cleared = await _channel.invokeMethod<bool>(
-        'clearRecoveryBreakDue',
-        args.isEmpty ? null : args,
-      );
-      return cleared ?? false;
-    } on MissingPluginException {
-      return false;
-    } on PlatformException catch (error) {
-      debugPrint(
-        'EyeBreakNotificationService.clearRecoveryBreakDue failed: $error',
-      );
-      return false;
-    }
+    final args = <String, Object>{
+      if (sessionId != null && sessionId.isNotEmpty) 'sessionId': sessionId,
+    };
+    return await _invoke<bool>(
+          'clearRecoveryBreakDue',
+          args.isEmpty ? null : args,
+        ) ??
+        false;
   }
 
-  Future<bool> ackAutomaticBreakDue() async {
-    try {
-      final acknowledged = await _channel.invokeMethod<bool>(
-        'ackAutomaticBreakDue',
-      );
-      return acknowledged ?? false;
-    } on MissingPluginException {
-      return false;
-    } on PlatformException catch (error) {
-      debugPrint(
-        'EyeBreakNotificationService.ackAutomaticBreakDue failed: $error',
-      );
-      return false;
-    }
-  }
+  Future<bool> ackAutomaticBreakDue() async =>
+      await _invoke<bool>('ackAutomaticBreakDue') ?? false;
 
-  Future<void> ackBreakDue() async {
-    try {
-      await _channel.invokeMethod<void>('ackBreakDue');
-    } on MissingPluginException {
-      // Safe no-op outside Android runtime.
-    } on PlatformException catch (error) {
-      debugPrint('EyeBreakNotificationService.ackBreakDue failed: $error');
-    }
-  }
+  Future<bool> ackBreakDue() async =>
+      await _invoke<bool>('ackBreakDue') ?? false;
 
-  Future<bool> consumeBreakDue() async {
-    try {
-      final due = await _channel.invokeMethod<bool>('consumeBreakDue');
-      return due ?? false;
-    } on MissingPluginException {
-      return false;
-    } on PlatformException {
-      return false;
-    }
-  }
+  Future<bool> consumeBreakDue() async =>
+      await _invoke<bool>('consumeBreakDue') ?? false;
 
-  Future<void> showNow({bool isRecovery = false}) async {
-    try {
-      await _channel.invokeMethod<void>('showNow', <String, Object>{
+  Future<bool> showNow({bool isRecovery = false}) async =>
+      await _invoke<bool>('showNow', <String, Object>{
         'isRecovery': isRecovery,
-      });
-    } on MissingPluginException {
-      // Safe no-op outside Android runtime.
-    } on PlatformException catch (error) {
-      debugPrint('EyeBreakNotificationService.showNow failed: $error');
-    }
-  }
+      }) ??
+      false;
 
   Future<List<NotificationTapEvent>> peekPendingNotificationTaps() async {
-    try {
-      final raw = await _channel.invokeMethod<List<dynamic>>(
-        'peekPendingNotificationTaps',
-      );
-      if (raw == null) return const [];
-      return raw
-          .map((entry) {
-            if (entry is! Map) return null;
-            final id = entry['id'];
-            final payload = entry['payload'];
-            if (id is! String ||
-                id.isEmpty ||
-                payload is! String ||
-                payload.isEmpty) {
-              return null;
-            }
-            return NotificationTapEvent(id: id, payload: payload);
-          })
-          .whereType<NotificationTapEvent>()
-          .toList(growable: false);
-    } on MissingPluginException {
-      return const [];
-    } on PlatformException {
-      return const [];
-    }
+    final raw = await _invoke<List<dynamic>>('peekPendingNotificationTaps');
+    if (raw == null) return const [];
+    return raw
+        .map((entry) {
+          if (entry is! Map) return null;
+          final id = entry['id'];
+          final payload = entry['payload'];
+          if (id is! String ||
+              id.isEmpty ||
+              payload is! String ||
+              payload.isEmpty) {
+            return null;
+          }
+          return NotificationTapEvent(id: id, payload: payload);
+        })
+        .whereType<NotificationTapEvent>()
+        .toList(growable: false);
   }
 
   Future<bool> acknowledgeNotificationTap(String id) async {
     if (id.isEmpty) return false;
-    try {
-      final acknowledged = await _channel.invokeMethod<bool>(
-        'ackNotificationTap',
-        <String, Object>{'id': id},
-      );
-      return acknowledged ?? false;
-    } on MissingPluginException {
-      return false;
-    } on PlatformException {
-      return false;
-    }
+    return await _invoke<bool>('ackNotificationTap', <String, Object>{
+          'id': id,
+        }) ??
+        false;
   }
 
   void setOnNotificationTap(

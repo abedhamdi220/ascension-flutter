@@ -183,7 +183,12 @@ void main() {
             .where((call) => call.method == 'cancelSession')
             .map((call) => (call.arguments as Map)['kind'])
             .toSet(),
-        containsAll({'spend_target', 'spend_cap'}),
+        containsAll({
+          'spend_target',
+          'spend_cap',
+          'spend_target_heads_up',
+          'spend_cap_heads_up',
+        }),
       );
       expect(
         notificationCalls.any((call) => call.method == 'cancelLiveChronometer'),
@@ -214,6 +219,20 @@ void main() {
         )['delaySeconds'],
         EconomyConfig.maxSpendSessionSeconds - 200,
       );
+      expect(
+        schedules.singleWhere(
+          (args) => args['kind'] == 'spend_target_heads_up',
+        )['delaySeconds'],
+        400 - EconomyConfig.spendTargetHeadsUpSeconds,
+      );
+      expect(
+        schedules.singleWhere(
+          (args) => args['kind'] == 'spend_cap_heads_up',
+        )['delaySeconds'],
+        EconomyConfig.maxSpendSessionSeconds -
+            200 -
+            EconomyConfig.sessionCapHeadsUpSeconds,
+      );
       final live =
           notificationCalls
                   .singleWhere((call) => call.method == 'showLiveChronometer')
@@ -221,6 +240,118 @@ void main() {
               as Map;
       expect(live['sessionId'], sessionId);
       expect(live['countDown'], isTrue);
+    },
+  );
+
+  test(
+    'Spend target completion requests one immediate Android alert',
+    () async {
+      const activity = SpendItemModel(
+        id: 'spend-target-alert',
+        presetKey: 'spend-target-alert',
+        name: 'Reading',
+        lossPer10Min: 5,
+        archived: false,
+        order: 0,
+      );
+      await spendRepository.save(activity);
+      await controller.startSpend(item: activity, targetSeconds: 5);
+      final sessionId = controller.activeSpendSession!.id;
+
+      notificationCalls.clear();
+      manualClock.advance(const Duration(seconds: 5));
+      expect(
+        await controller.pauseSpendSessionIfRunning(
+          reason: SpendPauseReason.targetReached,
+          expectedSessionId: sessionId,
+        ),
+        isTrue,
+      );
+
+      final completionCall = notificationCalls.singleWhere(
+        (call) => call.method == 'notifySpendTargetReached',
+      );
+      expect(completionCall.arguments, {
+        'sessionId': sessionId,
+        'itemName': 'Reading',
+      });
+      expect(
+        notificationCalls
+            .where((call) => call.method == 'cancelSession')
+            .any((call) => (call.arguments as Map)['kind'] == 'spend_target'),
+        isFalse,
+      );
+      expect(
+        notificationCalls
+            .where((call) => call.method == 'cancelSession')
+            .map((call) => (call.arguments as Map)['kind']),
+        containsAll({'spend_cap', 'spend_cap_heads_up'}),
+      );
+      expect(
+        notificationCalls.any((call) => call.method == 'cancelLiveChronometer'),
+        isTrue,
+      );
+      expect(
+        controller.activeSpendSession!.pauseReason,
+        SpendPauseReason.targetReached,
+      );
+    },
+  );
+
+  test(
+    'Spend target equal to the hard cap delivers the cap completion alert',
+    () async {
+      const activity = SpendItemModel(
+        id: 'spend-hard-cap-alert',
+        presetKey: 'spend-hard-cap-alert',
+        name: 'Long session',
+        lossPer10Min: 5,
+        archived: false,
+        order: 0,
+      );
+      await spendRepository.save(activity);
+      await controller.startSpend(
+        item: activity,
+        targetSeconds: EconomyConfig.maxSpendSessionSeconds,
+      );
+      final sessionId = controller.activeSpendSession!.id;
+
+      notificationCalls.clear();
+      manualClock.advance(
+        Duration(seconds: EconomyConfig.maxSpendSessionSeconds),
+      );
+      expect(
+        await controller.pauseSpendSessionIfRunning(
+          reason: SpendPauseReason.targetReached,
+          expectedSessionId: sessionId,
+        ),
+        isTrue,
+      );
+
+      expect(
+        notificationCalls.any(
+          (call) => call.method == 'notifySpendTargetReached',
+        ),
+        isFalse,
+      );
+      final capSchedule = notificationCalls.singleWhere(
+        (call) =>
+            call.method == 'scheduleSession' &&
+            (call.arguments as Map)['kind'] == 'spend_cap',
+      );
+      expect((capSchedule.arguments as Map)['delaySeconds'], 0);
+      expect(
+        notificationCalls
+            .where((call) => call.method == 'cancelSession')
+            .any((call) => (call.arguments as Map)['kind'] == 'spend_cap'),
+        isFalse,
+      );
+      expect(
+        notificationCalls
+            .where((call) => call.method == 'cancelSession')
+            .any((call) => (call.arguments as Map)['kind'] == 'spend_target'),
+        isTrue,
+      );
     },
   );
 
@@ -246,7 +377,7 @@ void main() {
         notificationCalls
             .where((call) => call.method == 'cancelSession')
             .map((call) => (call.arguments as Map)['kind']),
-        contains('chess_check_in'),
+        containsAll({'chess_check_in', 'chess_cap', 'chess_cap_heads_up'}),
       );
 
       notificationCalls.clear();
@@ -267,7 +398,7 @@ void main() {
         notificationCalls
             .where((call) => call.method == 'scheduleSession')
             .map((call) => (call.arguments as Map)['kind']),
-        contains('chess_cap'),
+        containsAll({'chess_cap', 'chess_cap_heads_up'}),
       );
       expect(
         notificationCalls.any((call) => call.method == 'showLiveChronometer'),

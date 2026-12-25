@@ -28,7 +28,8 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
     required this._preferences,
     required this._clock,
     this._snapshotRepository,
-  }) {
+    Future<void> Function(String dayKey)? persistLastReportDay,
+  }) : _persistLastReportDayOverride = persistLastReportDay {
     _subscriptions = [
       _pointsRepository.watchChanges().listen((_) => _notifyChanged()),
       _attentionRepository.watchChanges().listen((_) => _notifyChanged()),
@@ -49,6 +50,7 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
   final PreferencesManager _preferences;
   final GuardedClock _clock;
   final DailyRankSnapshotRepository? _snapshotRepository;
+  final Future<void> Function(String dayKey)? _persistLastReportDayOverride;
   late final List<StreamSubscription<void>> _subscriptions;
   Future<String?>? _dayCheck;
   String? _lastReportCheckedInMemory;
@@ -57,10 +59,9 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
   String get todayDayKey => DayKey.of(_clock.now());
 
   DailyRankSnapshotModel _resolveRequirementsSnapshot(String dayKey) {
-    final current = _preferences.dailyTierRequirements;
-    final isToday = dayKey == todayDayKey;
     final repo = _snapshotRepository;
-    if (isToday || repo == null) {
+    if (repo == null) {
+      final current = _preferences.dailyTierRequirements;
       return DailyRankSnapshotModel(
         dayKey: dayKey,
         epicMinSalesCents: current.epicMinSalesCents,
@@ -68,18 +69,31 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
         recordedAt: _clock.now().millisecondsSinceEpoch,
       );
     }
+
     final existing = repo.getByDay(dayKey);
     if (existing != null) return existing;
-    // Historical days prior to snapshot tracking freeze on the launch defaults
-    // rather than retroactively inheriting today's edited settings.
-    const defaults = DailyTierRequirements.defaults();
+
+    // Freeze each day on its first report calculation. Today's first snapshot
+    // uses the user's current settings; a missing historical snapshot uses the
+    // documented launch defaults. Settings changes later in the current day
+    // explicitly replace today's snapshot through SettingsController.
+    final requirements = dayKey == todayDayKey
+        ? _preferences.dailyTierRequirements
+        : const DailyTierRequirements.defaults();
     final created = DailyRankSnapshotModel(
       dayKey: dayKey,
-      epicMinSalesCents: defaults.epicMinSalesCents,
-      legendaryMinHeartSkillXp: defaults.legendaryMinHeartSkillXp,
+      epicMinSalesCents: requirements.epicMinSalesCents,
+      legendaryMinHeartSkillXp: requirements.legendaryMinHeartSkillXp,
       recordedAt: _clock.now().millisecondsSinceEpoch,
     );
-    unawaited(repo.saveIfAbsent(created));
+    unawaited(
+      repo.saveIfAbsent(created).then<void>((_) {}).catchError((
+        Object error,
+        StackTrace stack,
+      ) {
+        debugPrint('Could not persist daily rank snapshot for $dayKey: $error');
+      }),
+    );
     return created;
   }
 
@@ -145,8 +159,8 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
       );
       if (yesterday == null) {
         // Days without XP-ledger entries are checked once without showing a
-        // report. Keep this marker in memory if preferences temporarily fails,
-        // avoiding repeated resume callbacks in the same process.
+        // report. The marker advances only after durable persistence succeeds;
+        // a failed write is allowed to retry on the next resume.
         await _persistLastReportDay(today);
         if (todayDayKey != today) continue;
         return null;
@@ -184,8 +198,12 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
     final value = current != null && current.compareTo(candidate) > 0
         ? current
         : candidate;
+    final persist =
+        _persistLastReportDayOverride ?? _preferences.setLastReportDay;
+    await persist(value);
+    // Only advance the in-memory marker after durable persistence succeeds.
+    // A failed write must leave yesterday eligible for the next resume.
     _lastReportCheckedInMemory = value;
-    await _preferences.setLastReportDay(value);
   }
 
   void _notifyChanged() {

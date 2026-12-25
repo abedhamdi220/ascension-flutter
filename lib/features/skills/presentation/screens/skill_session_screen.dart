@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/widgets/app_bottom_sheet_safe_area.dart';
@@ -13,6 +12,7 @@ import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/services/screen_time_tracker.dart';
 import 'package:life_game/core/services/session_notification_service.dart';
 import 'package:life_game/core/services/session_service.dart';
+import 'package:life_game/core/services/wakelock_service.dart';
 import 'package:life_game/features/foundation/presentation/controllers/foundation_controller.dart';
 import 'package:life_game/features/profession/presentation/controllers/profession_controller.dart';
 import 'package:life_game/core/enums/skill_kind_enum.dart';
@@ -26,12 +26,14 @@ class SkillSessionScreen extends StatefulWidget {
     required this.skillId,
     required this.skillName,
     required this.sessionId,
+    this.wakelockService,
     super.key,
   });
 
   final String skillId;
   final String skillName;
   final String sessionId;
+  final WakelockService? wakelockService;
 
   @override
   State<SkillSessionScreen> createState() => _SkillSessionScreenState();
@@ -42,21 +44,22 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
   Timer? _refreshTimer;
   final ValueNotifier<int> _elapsedSeconds = ValueNotifier<int>(0);
   bool _ending = false;
+  bool _notificationSyncPending = false;
   bool _allowPop = false;
   bool _eyeRestDialogVisible = false;
   bool _backConfirmationVisible = false;
   late final ScreenTimeTracker _screenTimeTracker;
   late final ScreenTimeScope _screenTimeScope;
   late final SessionService _sessionService;
+  late final WakelockService _wakelockService;
   SessionNotificationService? _sessionNotifications;
   bool? _lastPausedState;
   final Object _wakelockOwnerToken = Object();
-  static Object? _wakelockOwner;
-  static Future<void> _wakelockMutationTail = Future<void>.value();
 
   @override
   void initState() {
     super.initState();
+    _wakelockService = widget.wakelockService ?? WakelockService.instance;
     WidgetsBinding.instance.addObserver(this);
     _sessionService = context.read<SessionService>()
       ..registerSessionScreen(widget.sessionId)
@@ -84,53 +87,75 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
       unawaited(_setWakelockEnabled(true));
     }
     _refreshElapsed();
-    _syncSkillCapNotification(active, _sessionService);
+    unawaited(_syncSkillCapNotification(active, _sessionService));
     _consumeFinishFlowRequest();
   }
 
-  void _syncSkillCapNotification(
+  Future<bool> _runNotificationSync(Iterable<Future<bool>> operations) async {
+    try {
+      final results = await Future.wait<bool>(operations);
+      final succeeded = results.every((result) => result);
+      _notificationSyncPending = !succeeded;
+      return succeeded;
+    } catch (_) {
+      _notificationSyncPending = true;
+      return false;
+    }
+  }
+
+  Future<bool> _syncSkillCapNotification(
     ActiveSkillSession? session,
     SessionService service,
-  ) {
+  ) async {
     final notifications = _sessionNotifications;
-    if (notifications == null) return;
-    if (session == null ||
-        !_ownsSession(session) ||
-        session.isPaused ||
-        _ending) {
-      unawaited(notifications.cancelSkillCap(sessionId: widget.sessionId));
-      unawaited(
+    if (notifications == null) return true;
+    if (session == null || !_ownsSession(session) || _ending) {
+      return _runNotificationSync([
+        notifications.cancelSkillCap(sessionId: widget.sessionId),
         notifications.cancelSkillLiveTimer(sessionId: widget.sessionId),
-      );
-      return;
+      ]);
     }
+    if (session.isPaused) {
+      // Cancel the scheduled cap while paused, but preserve a manual Resume
+      // notification. Eye-break pauses are restored by the recovery flow.
+      final operations = <Future<bool>>[
+        notifications.cancelSkillCap(sessionId: widget.sessionId),
+      ];
+      if (session.pauseReason != SkillSessionPauseReason.manual) {
+        operations.add(
+          notifications.cancelSkillLiveTimer(sessionId: widget.sessionId),
+        );
+      }
+      return _runNotificationSync(operations);
+    }
+
     final elapsedSeconds = service.elapsedSeconds(session);
-    if (!mounted) return;
+    if (!mounted) return false;
     final capSeconds = EconomyConfig.maxUnfinishedSessionHours * 3600;
     final remaining = capSeconds - elapsedSeconds;
     if (remaining > 0) {
       final effectiveStartWallMs =
           context.read<GuardedClock>().now().toUtc().millisecondsSinceEpoch -
           (elapsedSeconds * 1000);
-      unawaited(
+      return _runNotificationSync([
         notifications.showSkillLiveTimer(
           sessionId: session.id,
           skillName: widget.skillName,
           effectiveStartWallMs: effectiveStartWallMs,
         ),
-      );
-      unawaited(
         notifications.scheduleSkillCap(
           sessionId: session.id,
           delaySeconds: remaining,
           skillName: widget.skillName,
         ),
-      );
-    } else {
-      // The cap may already have fired, or may be waiting for permission to
-      // return. Do not clear its durable native record from the UI lifecycle.
-      unawaited(notifications.cancelSkillLiveTimer(sessionId: session.id));
+      ]);
     }
+
+    // The cap may already have fired or be waiting for permission to return.
+    // Keep its durable alarm record and hide only the live timer.
+    return _runNotificationSync([
+      notifications.cancelSkillLiveTimer(sessionId: session.id),
+    ]);
   }
 
   void _onSessionServiceChanged() {
@@ -181,7 +206,11 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _refreshElapsed();
-      final active = context.read<SessionService>().activeSession;
+      final service = context.read<SessionService>();
+      final active = service.activeSession;
+      if (_notificationSyncPending || _ownsSession(active)) {
+        unawaited(_syncSkillCapNotification(active, service));
+      }
       if (_ownsSession(active) && !active!.isPaused && !_eyeRestDialogVisible) {
         _screenTimeScope.setActive(!_ending);
         unawaited(_setWakelockEnabled(!_ending));
@@ -390,42 +419,14 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
             stillOwnsSession && !currentAfterBreak!.isPaused && !_ending;
         _screenTimeScope.setActive(shouldResume);
         _syncRefreshTimer(shouldRun: shouldResume);
-        _syncSkillCapNotification(currentAfterBreak, service);
+        await _syncSkillCapNotification(currentAfterBreak, service);
         await _setWakelockEnabled(shouldResume);
       }
     }
   }
 
-  Future<void> _setWakelockEnabled(bool enabled) {
-    // Wakelock is process-wide. The owner token prevents a stale route's
-    // lifecycle/dispose callback from disabling a newer session's lock.
-    if (enabled) {
-      _wakelockOwner = _wakelockOwnerToken;
-    } else {
-      if (_wakelockOwner != _wakelockOwnerToken) {
-        return Future<void>.value();
-      }
-      _wakelockOwner = null;
-    }
-
-    final completer = Completer<void>();
-    _wakelockMutationTail = _wakelockMutationTail.then((_) async {
-      try {
-        if (enabled) {
-          await WakelockPlus.enable();
-        } else {
-          await WakelockPlus.disable();
-        }
-      } catch (error) {
-        // Wakelock is an enhancement only; a platform-channel failure must not
-        // interrupt timing, pausing, or completion of a practice session.
-        debugPrint('Wakelock ${enabled ? 'enable' : 'disable'} failed: $error');
-      } finally {
-        completer.complete();
-      }
-    });
-    return completer.future;
-  }
+  Future<void> _setWakelockEnabled(bool enabled) =>
+      _wakelockService.setOwnerEnabled(_wakelockOwnerToken, enabled: enabled);
 
   @override
   void dispose() {
@@ -491,16 +492,27 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
           !_eyeRestDialogVisible;
       _screenTimeScope.setActive(shouldResume);
       _syncRefreshTimer(shouldRun: shouldResume);
-      _syncSkillCapNotification(active, service);
+      await _syncSkillCapNotification(active, service);
       if (active != null && _ownsSession(active) && active.isPaused) {
         final notifications = _sessionNotifications;
         if (notifications != null) {
-          await notifications.showPausedSession(
-            kind: 'skill_live',
-            sessionId: active.id,
-            title: 'Practice paused: ${widget.skillName}',
-            body: 'Your skill practice is paused. Resume when you are ready.',
-          );
+          final shown = await _runNotificationSync([
+            notifications.showPausedSession(
+              kind: 'skill_live',
+              sessionId: active.id,
+              title: 'Practice paused: ${widget.skillName}',
+              body: 'Your skill practice is paused. Resume when you are ready.',
+            ),
+          ]);
+          if (!shown && mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'The session is paused, but its notification could not be updated.',
+                ),
+              ),
+            );
+          }
         }
       }
       if (mounted) {
@@ -547,7 +559,7 @@ class _SkillSessionScreenState extends State<SkillSessionScreen>
     _syncRefreshTimer(shouldRun: false);
     final skillNotifications = _sessionNotifications;
     if (skillNotifications != null) {
-      await Future.wait<void>([
+      await _runNotificationSync([
         skillNotifications.cancelSkillCap(sessionId: sessionBeforeFinish.id),
         skillNotifications.cancelSkillLiveTimer(
           sessionId: sessionBeforeFinish.id,

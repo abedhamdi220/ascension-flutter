@@ -39,6 +39,66 @@ void main() {
       },
     );
 
+    testWidgets(
+      'AppBar status icons follow the palette; Android navigation is native-managed',
+      (tester) async {
+        await tester.pumpWidget(
+          withScreenUtil(
+            (context) => MaterialApp(
+              theme: AppTheme.light,
+              home: const Scaffold(body: SizedBox.shrink()),
+            ),
+          ),
+        );
+
+        expect(
+          AppTheme
+              .light
+              .appBarTheme
+              .systemOverlayStyle
+              ?.statusBarIconBrightness,
+          Brightness.dark,
+        );
+        expect(
+          AppTheme
+              .light
+              .appBarTheme
+              .systemOverlayStyle
+              ?.systemNavigationBarIconBrightness,
+          isNull,
+        );
+        expect(
+          AppTheme
+              .light
+              .appBarTheme
+              .systemOverlayStyle
+              ?.systemNavigationBarContrastEnforced,
+          isNull,
+        );
+
+        expect(
+          AppTheme.dark.appBarTheme.systemOverlayStyle?.statusBarIconBrightness,
+          Brightness.light,
+        );
+        expect(
+          AppTheme
+              .dark
+              .appBarTheme
+              .systemOverlayStyle
+              ?.systemNavigationBarIconBrightness,
+          isNull,
+        );
+        expect(
+          AppTheme
+              .dark
+              .appBarTheme
+              .systemOverlayStyle
+              ?.systemNavigationBarContrastEnforced,
+          isNull,
+        );
+      },
+    );
+
     testWidgets('interactive AppCard keeps a 48px minimum tap height', (
       tester,
     ) async {

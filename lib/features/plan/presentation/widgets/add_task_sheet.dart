@@ -172,28 +172,31 @@ class _AddTaskSheetState extends State<AddTaskSheet> {
                   ),
                 ),
                 AppSizes.gapH8,
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppSizes.s8,
-                    vertical: AppSizes.s4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: palette.surface,
+                Material(
+                  color: palette.surface,
+                  shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppSizes.radiusCard),
-                    border: Border.all(color: palette.outline),
+                    side: BorderSide(color: palette.outline),
                   ),
-                  child: CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _repeatDaily,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: Text(
-                      strings.planRepeatDaily,
-                      style: Theme.of(context).textTheme.bodySmall,
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppSizes.s8,
+                      vertical: AppSizes.s4,
                     ),
-                    onChanged: _canSchedule
-                        ? (value) =>
-                              setState(() => _repeatDaily = value ?? false)
-                        : null,
+                    child: CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _repeatDaily,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(
+                        strings.planRepeatDaily,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      onChanged: _canSchedule
+                          ? (value) =>
+                                setState(() => _repeatDaily = value ?? false)
+                          : null,
+                    ),
                   ),
                 ),
                 AppSizes.gapH12,

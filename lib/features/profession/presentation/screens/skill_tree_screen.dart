@@ -143,7 +143,11 @@ class SkillTreeScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: context.palette.background,
       appBar: AppBar(
-        title: Text(strings.presetName(root.presetKey, root.name)),
+        title: Text(
+          strings.presetName(root.presetKey, root.name),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: ColoredBox(
         color: context.palette.background,
@@ -166,23 +170,26 @@ class SkillTreeScreen extends StatelessWidget {
                   xpForNextLevel: xpForNextLevel,
                 ),
                 AppSizes.gapH12,
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSizes.s8,
+                  runSpacing: AppSizes.s4,
                   children: [
-                    Expanded(
-                      child: Text(
-                        'Skill Tree',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: context.palette.onSurface,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
-                        ),
+                    Text(
+                      'Skill Tree',
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: context.palette.onSurface,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
                       ),
                     ),
                     Text(
                       'Root-level unlocks',
                       maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: context.palette.muted,
                         fontSize: 10,

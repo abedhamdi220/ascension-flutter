@@ -31,9 +31,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.game"
+        applicationId = "com.ascension.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -65,13 +69,23 @@ android {
 
     buildTypes {
         release {
-            // A configured upload key is used for production artifacts.
-            // Debug signing is retained only to support local release-mode
-            // testing when no private upload keystore has been configured.
+            // A configured upload key is required for production release artifacts.
+            // Pass -PallowDebugReleaseSigning=true only for local release-mode testing.
+            val allowDebugReleaseSigning =
+                (project.findProperty("allowDebugReleaseSigning") as String?)
+                    ?.toBoolean() == true
+            val isReleaseTaskRequested = gradle.startParameter.taskNames.any { task ->
+                task.contains("Release", ignoreCase = true)
+            }
             signingConfig = if (hasReleaseKeystore) {
                 signingConfigs.getByName("release")
-            } else {
+            } else if (allowDebugReleaseSigning || !isReleaseTaskRequested) {
                 signingConfigs.getByName("debug")
+            } else {
+                throw GradleException(
+                    "Missing android/key.properties for Release build. " +
+                        "Configure a production keystore or pass -PallowDebugReleaseSigning=true for local testing.",
+                )
             }
         }
     }
@@ -85,4 +99,11 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test:core:1.6.1")
 }

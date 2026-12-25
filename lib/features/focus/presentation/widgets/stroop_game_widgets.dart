@@ -231,6 +231,7 @@ class StroopAnswerGrid extends StatelessWidget {
     required this.isLightTheme,
     required this.enabled,
     required this.onColorSelected,
+    this.crossAxisCount = 3,
   });
 
   final List<StroopColorOption> colors;
@@ -239,6 +240,7 @@ class StroopAnswerGrid extends StatelessWidget {
   final bool isLightTheme;
   final bool enabled;
   final ValueChanged<int> onColorSelected;
+  final int crossAxisCount;
 
   @override
   Widget build(BuildContext context) {
@@ -254,10 +256,10 @@ class StroopAnswerGrid extends StatelessWidget {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
+        crossAxisSpacing: crossAxisCount > 3 ? 6 : 10,
+        mainAxisSpacing: crossAxisCount > 3 ? 6 : 10,
         childAspectRatio: 1.65,
       ),
       itemCount: colors.length,

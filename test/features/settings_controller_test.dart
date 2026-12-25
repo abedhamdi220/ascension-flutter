@@ -16,20 +16,48 @@ import 'package:life_game/core/models/skill_model.dart';
 import 'package:life_game/core/models/spend_item_model.dart';
 import 'package:life_game/core/services/eye_break_notification_service.dart';
 import 'package:life_game/core/services/screen_time_tracker.dart';
+import 'package:life_game/core/services/session_notification_service.dart';
 import 'package:life_game/features/settings/presentation/controllers/settings_controller.dart';
+
+class _FakeSessionNotificationService extends SessionNotificationService {
+  final List<Map<String, Object>> calls = [];
+  bool notificationsEnabled = true;
+
+  @override
+  Future<bool> areNotificationsEnabled() async => notificationsEnabled;
+
+  @override
+  Future<bool> setFeatureEnabled({
+    required SessionNotificationFeature feature,
+    required bool enabled,
+    bool restore = true,
+  }) async {
+    calls.add({'feature': feature, 'enabled': enabled, 'restore': restore});
+    return true;
+  }
+}
 
 class _FakeEyeBreakNotificationService extends EyeBreakNotificationService {
   bool enabled = true;
   bool automaticDue = false;
   bool recoveryDue = false;
   int setEnabledCalls = 0;
+  int requestPermissionCalls = 0;
+  bool permissionGranted = true;
 
   @override
-  Future<void> setEnabled(bool value) async {
+  Future<bool> requestPermission() async {
+    requestPermissionCalls++;
+    return permissionGranted;
+  }
+
+  @override
+  Future<bool> setEnabled(bool value) async {
     setEnabledCalls++;
     enabled = value;
     if (!value) automaticDue = false;
     // An interrupted-session recovery marker is deliberately preserved.
+    return true;
   }
 
   @override
@@ -57,13 +85,14 @@ class _FakeEyeBreakNotificationService extends EyeBreakNotificationService {
   }
 
   @override
-  Future<void> ackBreakDue() async {
+  Future<bool> ackBreakDue() async {
     automaticDue = false;
     recoveryDue = false;
+    return true;
   }
 
   @override
-  Future<void> cancelAlarmOnly() async {}
+  Future<bool> cancelAlarmOnly() async => true;
 }
 
 void main() {
@@ -77,6 +106,7 @@ void main() {
   late SettingsController controller;
   late ScreenTimeTracker screenTimeTracker;
   late _FakeEyeBreakNotificationService eyeBreakNotifications;
+  late _FakeSessionNotificationService sessionNotifications;
 
   setUp(() async {
     tempDirectory = await Directory.systemTemp.createTemp(
@@ -106,6 +136,7 @@ void main() {
     );
     preferences = await PreferencesManager.create();
     eyeBreakNotifications = _FakeEyeBreakNotificationService();
+    sessionNotifications = _FakeSessionNotificationService();
     screenTimeTracker = ScreenTimeTracker(
       preferences: preferences,
       notificationService: eyeBreakNotifications,
@@ -121,6 +152,7 @@ void main() {
       clock: clock,
       notificationService: eyeBreakNotifications,
       screenTimeTracker: screenTimeTracker,
+      sessionNotificationService: sessionNotifications,
     );
   });
 
@@ -194,6 +226,51 @@ void main() {
     },
   );
 
+  test(
+    'session notification preferences update independently and sync natively',
+    () async {
+      await controller.updateSpendNotificationsEnabled(false);
+      await controller.updateSkillNotificationsEnabled(false);
+
+      expect(eyeBreakNotifications.requestPermissionCalls, 0);
+      expect(controller.spendNotificationsEnabled, isFalse);
+      expect(controller.chessNotificationsEnabled, isTrue);
+      expect(controller.skillNotificationsEnabled, isFalse);
+      expect(preferences.spendSessionNotificationsEnabled, isFalse);
+      expect(preferences.chessSessionNotificationsEnabled, isTrue);
+      expect(preferences.skillSessionNotificationsEnabled, isFalse);
+      expect(sessionNotifications.calls, [
+        {
+          'feature': SessionNotificationFeature.spend,
+          'enabled': false,
+          'restore': true,
+        },
+        {
+          'feature': SessionNotificationFeature.skill,
+          'enabled': false,
+          'restore': true,
+        },
+      ]);
+    },
+  );
+
+  test('requests app notification permission when enabling session alerts without Eye Break', () async {
+    await controller.updateEyeBreakEnabled(false);
+    await controller.updateSpendNotificationsEnabled(false);
+    sessionNotifications.notificationsEnabled = false;
+
+    await controller.updateSpendNotificationsEnabled(true);
+
+    expect(controller.eyeBreakEnabled, isFalse);
+    expect(controller.spendNotificationsEnabled, isTrue);
+    expect(eyeBreakNotifications.requestPermissionCalls, 1);
+    expect(sessionNotifications.calls.last, {
+      'feature': SessionNotificationFeature.spend,
+      'enabled': true,
+      'restore': true,
+    });
+  });
+
   test('rejects negative rank requirements', () async {
     await expectLater(
       () => controller.updateEpicMinSalesAmount(-1),
@@ -204,4 +281,31 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test(
+    'refreshes Spend activities when another repository owner changes them',
+    () async {
+      const externalActivity = SpendItemModel(
+        id: 'external-spend-activity',
+        name: 'External Activity',
+        lossPer10Min: 13,
+        archived: false,
+        order: 50,
+      );
+
+      await spendRepository.save(externalActivity);
+      await pumpEventQueue();
+      expect(
+        controller.activities.map((item) => item.id),
+        contains('external-spend-activity'),
+      );
+
+      await spendRepository.save(externalActivity.copyWith(archived: true));
+      await pumpEventQueue();
+      expect(
+        controller.activities.map((item) => item.id),
+        isNot(contains('external-spend-activity')),
+      );
+    },
+  );
 }

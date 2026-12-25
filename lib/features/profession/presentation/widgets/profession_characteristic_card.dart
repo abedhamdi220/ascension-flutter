@@ -14,7 +14,6 @@ class ProfessionCharacteristicCard extends StatelessWidget {
   const ProfessionCharacteristicCard({
     required this.characteristic,
     required this.onAddSkill,
-    required this.onAddCharacteristic,
     required this.onRename,
     required this.onDelete,
     required this.onRenameSkill,
@@ -24,7 +23,6 @@ class ProfessionCharacteristicCard extends StatelessWidget {
 
   final CharacteristicModel characteristic;
   final VoidCallback onAddSkill;
-  final VoidCallback onAddCharacteristic;
   final VoidCallback onRename;
   final VoidCallback onDelete;
   final ValueChanged<SkillModel> onRenameSkill;
@@ -92,17 +90,6 @@ class ProfessionCharacteristicCard extends StatelessWidget {
                 size: 30,
                 items: [
                   ProfessionMenuOption(
-                    value: 'add_skill',
-                    label: strings.professionAddSkill,
-                    icon: Icons.add_rounded,
-                  ),
-                  ProfessionMenuOption(
-                    value: 'add_characteristic',
-                    label: strings.professionAddCharacteristic,
-                    icon: Icons.playlist_add_rounded,
-                  ),
-                  const ProfessionMenuOption.divider(),
-                  ProfessionMenuOption(
                     value: 'rename',
                     label: strings.commonRename,
                     icon: Icons.edit_outlined,
@@ -116,12 +103,6 @@ class ProfessionCharacteristicCard extends StatelessWidget {
                 ],
                 onSelected: (action) {
                   switch (action) {
-                    case 'add_skill':
-                      onAddSkill();
-                      return;
-                    case 'add_characteristic':
-                      onAddCharacteristic();
-                      return;
                     case 'rename':
                       onRename();
                       return;
@@ -178,7 +159,11 @@ class ProfessionCharacteristicCard extends StatelessWidget {
                 final columns = constraints.maxWidth < 280 || textScale > 1.25
                     ? 1
                     : 2;
-                final extent = (60 * textScale).clamp(60.0, 92.0).toDouble();
+                // A skill tile can contain a two-line title, a level row, and a
+                // progress bar. Reserve enough vertical room for all three
+                // at the default text scale; grow further for accessibility
+                // text instead of letting the GridView clip the Column.
+                final extent = (68 * textScale).clamp(68.0, 104.0).toDouble();
                 return GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),

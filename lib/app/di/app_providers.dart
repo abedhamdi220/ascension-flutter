@@ -146,6 +146,8 @@ class AppProviders extends StatelessWidget {
             clock: context.read<GuardedClock>(),
             notificationService: context.read<EyeBreakNotificationService>(),
             screenTimeTracker: context.read<ScreenTimeTracker>(),
+            sessionNotificationService: context
+                .read<SessionNotificationService>(),
           ),
         ),
         ChangeNotifierProvider<HomeController>(

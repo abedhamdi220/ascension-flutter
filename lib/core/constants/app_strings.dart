@@ -111,6 +111,26 @@ class AppStrings {
   String get eyeRestDescription =>
       'Remind me to take a short break during supported work sessions.';
 
+  String get sessionNotifications => 'Session Notifications';
+
+  String get sessionNotificationsDescription =>
+      'Choose which session alerts and live timers can appear. Turning these off does not stop or pause a session.';
+
+  String get spendSessionNotifications => 'Spend sessions';
+
+  String get spendSessionNotificationsDescription =>
+      'Target alerts, time-limit alerts, and the live timer.';
+
+  String get chessSessionNotifications => 'Chess sessions';
+
+  String get chessSessionNotificationsDescription =>
+      'Check-in alerts, time-limit alerts, and the live timer.';
+
+  String get skillSessionNotifications => 'Skill sessions';
+
+  String get skillSessionNotificationsDescription =>
+      'Time-limit alerts and the live practice timer.';
+
   String everyMinutes(int minutes) {
     return 'Every $minutes minutes';
   }
@@ -420,6 +440,7 @@ class AppStrings {
   String get planMedium => 'Medium';
   String get planHigh => 'High';
   String get planSaveGoal => 'Save Goal';
+  String get planGoalOptions => 'Goal options';
   String get planEditGoal => 'Edit Goal';
   String get planDeleteGoal => 'Delete Goal';
   String get planDeleteGoalConfirm => 'Delete this goal and all of its tasks?';

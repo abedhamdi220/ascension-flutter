@@ -7,8 +7,8 @@ import 'package:life_game/core/constants/app_label_mappers.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/domain/age_calculator.dart';
 import 'package:life_game/core/enums/request_status_enum.dart';
-import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_theme.dart';
+import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/widgets/app_content_width.dart';
 import 'package:life_game/core/widgets/app_svg_icon.dart';
 import 'package:life_game/features/business/presentation/controllers/business_controller.dart';
@@ -79,6 +79,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       fallback: strings.titleApprentice,
     );
     final number = _numberFormat;
+    final palette = context.palette;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
@@ -127,18 +129,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
       ),
       body: DecoratedBox(
-        decoration: Theme.of(context).brightness == Brightness.light
-            ? const BoxDecoration(
-                gradient: LinearGradient(
+        decoration: BoxDecoration(
+          color: palette.background,
+          gradient: isDark
+              ? null
+              : LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
                     AppColors.lightPageBackgroundStart,
-                    AppColors.lightPageBackgroundEnd,
+                    palette.background,
                   ],
                 ),
-              )
-            : BoxDecoration(color: context.palette.background),
+        ),
         child: SafeArea(
           child: AppContentWidth(
             maxWidth: 480,

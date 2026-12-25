@@ -48,6 +48,7 @@ class ActiveSpendSession {
   final int accumulatedSeconds;
   final bool isPaused;
   final SpendPauseReason? pauseReason;
+
   /// True after the user explicitly chose to continue beyond the target.
   /// Persisted so a route/app restart does not show the same target dialog.
   final bool targetReachedAcknowledged;
@@ -98,7 +99,8 @@ class ActiveSpendSession {
     accumulatedSeconds: accumulatedSeconds,
     isPaused: false,
     pauseReason: null,
-    targetReachedAcknowledged: targetReachedAcknowledged ||
+    targetReachedAcknowledged:
+        targetReachedAcknowledged ||
         pauseReason == SpendPauseReason.targetReached,
   );
 
@@ -268,7 +270,10 @@ class ActiveChessSession {
           pausedSeconds is! int ||
           id.trim().isEmpty ||
           (mode != 'play' && mode != 'study') ||
-          url.trim().isEmpty ||
+          url !=
+              (mode == 'play'
+                  ? EconomyConfig.chessPlayUrl
+                  : EconomyConfig.lichessStudyUrl) ||
           startedAt <= 0 ||
           pausedSeconds < 0 ||
           (pausedAt != null && pausedAt < startedAt) ||
@@ -283,6 +288,296 @@ class ActiveChessSession {
         startedAt: startedAt,
         pausedAt: pausedAt as int?,
         pausedSeconds: pausedSeconds,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Durable journal written before finishing a chess session so a crash or
+/// process kill between reward application, accumulator update, and session
+/// clearing never double-counts or loses remaining seconds on retry.
+@immutable
+class ChessCompletionReceipt {
+  const ChessCompletionReceipt({
+    required this.sessionId,
+    required this.displayLabel,
+    required this.elapsedSeconds,
+    required this.rewardsEarned,
+    required this.attentionGain,
+    required this.remainingSeconds,
+    required this.attentionBefore,
+    this.attentionAfter,
+    this.rewardApplied = false,
+    this.accumulatorSaved = false,
+    this.sessionCleared = false,
+  });
+
+  final String sessionId;
+  final String displayLabel;
+  final int elapsedSeconds;
+  final int rewardsEarned;
+  final double attentionGain;
+  final int remainingSeconds;
+  final double attentionBefore;
+  final double? attentionAfter;
+  final bool rewardApplied;
+  final bool accumulatorSaved;
+  final bool sessionCleared;
+
+  ChessCompletionReceipt copyWith({
+    double? attentionAfter,
+    bool? rewardApplied,
+    bool? accumulatorSaved,
+    bool? sessionCleared,
+  }) => ChessCompletionReceipt(
+    sessionId: sessionId,
+    displayLabel: displayLabel,
+    elapsedSeconds: elapsedSeconds,
+    rewardsEarned: rewardsEarned,
+    attentionGain: attentionGain,
+    remainingSeconds: remainingSeconds,
+    attentionBefore: attentionBefore,
+    attentionAfter: attentionAfter ?? this.attentionAfter,
+    rewardApplied: rewardApplied ?? this.rewardApplied,
+    accumulatorSaved: accumulatorSaved ?? this.accumulatorSaved,
+    sessionCleared: sessionCleared ?? this.sessionCleared,
+  );
+
+  Map<String, Object?> toJson() => {
+    'sessionId': sessionId,
+    'displayLabel': displayLabel,
+    'elapsedSeconds': elapsedSeconds,
+    'rewardsEarned': rewardsEarned,
+    'attentionGain': attentionGain,
+    'remainingSeconds': remainingSeconds,
+    'attentionBefore': attentionBefore,
+    'attentionAfter': attentionAfter,
+    'rewardApplied': rewardApplied,
+    'accumulatorSaved': accumulatorSaved,
+    'sessionCleared': sessionCleared,
+  };
+
+  static ChessCompletionReceipt? tryParse(String? source) {
+    if (source == null || source.isEmpty) return null;
+    try {
+      final value = jsonDecode(source);
+      if (value is! Map<String, dynamic>) return null;
+      final sessionId = value['sessionId'];
+      final displayLabel = value['displayLabel'];
+      final elapsedSeconds = value['elapsedSeconds'];
+      final rewardsEarned = value['rewardsEarned'];
+      final attentionGain = value['attentionGain'];
+      final remainingSeconds = value['remainingSeconds'];
+      final attentionBefore = value['attentionBefore'];
+      final attentionAfter = value['attentionAfter'];
+      final rewardApplied = value['rewardApplied'] ?? false;
+      final accumulatorSaved = value['accumulatorSaved'] ?? false;
+      final sessionCleared = value['sessionCleared'] ?? false;
+      if (sessionId is! String ||
+          sessionId.trim().isEmpty ||
+          displayLabel is! String ||
+          elapsedSeconds is! int ||
+          elapsedSeconds < 0 ||
+          rewardsEarned is! int ||
+          rewardsEarned < 0 ||
+          attentionGain is! num ||
+          !attentionGain.toDouble().isFinite ||
+          attentionGain < 0 ||
+          remainingSeconds is! int ||
+          remainingSeconds < 0 ||
+          remainingSeconds >= EconomyConfig.chessThresholdSeconds ||
+          attentionBefore is! num ||
+          !attentionBefore.toDouble().isFinite ||
+          attentionBefore < 0 ||
+          attentionBefore > 100 ||
+          (attentionAfter != null &&
+              (attentionAfter is! num ||
+                  !attentionAfter.toDouble().isFinite ||
+                  attentionAfter < 0 ||
+                  attentionAfter > 100)) ||
+          rewardApplied is! bool ||
+          accumulatorSaved is! bool ||
+          sessionCleared is! bool ||
+          (rewardsEarned == 0 &&
+              (!rewardApplied ||
+                  attentionAfter != null ||
+                  attentionGain != 0)) ||
+          (rewardsEarned > 0 &&
+              (attentionGain !=
+                      rewardsEarned * EconomyConfig.chessAttentionGain ||
+                  rewardApplied != (attentionAfter != null))) ||
+          (rewardsEarned * EconomyConfig.chessThresholdSeconds +
+                  remainingSeconds -
+                  elapsedSeconds <
+              0) ||
+          (rewardsEarned * EconomyConfig.chessThresholdSeconds +
+                  remainingSeconds -
+                  elapsedSeconds >=
+              EconomyConfig.chessThresholdSeconds) ||
+          (sessionCleared && (!accumulatorSaved || !rewardApplied))) {
+        return null;
+      }
+      return ChessCompletionReceipt(
+        sessionId: sessionId,
+        displayLabel: displayLabel,
+        elapsedSeconds: elapsedSeconds,
+        rewardsEarned: rewardsEarned,
+        attentionGain: attentionGain.toDouble(),
+        remainingSeconds: remainingSeconds,
+        attentionBefore: attentionBefore.toDouble(),
+        attentionAfter: attentionAfter?.toDouble(),
+        rewardApplied: rewardApplied,
+        accumulatorSaved: accumulatorSaved,
+        sessionCleared: sessionCleared,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Durable journal for Schulte and Stroop completion. The operation key is
+/// generated once per game cycle by the owning screen and is reused on retry.
+/// Keeping the final receipt also makes a repeated finish call idempotent until
+/// the next game completion replaces it.
+@immutable
+class BrainGameCompletionReceipt {
+  const BrainGameCompletionReceipt({
+    required this.operationKey,
+    required this.detail,
+    required this.score,
+    required this.elapsedSeconds,
+    required this.rewardsEarned,
+    required this.attentionGain,
+    required this.remainingSeconds,
+    required this.attentionBefore,
+    this.attentionAfter,
+    this.rewardApplied = false,
+    this.accumulatorSaved = false,
+  });
+
+  final String operationKey;
+  final String detail;
+  final int score;
+  final int elapsedSeconds;
+  final int rewardsEarned;
+  final double attentionGain;
+  final int remainingSeconds;
+  final double attentionBefore;
+  final double? attentionAfter;
+  final bool rewardApplied;
+  final bool accumulatorSaved;
+
+  bool get isComplete => rewardApplied && accumulatorSaved;
+
+  BrainGameCompletionReceipt copyWith({
+    double? attentionAfter,
+    bool? rewardApplied,
+    bool? accumulatorSaved,
+  }) => BrainGameCompletionReceipt(
+    operationKey: operationKey,
+    detail: detail,
+    score: score,
+    elapsedSeconds: elapsedSeconds,
+    rewardsEarned: rewardsEarned,
+    attentionGain: attentionGain,
+    remainingSeconds: remainingSeconds,
+    attentionBefore: attentionBefore,
+    attentionAfter: attentionAfter ?? this.attentionAfter,
+    rewardApplied: rewardApplied ?? this.rewardApplied,
+    accumulatorSaved: accumulatorSaved ?? this.accumulatorSaved,
+  );
+
+  Map<String, Object?> toJson() => {
+    'operationKey': operationKey,
+    'detail': detail,
+    'score': score,
+    'elapsedSeconds': elapsedSeconds,
+    'rewardsEarned': rewardsEarned,
+    'attentionGain': attentionGain,
+    'remainingSeconds': remainingSeconds,
+    'attentionBefore': attentionBefore,
+    'attentionAfter': attentionAfter,
+    'rewardApplied': rewardApplied,
+    'accumulatorSaved': accumulatorSaved,
+  };
+
+  static BrainGameCompletionReceipt? tryParse(String? source) {
+    if (source == null || source.trim().isEmpty) return null;
+    try {
+      final value = jsonDecode(source);
+      if (value is! Map<String, dynamic>) return null;
+      final operationKey = value['operationKey'];
+      final detail = value['detail'];
+      final score = value['score'];
+      final elapsedSeconds = value['elapsedSeconds'];
+      final rewardsEarned = value['rewardsEarned'];
+      final attentionGain = value['attentionGain'];
+      final remainingSeconds = value['remainingSeconds'];
+      final attentionBefore = value['attentionBefore'];
+      final attentionAfter = value['attentionAfter'];
+      final rewardApplied = value['rewardApplied'];
+      final accumulatorSaved = value['accumulatorSaved'];
+      if (operationKey is! String ||
+          operationKey.trim().isEmpty ||
+          (detail != 'Schulte table' && detail != 'Stroop effect') ||
+          score is! int ||
+          score < 0 ||
+          score > 100 ||
+          elapsedSeconds is! int ||
+          elapsedSeconds < 0 ||
+          rewardsEarned is! int ||
+          rewardsEarned < 0 ||
+          attentionGain is! num ||
+          !attentionGain.toDouble().isFinite ||
+          attentionGain < 0 ||
+          remainingSeconds is! int ||
+          remainingSeconds < 0 ||
+          remainingSeconds >= EconomyConfig.brainGameThresholdSeconds ||
+          attentionBefore is! num ||
+          !attentionBefore.toDouble().isFinite ||
+          attentionBefore < 0 ||
+          attentionBefore > 100 ||
+          (attentionAfter != null &&
+              (attentionAfter is! num ||
+                  !attentionAfter.toDouble().isFinite ||
+                  attentionAfter < 0 ||
+                  attentionAfter > 100)) ||
+          rewardApplied is! bool ||
+          accumulatorSaved is! bool ||
+          (rewardsEarned == 0 &&
+              (!rewardApplied ||
+                  attentionAfter != null ||
+                  attentionGain != 0)) ||
+          (rewardsEarned > 0 &&
+              (attentionGain !=
+                      rewardsEarned * EconomyConfig.brainGameAttentionGain ||
+                  rewardApplied != (attentionAfter != null))) ||
+          (rewardsEarned * EconomyConfig.brainGameThresholdSeconds +
+                  remainingSeconds -
+                  elapsedSeconds <
+              0) ||
+          (rewardsEarned * EconomyConfig.brainGameThresholdSeconds +
+                  remainingSeconds -
+                  elapsedSeconds >=
+              EconomyConfig.brainGameThresholdSeconds) ||
+          (accumulatorSaved && !rewardApplied)) {
+        return null;
+      }
+      return BrainGameCompletionReceipt(
+        operationKey: operationKey,
+        detail: detail as String,
+        score: score,
+        elapsedSeconds: elapsedSeconds,
+        rewardsEarned: rewardsEarned,
+        attentionGain: attentionGain.toDouble(),
+        remainingSeconds: remainingSeconds,
+        attentionBefore: attentionBefore.toDouble(),
+        attentionAfter: attentionAfter?.toDouble(),
+        rewardApplied: rewardApplied,
+        accumulatorSaved: accumulatorSaved,
       );
     } catch (_) {
       return null;
@@ -312,7 +607,9 @@ class FocusRecoveryOutcome {
   final double attentionAfter;
   final AttentionApplyResult? result;
 
-  bool get earnedReward => rewardsEarned > 0 && result != null;
+  // A recovered receipt may not have an in-memory AttentionApplyResult even
+  // though the durable operation was already committed before process death.
+  bool get earnedReward => rewardsEarned > 0;
 }
 
 /// Coordinates the Focus feature. Persistence rules remain in repositories
@@ -361,12 +658,42 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
   ActiveSpendSession? _activeSpendSession;
   ActiveChessSession? _activeChessSession;
   bool _isBusy = false;
+  bool _brainGameBusy = false;
+  final Map<Completer<void>, VoidCallback> _pendingBrainGameWaiters = {};
+  Future<void> _brainGameMutationTail = Future<void>.value();
+  bool _notificationSyncPending = false;
 
   List<SpendItemModel> get activities => _spendItemRepository.getActive();
   List<AttentionRecordModel> get history => _attentionRepository.getAll();
   ActiveSpendSession? get activeSpendSession => _activeSpendSession;
   ActiveChessSession? get activeChessSession => _activeChessSession;
-  bool get isBusy => _isBusy;
+  bool get isBusy => _isBusy || _brainGameBusy;
+
+  /// True when a durable Focus mutation succeeded but one or more Android
+  /// notification operations did not. MainShell retries full-state reconcile.
+  bool get notificationSyncPending => _notificationSyncPending;
+
+  /// Called only after MainShell's full native-state reconciliation succeeds.
+  void markNotificationSyncReconciled() {
+    if (!_notificationSyncPending) return;
+    _notificationSyncPending = false;
+    notifyListeners();
+  }
+
+  Future<bool> _syncNotifications(Iterable<Future<bool>> operations) async {
+    try {
+      final results = await Future.wait<bool>(operations);
+      final succeeded = results.every((result) => result);
+      if (!succeeded) _notificationSyncPending = true;
+      return succeeded;
+    } catch (error, stackTrace) {
+      _notificationSyncPending = true;
+      debugPrint(
+        'Focus notification synchronization failed: $error\n$stackTrace',
+      );
+      return false;
+    }
+  }
 
   double get attention =>
       _progressRepository.getCurrent()?.attention ??
@@ -386,9 +713,15 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     required SpendItemModel item,
     required int targetSeconds,
   }) async {
-    if (_isBusy) throw StateError('A Focus operation is already running.');
-    if (_activeSpendSession != null) {
-      throw StateError('Finish or discard the active Spend session first.');
+    if (isBusy) throw StateError('A Focus operation is already running.');
+    final storedSpend = _preferences.activeSpendSession;
+    if (_activeSpendSession != null ||
+        (storedSpend != null &&
+            storedSpend.trim().isNotEmpty &&
+            ActiveSpendSession.tryParse(storedSpend) == null)) {
+      throw StateError(
+        'A saved Spend session exists or is corrupted. Recover or clear it before starting another session.',
+      );
     }
     if (targetSeconds <= 0) {
       throw ArgumentError('Choose a valid Spend duration.');
@@ -423,11 +756,12 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       _activeSpendSession = session;
       final notifications = _sessionNotifications;
       if (notifications != null) {
-        await Future.wait<void>([
+        await _syncNotifications([
           notifications.scheduleSpendTarget(
             sessionId: session.id,
             delaySeconds: targetSeconds,
             itemName: currentItem.name,
+            capDelaySeconds: EconomyConfig.maxSpendSessionSeconds,
           ),
           notifications.scheduleSpendCap(
             sessionId: session.id,
@@ -455,7 +789,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     String? expectedSessionId,
   }) async {
     final session = _activeSpendSession;
-    if (_isBusy || session == null || session.isPaused) return false;
+    if (isBusy || session == null || session.isPaused) return false;
     if (expectedSessionId != null && session.id != expectedSessionId) {
       return false;
     }
@@ -468,11 +802,42 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       _activeSpendSession = paused;
       final notifications = _sessionNotifications;
       if (notifications != null) {
-        await Future.wait<void>([
-          notifications.cancelSpendTarget(sessionId: session.id),
-          notifications.cancelSpendCap(sessionId: session.id),
-          notifications.cancelSpendLiveTimer(sessionId: session.id),
-        ]);
+        final targetPrecedesSessionCap =
+            session.targetSeconds < EconomyConfig.maxSpendSessionSeconds;
+        if (reason == SpendPauseReason.targetReached &&
+            targetPrecedesSessionCap) {
+          // The local one-second timer may reach the target before Android's
+          // scheduled alarm is delivered. Ask Android to deliver the same
+          // session-owned notification now; native delivery is idempotent if
+          // AlarmManager already posted it while the app was backgrounded.
+          await _syncNotifications([
+            notifications.notifySpendTargetReached(
+              sessionId: session.id,
+              itemName: session.itemName,
+            ),
+            notifications.cancelSpendCap(sessionId: session.id),
+            notifications.cancelSpendLiveTimer(sessionId: session.id),
+          ]);
+        } else if (reason == SpendPauseReason.targetReached) {
+          // When the chosen target is the hard four-hour cap, the cap alert is
+          // the completion alert. Deliver it now rather than leaving an alarm
+          // that could be discarded by paused-session reconciliation.
+          await _syncNotifications([
+            notifications.cancelSpendTarget(sessionId: session.id),
+            notifications.scheduleSpendCap(
+              sessionId: session.id,
+              delaySeconds: 0,
+              itemName: session.itemName,
+            ),
+            notifications.cancelSpendLiveTimer(sessionId: session.id),
+          ]);
+        } else {
+          await _syncNotifications([
+            notifications.cancelSpendTarget(sessionId: session.id),
+            notifications.cancelSpendCap(sessionId: session.id),
+            notifications.cancelSpendLiveTimer(sessionId: session.id),
+          ]);
+        }
       }
       return true;
     } finally {
@@ -487,7 +852,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     required String expectedSessionId,
   }) async {
     final session = _activeSpendSession;
-    if (_isBusy ||
+    if (isBusy ||
         session == null ||
         session.id != expectedSessionId ||
         !session.isPaused) {
@@ -506,7 +871,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
         final elapsedSeconds = resumed.elapsedSeconds(now);
         final capRemaining =
             EconomyConfig.maxSpendSessionSeconds - elapsedSeconds;
-        final operations = <Future<void>>[
+        final operations = <Future<bool>>[
           notifications.scheduleSpendCap(
             sessionId: resumed.id,
             delaySeconds: capRemaining < 0 ? 0 : capRemaining,
@@ -520,6 +885,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
               sessionId: resumed.id,
               delaySeconds: remaining,
               itemName: resumed.itemName,
+              capDelaySeconds: capRemaining > 0 ? capRemaining : 0,
             ),
           );
         } else {
@@ -548,7 +914,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
             notifications.cancelSpendLiveTimer(sessionId: resumed.id),
           );
         }
-        await Future.wait<void>(operations);
+        await _syncNotifications(operations);
       }
       return true;
     } finally {
@@ -563,7 +929,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
         (expectedSessionId != null && session.id != expectedSessionId)) {
       throw StateError('The Spend session is no longer active.');
     }
-    if (_isBusy) throw StateError('A Focus operation is already running.');
+    if (isBusy) throw StateError('A Focus operation is already running.');
     _isBusy = true;
     notifyListeners();
     try {
@@ -593,7 +959,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       _activeSpendSession = null;
       final notifications = _sessionNotifications;
       if (notifications != null) {
-        await Future.wait<void>([
+        await _syncNotifications([
           notifications.cancelSpendTarget(sessionId: session.id),
           notifications.cancelSpendCap(sessionId: session.id),
           notifications.cancelSpendLiveTimer(sessionId: session.id),
@@ -607,7 +973,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
   }
 
   Future<void> discardSpend() async {
-    if (_isBusy) return;
+    if (isBusy) return;
     final session = _activeSpendSession;
     _isBusy = true;
     notifyListeners();
@@ -616,7 +982,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       _activeSpendSession = null;
       final notifications = _sessionNotifications;
       if (notifications != null && session != null) {
-        await Future.wait<void>([
+        await _syncNotifications([
           notifications.cancelSpendTarget(sessionId: session.id),
           notifications.cancelSpendCap(sessionId: session.id),
           notifications.cancelSpendLiveTimer(sessionId: session.id),
@@ -629,40 +995,82 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
   }
 
   /// Records the start of an external chess session (Play or Lichess study).
-  Future<void> startChessSession({
+  /// Guarded by [isBusy] and existing session checks so concurrent starts
+  /// cannot overwrite an active chess run.
+  Future<ActiveChessSession> startChessSession({
     required String mode,
     required String url,
   }) async {
     if (mode != 'play' && mode != 'study') {
       throw ArgumentError.value(mode, 'mode', 'must be "play" or "study"');
     }
-    final startedAt = _clock.stamp().toUtc().millisecondsSinceEpoch;
-    final session = ActiveChessSession(
-      id: _idGenerator.next(),
-      mode: mode,
-      url: url,
-      startedAt: startedAt,
-    );
-    await _preferences.setActiveChessSession(jsonEncode(session.toJson()));
-    _activeChessSession = session;
-    final notifications = _sessionNotifications;
-    if (notifications != null) {
-      await Future.wait<void>([
-        notifications.scheduleChessCheckIn(
-          sessionId: session.id,
-          delaySeconds: EconomyConfig.chessCheckInSeconds,
-        ),
-        notifications.scheduleChessCap(
-          sessionId: session.id,
-          delaySeconds: EconomyConfig.maxChessSessionSeconds,
-        ),
-        notifications.showChessLiveTimer(
-          sessionId: session.id,
-          startedAtWallMs: startedAt,
-        ),
-      ]);
+    if (isBusy) {
+      throw StateError('A Focus operation is already running.');
     }
+    final storedChess = _preferences.activeChessSession;
+    final parsedStoredChess = ActiveChessSession.tryParse(storedChess);
+    if (_activeChessSession != null ||
+        parsedStoredChess != null ||
+        (storedChess != null && storedChess.trim().isNotEmpty)) {
+      throw StateError(
+        'A saved Chess session exists or is corrupted. Recover or discard it before starting another session.',
+      );
+    }
+
+    final storedReceipt = _preferences.chessCompletionReceipt;
+    if (storedReceipt != null && storedReceipt.trim().isNotEmpty) {
+      if (ChessCompletionReceipt.tryParse(storedReceipt) == null) {
+        throw StateError(
+          'The saved Chess completion receipt is corrupted. It must be recovered or repaired before starting another session.',
+        );
+      }
+      throw StateError('A previous chess session is still finishing.');
+    }
+
+    final expectedUrl = mode == 'play'
+        ? EconomyConfig.chessPlayUrl
+        : EconomyConfig.lichessStudyUrl;
+    if (url != expectedUrl) {
+      throw ArgumentError.value(
+        url,
+        'url',
+        'does not match the selected Chess mode',
+      );
+    }
+    _isBusy = true;
     notifyListeners();
+    try {
+      final startedAt = _clock.stamp().toUtc().millisecondsSinceEpoch;
+      final session = ActiveChessSession(
+        id: _idGenerator.next(),
+        mode: mode,
+        url: url,
+        startedAt: startedAt,
+      );
+      await _preferences.setActiveChessSession(jsonEncode(session.toJson()));
+      _activeChessSession = session;
+      final notifications = _sessionNotifications;
+      if (notifications != null) {
+        await _syncNotifications([
+          notifications.scheduleChessCheckIn(
+            sessionId: session.id,
+            delaySeconds: EconomyConfig.chessCheckInSeconds,
+          ),
+          notifications.scheduleChessCap(
+            sessionId: session.id,
+            delaySeconds: EconomyConfig.maxChessSessionSeconds,
+          ),
+          notifications.showChessLiveTimer(
+            sessionId: session.id,
+            startedAtWallMs: startedAt,
+          ),
+        ]);
+      }
+      return session;
+    } finally {
+      _isBusy = false;
+      notifyListeners();
+    }
   }
 
   /// Pauses chess time without discarding the session or its earned-time ledger.
@@ -671,7 +1079,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     required String expectedSessionId,
   }) async {
     final session = _activeChessSession;
-    if (_isBusy ||
+    if (isBusy ||
         session == null ||
         session.id != expectedSessionId ||
         session.isPaused) {
@@ -687,7 +1095,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       _activeChessSession = paused;
       final notifications = _sessionNotifications;
       if (notifications != null) {
-        await Future.wait<void>([
+        await _syncNotifications([
           // Remove the one-shot check-in when the session is paused, including
           // an already delivered notification. Resume schedules it again only
           // while active elapsed time is still below the 30-minute threshold.
@@ -708,7 +1116,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     required String expectedSessionId,
   }) async {
     final session = _activeChessSession;
-    if (_isBusy ||
+    if (isBusy ||
         session == null ||
         session.id != expectedSessionId ||
         !session.isPaused) {
@@ -731,7 +1139,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
         final elapsed = resumed.elapsedSeconds(now);
         final checkInRemaining = EconomyConfig.chessCheckInSeconds - elapsed;
         final capRemaining = EconomyConfig.maxChessSessionSeconds - elapsed;
-        final operations = <Future<void>>[
+        final operations = <Future<bool>>[
           notifications.scheduleChessCap(
             sessionId: resumed.id,
             delaySeconds: capRemaining > 0 ? capRemaining : 0,
@@ -751,7 +1159,7 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
             ),
           );
         }
-        await Future.wait<void>(operations);
+        await _syncNotifications(operations);
       }
       return true;
     } finally {
@@ -760,59 +1168,136 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     }
   }
 
-  /// Finishes the active chess session, accumulates its duration toward the
-  /// 10-minute (+10% focus) rule, and awards focus for each full 10 minutes.
-  Future<FocusRecoveryOutcome> finishChessSession({String? expectedSessionId}) async {
+  /// Finishes the active chess session using a durable [ChessCompletionReceipt].
+  /// If interrupted between reward application, accumulator persistence, and
+  /// clearing the active session, calling this again resumes from the frozen
+  /// receipt without double-counting elapsed seconds or rewards.
+  Future<FocusRecoveryOutcome> finishChessSession({
+    String? expectedSessionId,
+  }) async {
+    if (isBusy) throw StateError('A Focus operation is already running.');
+    final rawReceipt = _preferences.chessCompletionReceipt;
+    final pendingReceipt = ChessCompletionReceipt.tryParse(rawReceipt);
+    if (rawReceipt != null &&
+        rawReceipt.trim().isNotEmpty &&
+        pendingReceipt == null) {
+      throw StateError(
+        'The saved Chess completion receipt is corrupted; refusing to recalculate or overwrite its result.',
+      );
+    }
     final session = _activeChessSession;
-    if (session == null ||
-        (expectedSessionId != null && session.id != expectedSessionId)) {
+
+    if (pendingReceipt == null &&
+        (session == null ||
+            (expectedSessionId != null && session.id != expectedSessionId))) {
       throw StateError('The chess session is no longer active.');
     }
-    if (_isBusy) throw StateError('A Focus operation is already running.');
+    if (pendingReceipt != null &&
+        expectedSessionId != null &&
+        pendingReceipt.sessionId != expectedSessionId) {
+      throw StateError('Another chess session completion is in progress.');
+    }
+
     _isBusy = true;
     notifyListeners();
     try {
-      final elapsedSeconds = session.elapsedSeconds(_clock.stamp());
-      final calc = FocusRules.accumulateTimeReward(
-        currentSeconds: _preferences.chessAccumulatedSeconds,
-        addedSeconds: elapsedSeconds,
-        thresholdSeconds: EconomyConfig.chessThresholdSeconds,
-        gainPerThreshold: EconomyConfig.chessAttentionGain,
-      );
-
-      final before = attention;
-      AttentionApplyResult? result;
-      if (calc.rewardsEarned > 0) {
-        result = await _attentionService.apply(
-          event: AttentionEventEnum.recover,
-          delta: calc.attentionGain,
-          detail: session.displayLabel,
-          operationKey: 'recover:chess:${session.id}',
-          durationSeconds: elapsedSeconds,
-          score: 100,
+      var receipt = pendingReceipt;
+      if (receipt == null) {
+        final active = session!;
+        final elapsedSeconds = active.elapsedSeconds(_clock.stamp());
+        final calc = FocusRules.accumulateTimeReward(
+          currentSeconds: _preferences.chessAccumulatedSeconds,
+          addedSeconds: elapsedSeconds,
+          thresholdSeconds: EconomyConfig.chessThresholdSeconds,
+          gainPerThreshold: EconomyConfig.chessAttentionGain,
+        );
+        receipt = ChessCompletionReceipt(
+          sessionId: active.id,
+          displayLabel: active.displayLabel,
+          elapsedSeconds: elapsedSeconds,
+          rewardsEarned: calc.rewardsEarned,
+          attentionGain: calc.attentionGain,
+          remainingSeconds: calc.remainingSeconds,
+          attentionBefore: attention,
+          rewardApplied: calc.rewardsEarned == 0,
+        );
+        await _preferences.setChessCompletionReceipt(
+          jsonEncode(receipt.toJson()),
         );
       }
 
-      await _preferences.setChessAccumulatedSeconds(calc.remainingSeconds);
-      await _preferences.clearActiveChessSession();
-      _activeChessSession = null;
+      AttentionApplyResult? result;
+      if (receipt.rewardsEarned > 0 && !receipt.rewardApplied) {
+        result = await _attentionService.apply(
+          event: AttentionEventEnum.recover,
+          delta: receipt.attentionGain,
+          detail: receipt.displayLabel,
+          operationKey: 'recover:chess:${receipt.sessionId}',
+          durationSeconds: receipt.elapsedSeconds,
+          score: 100,
+        );
+        receipt = receipt.copyWith(
+          rewardApplied: true,
+          attentionAfter: result.after,
+        );
+        await _preferences.setChessCompletionReceipt(
+          jsonEncode(receipt.toJson()),
+        );
+      }
+
+      if (!receipt.accumulatorSaved) {
+        await _preferences.setChessAccumulatedSeconds(receipt.remainingSeconds);
+        receipt = receipt.copyWith(accumulatorSaved: true);
+        await _preferences.setChessCompletionReceipt(
+          jsonEncode(receipt.toJson()),
+        );
+      }
+
+      if (!receipt.sessionCleared) {
+        final storedActive = ActiveChessSession.tryParse(
+          _preferences.activeChessSession,
+        );
+        if (storedActive != null && storedActive.id != receipt.sessionId) {
+          throw StateError(
+            'A different Chess session is active; refusing to clear it while recovering ${receipt.sessionId}.',
+          );
+        }
+        await _preferences.clearActiveChessSession();
+        _activeChessSession = null;
+        receipt = receipt.copyWith(sessionCleared: true);
+        await _preferences.setChessCompletionReceipt(
+          jsonEncode(receipt.toJson()),
+        );
+      } else {
+        _activeChessSession = null;
+      }
+
       final notifications = _sessionNotifications;
+      var notificationsSynced = true;
       if (notifications != null) {
-        await Future.wait<void>([
-          notifications.cancelChessCheckIn(sessionId: session.id),
-          notifications.cancelChessCap(sessionId: session.id),
-          notifications.cancelChessLiveTimer(sessionId: session.id),
+        notificationsSynced = await _syncNotifications([
+          notifications.cancelChessCheckIn(sessionId: receipt.sessionId),
+          notifications.cancelChessCap(sessionId: receipt.sessionId),
+          notifications.cancelChessLiveTimer(sessionId: receipt.sessionId),
         ]);
+      }
+
+      // Keep the durable receipt until native cleanup is confirmed. A later
+      // reconciliation can retry these idempotent cancellations without
+      // applying the reward or accumulator a second time.
+      if (notificationsSynced) {
+        await _preferences.clearChessCompletionReceipt();
       }
 
       return FocusRecoveryOutcome(
         score: 100,
-        addedSeconds: elapsedSeconds,
-        accumulatedSeconds: calc.remainingSeconds,
+        addedSeconds: receipt.elapsedSeconds,
+        accumulatedSeconds: receipt.remainingSeconds,
         thresholdSeconds: EconomyConfig.chessThresholdSeconds,
-        rewardsEarned: calc.rewardsEarned,
-        attentionBefore: result?.before ?? before,
-        attentionAfter: result?.after ?? before,
+        rewardsEarned: receipt.rewardsEarned,
+        attentionBefore: result?.before ?? receipt.attentionBefore,
+        attentionAfter:
+            result?.after ?? receipt.attentionAfter ?? receipt.attentionBefore,
         result: result,
       );
     } finally {
@@ -821,9 +1306,32 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     }
   }
 
-  Future<void> discardChessSession() async {
-    if (_isBusy) return;
+  /// Resumes any interrupted chess completion persisted in storage.
+  Future<FocusRecoveryOutcome?> recoverPendingChessCompletion() async {
+    final rawReceipt = _preferences.chessCompletionReceipt;
+    if (rawReceipt == null || rawReceipt.trim().isEmpty) return null;
+    final pending = ChessCompletionReceipt.tryParse(rawReceipt);
+    if (pending == null) {
+      throw StateError(
+        'The saved Chess completion receipt is corrupted; automatic recovery was stopped to protect the reward ledger.',
+      );
+    }
+    return finishChessSession(expectedSessionId: pending.sessionId);
+  }
+
+  Future<bool> discardChessSession({String? expectedSessionId}) async {
+    if (isBusy) return false;
+    final rawReceipt = _preferences.chessCompletionReceipt;
+    if (rawReceipt != null && rawReceipt.trim().isNotEmpty) {
+      // Once a completion receipt exists, Finish has become a durable commit
+      // operation. Discard must not erase or bypass that transaction.
+      return false;
+    }
     final session = _activeChessSession;
+    if (expectedSessionId != null &&
+        (session == null || session.id != expectedSessionId)) {
+      return false;
+    }
     _isBusy = true;
     notifyListeners();
     try {
@@ -831,12 +1339,13 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       _activeChessSession = null;
       final notifications = _sessionNotifications;
       if (notifications != null && session != null) {
-        await Future.wait<void>([
+        await _syncNotifications([
           notifications.cancelChessCheckIn(sessionId: session.id),
           notifications.cancelChessCap(sessionId: session.id),
           notifications.cancelChessLiveTimer(sessionId: session.id),
         ]);
       }
+      return true;
     } finally {
       _isBusy = false;
       notifyListeners();
@@ -849,11 +1358,13 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     String? operationKey,
   }) async {
     final score = FocusRules.schulteScore(elapsedSeconds: elapsedSeconds);
-    return _applyTimeBasedBrainGameRecovery(
-      score: score,
-      elapsedSeconds: elapsedSeconds,
-      detail: 'Schulte table',
-      operationKey: operationKey ?? 'recover:schulte:${_idGenerator.next()}',
+    return _serializeBrainGameCompletion(
+      () => _applyTimeBasedBrainGameRecovery(
+        score: score,
+        elapsedSeconds: elapsedSeconds,
+        detail: 'Schulte table',
+        operationKey: operationKey ?? 'recover:schulte:${_idGenerator.next()}',
+      ),
     );
   }
 
@@ -870,12 +1381,98 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
       totalRounds: totalRounds,
       averageMilliseconds: averageMilliseconds,
     );
-    return _applyTimeBasedBrainGameRecovery(
-      score: score,
-      elapsedSeconds: elapsedSeconds,
-      detail: 'Stroop effect',
-      operationKey: operationKey ?? 'recover:stroop:${_idGenerator.next()}',
+    return _serializeBrainGameCompletion(
+      () => _applyTimeBasedBrainGameRecovery(
+        score: score,
+        elapsedSeconds: elapsedSeconds,
+        detail: 'Stroop effect',
+        operationKey: operationKey ?? 'recover:stroop:${_idGenerator.next()}',
+      ),
     );
+  }
+
+  Future<FocusRecoveryOutcome?> recoverPendingBrainGameCompletion() async {
+    final rawReceipt = _preferences.brainGameCompletionReceipt;
+    if (rawReceipt == null || rawReceipt.trim().isEmpty) return null;
+    final receipt = BrainGameCompletionReceipt.tryParse(rawReceipt);
+    if (receipt == null) {
+      throw StateError(
+        'The saved brain-game completion receipt is corrupted; automatic recovery was stopped to protect the reward ledger.',
+      );
+    }
+    if (receipt.isComplete) return _outcomeFromBrainGameReceipt(receipt);
+    return _serializeBrainGameCompletion(
+      () => _applyTimeBasedBrainGameRecovery(
+        score: receipt.score,
+        elapsedSeconds: receipt.elapsedSeconds,
+        detail: receipt.detail,
+        operationKey: receipt.operationKey,
+      ),
+    );
+  }
+
+  Future<void> _waitForNonBrainFocusOperation() {
+    if (!_isBusy) return Future<void>.value();
+    if (isDisposed) {
+      return Future<void>.error(
+        StateError('FocusController was disposed during a pending operation.'),
+      );
+    }
+
+    final completer = Completer<void>();
+    late final VoidCallback listener;
+    listener = () {
+      if (!_isBusy || isDisposed) {
+        removeListener(listener);
+        _pendingBrainGameWaiters.remove(completer);
+        if (!completer.isCompleted) {
+          if (isDisposed) {
+            completer.completeError(
+              StateError(
+                'FocusController was disposed before the pending operation could run.',
+              ),
+            );
+          } else {
+            completer.complete();
+          }
+        }
+      }
+    };
+    _pendingBrainGameWaiters[completer] = listener;
+    addListener(listener);
+    // Close the race between the initial busy check and listener registration.
+    listener();
+    return completer.future;
+  }
+
+  Future<FocusRecoveryOutcome> _serializeBrainGameCompletion(
+    Future<FocusRecoveryOutcome> Function() operation,
+  ) {
+    final completer = Completer<FocusRecoveryOutcome>();
+    _brainGameMutationTail = _brainGameMutationTail.then((_) async {
+      if (isDisposed) {
+        completer.completeError(StateError('FocusController is disposed.'));
+        return;
+      }
+      _brainGameBusy = true;
+      notifyListeners();
+      try {
+        // A game completion waits for any Spend/Chess mutation that already
+        // owns Focus. The shared isBusy guard prevents another one from
+        // starting until this durable completion has finished.
+        await _waitForNonBrainFocusOperation();
+        if (isDisposed) {
+          throw StateError('FocusController was disposed before completion.');
+        }
+        completer.complete(await operation());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      } finally {
+        _brainGameBusy = false;
+        notifyListeners();
+      }
+    });
+    return completer.future;
   }
 
   Future<FocusRecoveryOutcome> _applyTimeBasedBrainGameRecovery({
@@ -884,10 +1481,26 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
     required String detail,
     required String operationKey,
   }) async {
-    if (_isBusy) throw StateError('A Focus operation is already running.');
-    _isBusy = true;
-    notifyListeners();
-    try {
+    final rawReceipt = _preferences.brainGameCompletionReceipt;
+    final existing = BrainGameCompletionReceipt.tryParse(rawReceipt);
+    if (rawReceipt != null &&
+        rawReceipt.trim().isNotEmpty &&
+        existing == null) {
+      throw StateError(
+        'The saved brain-game completion receipt is corrupted; refusing to overwrite it.',
+      );
+    }
+
+    if (existing != null &&
+        !existing.isComplete &&
+        existing.operationKey != operationKey) {
+      throw StateError(
+        'A previous brain-game completion is still pending recovery.',
+      );
+    }
+
+    var receipt = existing;
+    if (receipt == null || receipt.operationKey != operationKey) {
       final safeElapsed = elapsedSeconds < 0 ? 0 : elapsedSeconds;
       final calc = FocusRules.accumulateTimeReward(
         currentSeconds: _preferences.brainGameAccumulatedSeconds,
@@ -895,40 +1508,90 @@ class FocusController extends ChangeNotifier with SafeNotifyMixin {
         thresholdSeconds: EconomyConfig.brainGameThresholdSeconds,
         gainPerThreshold: EconomyConfig.brainGameAttentionGain,
       );
-
-      final before = attention;
-      AttentionApplyResult? result;
-      if (calc.rewardsEarned > 0) {
-        result = await _attentionService.apply(
-          event: AttentionEventEnum.recover,
-          delta: calc.attentionGain,
-          detail: detail,
-          operationKey: operationKey,
-          durationSeconds: safeElapsed,
-          score: score,
-        );
-      }
-
-      await _preferences.setBrainGameAccumulatedSeconds(calc.remainingSeconds);
-
-      return FocusRecoveryOutcome(
+      receipt = BrainGameCompletionReceipt(
+        operationKey: operationKey,
+        detail: detail,
         score: score,
-        addedSeconds: safeElapsed,
-        accumulatedSeconds: calc.remainingSeconds,
-        thresholdSeconds: EconomyConfig.brainGameThresholdSeconds,
+        elapsedSeconds: safeElapsed,
         rewardsEarned: calc.rewardsEarned,
-        attentionBefore: result?.before ?? before,
-        attentionAfter: result?.after ?? before,
-        result: result,
+        attentionGain: calc.attentionGain,
+        remainingSeconds: calc.remainingSeconds,
+        attentionBefore: attention,
+        rewardApplied: calc.rewardsEarned == 0,
       );
-    } finally {
-      _isBusy = false;
-      notifyListeners();
+      await _preferences.setBrainGameCompletionReceipt(
+        jsonEncode(receipt.toJson()),
+      );
+    } else if (receipt.detail != detail ||
+        receipt.score != score ||
+        receipt.elapsedSeconds != (elapsedSeconds < 0 ? 0 : elapsedSeconds)) {
+      throw StateError(
+        'The brain-game operation key is already bound to a different result.',
+      );
     }
+
+    AttentionApplyResult? result;
+    if (receipt.rewardsEarned > 0 && !receipt.rewardApplied) {
+      result = await _attentionService.apply(
+        event: AttentionEventEnum.recover,
+        delta: receipt.attentionGain,
+        detail: receipt.detail,
+        operationKey: receipt.operationKey,
+        durationSeconds: receipt.elapsedSeconds,
+        score: receipt.score,
+      );
+      receipt = receipt.copyWith(
+        rewardApplied: true,
+        attentionAfter: result.after,
+      );
+      await _preferences.setBrainGameCompletionReceipt(
+        jsonEncode(receipt.toJson()),
+      );
+    }
+
+    if (!receipt.accumulatorSaved) {
+      // This is an absolute value frozen in the receipt, not an increment.
+      // Repeating the write after a crash cannot count the game twice.
+      await _preferences.setBrainGameAccumulatedSeconds(
+        receipt.remainingSeconds,
+      );
+      receipt = receipt.copyWith(accumulatorSaved: true);
+      await _preferences.setBrainGameCompletionReceipt(
+        jsonEncode(receipt.toJson()),
+      );
+    }
+
+    return _outcomeFromBrainGameReceipt(receipt, result: result);
   }
+
+  FocusRecoveryOutcome _outcomeFromBrainGameReceipt(
+    BrainGameCompletionReceipt receipt, {
+    AttentionApplyResult? result,
+  }) => FocusRecoveryOutcome(
+    score: receipt.score,
+    addedSeconds: receipt.elapsedSeconds,
+    accumulatedSeconds: receipt.remainingSeconds,
+    thresholdSeconds: EconomyConfig.brainGameThresholdSeconds,
+    rewardsEarned: receipt.rewardsEarned,
+    attentionBefore: result?.before ?? receipt.attentionBefore,
+    attentionAfter:
+        result?.after ?? receipt.attentionAfter ?? receipt.attentionBefore,
+    result: result,
+  );
 
   @override
   void dispose() {
+    for (final entry in _pendingBrainGameWaiters.entries.toList()) {
+      removeListener(entry.value);
+      if (!entry.key.isCompleted) {
+        entry.key.completeError(
+          StateError(
+            'FocusController was disposed before the pending operation could run.',
+          ),
+        );
+      }
+    }
+    _pendingBrainGameWaiters.clear();
     unawaited(_attentionSubscription.cancel());
     unawaited(_progressSubscription.cancel());
     unawaited(_spendSubscription.cancel());

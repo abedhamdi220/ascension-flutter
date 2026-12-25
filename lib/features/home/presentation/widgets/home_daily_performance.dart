@@ -35,78 +35,96 @@ class DailyPerformance extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isNarrow = constraints.maxWidth < 320;
-        return Container(
-          width: double.infinity,
+        final borderRadius = BorderRadius.circular(AppSizes.scale(12));
+        final accentColor = isLight
+            ? AppColors.colorFFB08B52
+            : AppColors.colorFFA98B59;
+        final cardContent = Padding(
           padding: EdgeInsets.symmetric(
             horizontal: AppSizes.s12,
             vertical: AppSizes.s10,
           ),
+          child: isNarrow
+              ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _DailyPerformanceDetails(
+                xp: xp,
+                tierName: tierName,
+                muted: p.muted,
+                foreground: p.onSurface,
+              ),
+              SizedBox(height: AppSizes.s6),
+              Text(
+                remainingLabel,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: p.muted,
+                  fontSize: AppSizes.font(9, min: 9, max: 10),
+                  height: 1.25,
+                ),
+              ),
+            ],
+          )
+              : Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: _DailyPerformanceDetails(
+                  xp: xp,
+                  tierName: tierName,
+                  muted: p.muted,
+                  foreground: p.onSurface,
+                ),
+              ),
+              SizedBox(width: AppSizes.s8),
+              Flexible(
+                child: Text(
+                  remainingLabel,
+                  textAlign: TextAlign.end,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: p.muted,
+                    fontSize: AppSizes.font(9, min: 9, max: 10),
+                    height: 1.25,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+        return Container(
+          width: double.infinity,
           decoration: BoxDecoration(
-            // Editorial daily-performance strip from the V11.4 reference design.
+            // Editorial daily-performance strip with clear outer border and
+            // start gold accent bar matching the Life Development card above.
             color: isLight
                 ? AppColors.colorFFF6F0E6
                 : AppColors.foundationAddDarkBackground,
-            borderRadius: BorderRadius.circular(AppSizes.scale(12)),
-            border: BorderDirectional(
-              start: BorderSide(
-                color: isLight
-                    ? AppColors.colorFFB08B52
-                    : AppColors.colorFFA98B59,
-                width: AppSizes.scale(2),
-              ),
+            borderRadius: borderRadius,
+            border: Border.all(
+              color: isLight
+                  ? AppColors.homeStatsLightBorder
+                  : AppColors.homeStatsDarkBorder,
             ),
           ),
-          child: isNarrow
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _DailyPerformanceDetails(
-                      xp: xp,
-                      tierName: tierName,
-                      muted: p.muted,
-                      foreground: p.onSurface,
-                    ),
-                    SizedBox(height: AppSizes.s6),
-                    Text(
-                      remainingLabel,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: p.muted,
-                        fontSize: AppSizes.font(9, min: 9, max: 10),
-                        height: 1.25,
-                      ),
-                    ),
-                  ],
-                )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: _DailyPerformanceDetails(
-                        xp: xp,
-                        tierName: tierName,
-                        muted: p.muted,
-                        foreground: p.onSurface,
-                      ),
-                    ),
-                    SizedBox(width: AppSizes.s8),
-                    Flexible(
-                      child: Text(
-                        remainingLabel,
-                        textAlign: TextAlign.end,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: p.muted,
-                          fontSize: AppSizes.font(9, min: 9, max: 10),
-                          height: 1.25,
-                        ),
-                      ),
-                    ),
-                  ],
+          clipBehavior: Clip.antiAlias,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ColoredBox(
+                  color: accentColor,
+                  child: SizedBox(width: AppSizes.scale(3)),
                 ),
+                Expanded(child: cardContent),
+              ],
+            ),
+          ),
         );
       },
     );

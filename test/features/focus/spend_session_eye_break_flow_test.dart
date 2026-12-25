@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,8 +18,8 @@ import 'package:life_game/core/models/attention_record_model.dart';
 import 'package:life_game/core/models/progress_model.dart';
 import 'package:life_game/core/models/spend_item_model.dart';
 import 'package:life_game/core/services/attention_service.dart';
-import 'package:life_game/core/services/overlay_queue.dart';
 import 'package:life_game/core/services/screen_time_tracker.dart';
+import 'package:life_game/core/services/wakelock_service.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/focus/presentation/controllers/focus_controller.dart';
 import 'package:life_game/features/focus/presentation/screens/spend_session_screen.dart';
@@ -38,8 +37,9 @@ void main() {
   late PreferencesManager preferences;
   late FocusController controller;
   late GuardedClock clock;
-  late _ControlledOverlayQueue overlayQueue;
+  late _ControlledEyeBreakPresenter eyeBreakPresenter;
   late ScreenTimeTracker tracker;
+  late WakelockService wakelockService;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -88,10 +88,14 @@ void main() {
       idGenerator: idGenerator,
     );
 
-    overlayQueue = _ControlledOverlayQueue();
+    eyeBreakPresenter = _ControlledEyeBreakPresenter();
+    wakelockService = WakelockService(
+      enable: () async {},
+      disable: () async {},
+    );
     tracker = ScreenTimeTracker(
       preferences: preferences,
-      overlayVisibility: overlayQueue.visibility,
+      overlayVisibility: eyeBreakPresenter.visibility,
     );
   });
 
@@ -101,7 +105,7 @@ void main() {
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox.shrink());
         tracker.dispose();
-        overlayQueue.dispose();
+        eyeBreakPresenter.dispose();
         controller.dispose();
         await tester.runAsync(() async {
           await Hive.close();
@@ -112,9 +116,18 @@ void main() {
         await _startSession(spendRepository, controller, id: 'reading');
       });
       final originalSessionId = controller.activeSpendSession!.id;
-      await _mountSpendScreen(tester, controller, clock, tracker, overlayQueue);
+      await _mountSpendScreen(
+        tester,
+        controller,
+        clock,
+        tracker,
+        eyeBreakPresenter,
+        wakelockService,
+      );
 
-      await _requestBreakAndWaitForOverlay(tester, tracker, overlayQueue);
+      await _requestBreakAndWaitForOverlay(tester, tracker, eyeBreakPresenter);
+      expect(eyeBreakPresenter.returnLabel, 'Test reading');
+      expect(eyeBreakPresenter.receivedWakelockService, same(wakelockService));
 
       expect(controller.activeSpendSession!.id, originalSessionId);
       expect(controller.activeSpendSession!.isPaused, isTrue);
@@ -123,7 +136,7 @@ void main() {
         SpendPauseReason.eyeBreak,
       );
 
-      overlayQueue.result.complete(true);
+      eyeBreakPresenter.result.complete(true);
       await _waitForAsyncState(
         tester,
         () =>
@@ -145,7 +158,7 @@ void main() {
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox.shrink());
         tracker.dispose();
-        overlayQueue.dispose();
+        eyeBreakPresenter.dispose();
         controller.dispose();
         await tester.runAsync(() async {
           await Hive.close();
@@ -156,12 +169,20 @@ void main() {
         await _startSession(spendRepository, controller, id: 'writing');
       });
       final originalSessionId = controller.activeSpendSession!.id;
-      await _mountSpendScreen(tester, controller, clock, tracker, overlayQueue);
+      await _mountSpendScreen(
+        tester,
+        controller,
+        clock,
+        tracker,
+        eyeBreakPresenter,
+        wakelockService,
+      );
 
-      await _requestBreakAndWaitForOverlay(tester, tracker, overlayQueue);
+      await _requestBreakAndWaitForOverlay(tester, tracker, eyeBreakPresenter);
+      expect(eyeBreakPresenter.returnLabel, 'Test writing');
       expect(controller.activeSpendSession!.isPaused, isTrue);
 
-      overlayQueue.result.complete(null);
+      eyeBreakPresenter.result.complete(null);
       await _waitForAsyncState(
         tester,
         () => controller.activeSpendSession?.isPaused == false,
@@ -185,7 +206,7 @@ void main() {
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox.shrink());
         tracker.dispose();
-        overlayQueue.dispose();
+        eyeBreakPresenter.dispose();
         controller.dispose();
         await tester.runAsync(() async {
           await Hive.close();
@@ -196,9 +217,16 @@ void main() {
         await _startSession(spendRepository, controller, id: 'first-activity');
       });
       final originalSessionId = controller.activeSpendSession!.id;
-      await _mountSpendScreen(tester, controller, clock, tracker, overlayQueue);
+      await _mountSpendScreen(
+        tester,
+        controller,
+        clock,
+        tracker,
+        eyeBreakPresenter,
+        wakelockService,
+      );
 
-      await _requestBreakAndWaitForOverlay(tester, tracker, overlayQueue);
+      await _requestBreakAndWaitForOverlay(tester, tracker, eyeBreakPresenter);
       expect(controller.activeSpendSession!.isPaused, isTrue);
 
       await tester.runAsync(() async {
@@ -212,7 +240,7 @@ void main() {
       final replacementSessionId = controller.activeSpendSession!.id;
       expect(replacementSessionId, isNot(originalSessionId));
 
-      overlayQueue.result.complete(true);
+      eyeBreakPresenter.result.complete(true);
       await _waitForAsyncState(
         tester,
         () =>
@@ -251,7 +279,8 @@ Future<void> _mountSpendScreen(
   FocusController controller,
   GuardedClock clock,
   ScreenTimeTracker tracker,
-  OverlayQueue overlayQueue,
+  _ControlledEyeBreakPresenter eyeBreakPresenter,
+  WakelockService wakelockService,
 ) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   await tester.pumpWidget(
@@ -261,11 +290,15 @@ Future<void> _mountSpendScreen(
           ChangeNotifierProvider<FocusController>.value(value: controller),
           Provider<GuardedClock>.value(value: clock),
           Provider<ScreenTimeTracker>.value(value: tracker),
-          Provider<OverlayQueue>.value(value: overlayQueue),
         ],
         child: MaterialApp(
           theme: AppTheme.dark,
-          home: const SpendSessionScreen(),
+          home: SpendSessionScreen(
+            wakelockService: wakelockService,
+            eyeBreakPresenter: eyeBreakPresenter.present,
+            onEyeBreakError: eyeBreakPresenter.reportError,
+            onEyeBreakStage: eyeBreakPresenter.recordStage,
+          ),
         ),
       ),
     ),
@@ -276,7 +309,7 @@ Future<void> _mountSpendScreen(
 Future<void> _requestBreakAndWaitForOverlay(
   WidgetTester tester,
   ScreenTimeTracker tracker,
-  _ControlledOverlayQueue overlayQueue,
+  _ControlledEyeBreakPresenter eyeBreakPresenter,
 ) async {
   expect(
     tracker.isTracking,
@@ -289,15 +322,25 @@ Future<void> _requestBreakAndWaitForOverlay(
   // runAsync is not enough because this request starts that async chain.
   await tester.runAsync(() async {
     tracker.requestBreak();
-    await overlayQueue.requested.future.timeout(
+    await Future.any<void>([
+      eyeBreakPresenter.requested.future,
+      eyeBreakPresenter.error.future.then<void>((error) {
+        throw StateError(
+          'Spend Eye Break flow failed before presentation: $error',
+        );
+      }),
+    ]).timeout(
       const Duration(seconds: 5),
       onTimeout: () => throw TimeoutException(
-        'SpendSessionScreen did not request the Eye Break overlay.',
+        'SpendSessionScreen did not request the Eye Break presenter. '
+        'Recovery session recorded=${tracker.recoverySessionId != null}. '
+        'Pending=${tracker.isBreakPending}; generation=${tracker.breakGeneration}; '
+        'stages=${eyeBreakPresenter.stages.join(' -> ')}.',
       ),
     );
   });
   await tester.pump();
-  expect(overlayQueue.enqueueCount, 1);
+  expect(eyeBreakPresenter.callCount, 1);
 }
 
 Future<void> _waitForAsyncState(
@@ -317,19 +360,38 @@ Future<void> _waitForAsyncState(
   await tester.pump();
 }
 
-class _ControlledOverlayQueue extends OverlayQueue {
+class _ControlledEyeBreakPresenter {
   final Completer<void> requested = Completer<void>();
   final Completer<bool?> result = Completer<bool?>();
-  int enqueueCount = 0;
+  final Completer<Object> error = Completer<Object>();
+  final List<String> stages = <String>[];
+  final ValueNotifier<bool> visibility = ValueNotifier<bool>(false);
+  int callCount = 0;
+  String? returnLabel;
+  WakelockService? receivedWakelockService;
 
-  @override
-  Future<T?> enqueue<T>(
-    Future<T?> Function() present, {
-    bool priority = false,
-    bool Function()? onPriorityRequest,
-  }) {
-    enqueueCount++;
-    if (!requested.isCompleted) requested.complete();
-    return result.future.then<T?>((value) => value as T?);
+  void recordStage(String stage) => stages.add(stage);
+
+  void reportError(Object value, StackTrace stackTrace) {
+    if (!error.isCompleted) error.complete(value);
   }
+
+  Future<bool?> present(
+    BuildContext context, {
+    required String returnLabel,
+    required WakelockService wakelockService,
+  }) async {
+    callCount++;
+    this.returnLabel = returnLabel;
+    receivedWakelockService = wakelockService;
+    visibility.value = true;
+    if (!requested.isCompleted) requested.complete();
+    try {
+      return await result.future;
+    } finally {
+      visibility.value = false;
+    }
+  }
+
+  void dispose() => visibility.dispose();
 }

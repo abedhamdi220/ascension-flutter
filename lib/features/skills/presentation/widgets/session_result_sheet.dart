@@ -55,9 +55,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
           setState(() => _selectedWeight = null);
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.instance.sessionError),
-          ),
+          SnackBar(content: Text(AppStrings.instance.sessionError)),
         );
       }
     } finally {
@@ -82,9 +80,7 @@ class _SessionResultSheetState extends State<SessionResultSheet> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.instance.sessionError),
-          ),
+          SnackBar(content: Text(AppStrings.instance.sessionError)),
         );
       }
     } finally {

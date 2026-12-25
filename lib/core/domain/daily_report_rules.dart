@@ -138,7 +138,9 @@ abstract final class DailyReportRules {
           ).toLocal(),
         );
         if (completedDay == dayKey) completedGoalNames.add(goal.name);
-      } on RangeError {}
+      } on RangeError {
+        // Ignore malformed persisted timestamps; this report skips that record.
+      }
     }
     completedGoalNames.sort();
 

@@ -67,6 +67,10 @@ class SkillActivityBonusCard extends StatelessWidget {
                 final bonusDropdown = DropdownButton<int>(
                   value: value,
                   dropdownColor: menuBg,
+                  borderRadius: BorderRadius.circular(AppSizes.scale(12)),
+                  elevation: 6,
+                  menuMaxHeight: AppSizes.scale(260),
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded),
                   iconEnabledColor: iconAccent,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: iconAccent,

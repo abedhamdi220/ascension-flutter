@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:life_game/core/theme/app_theme.dart';
+import 'package:life_game/core/id_generator.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/features/focus/presentation/controllers/focus_controller.dart';
 import 'package:life_game/features/focus/presentation/controllers/stroop_controller.dart';
@@ -24,6 +25,7 @@ class _StroopScreenState extends State<StroopScreen>
   final ValueNotifier<double> _timeRemaining = ValueNotifier<double>(1.0);
   Timer? _roundTicker;
   bool _isFinishingFlow = false;
+  late String _completionOperationKey;
 
   bool get _isAppCurrentlyResumed {
     final lifecycle = WidgetsBinding.instance.lifecycleState;
@@ -36,6 +38,8 @@ class _StroopScreenState extends State<StroopScreen>
     WidgetsBinding.instance.addObserver(this);
     _game = StroopController(initiallyResumed: _isAppCurrentlyResumed);
     _focusController = context.read<FocusController>();
+    _completionOperationKey =
+        'recover:stroop:${context.read<IdGenerator>().next()}';
     _startRoundTicker();
   }
 
@@ -74,6 +78,8 @@ class _StroopScreenState extends State<StroopScreen>
     _game.restart(isAppResumed: resumed);
     _timeRemaining.value = 1.0;
     _isFinishingFlow = false;
+    _completionOperationKey =
+        'recover:stroop:${context.read<IdGenerator>().next()}';
     if (resumed) {
       _startRoundTicker();
     } else {
@@ -116,6 +122,7 @@ class _StroopScreenState extends State<StroopScreen>
         totalRounds: _game.totalRounds,
         averageMilliseconds: _game.averageResponseMilliseconds,
         elapsedSeconds: _game.totalElapsedSeconds,
+        operationKey: _completionOperationKey,
       );
       if (!mounted) return;
       await RecoverResultScreen.openOutcome(
@@ -146,8 +153,18 @@ class _StroopScreenState extends State<StroopScreen>
       _isFinishingFlow = false;
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.toString())));
-      Navigator.of(context).pop();
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Could not finish this result. Your round is still available; retry. $error',
+            ),
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: () => unawaited(_finishGame()),
+            ),
+          ),
+        );
     }
   }
 
@@ -195,56 +212,80 @@ class _StroopScreenState extends State<StroopScreen>
         return Scaffold(
           backgroundColor: backgroundColor,
           body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  StroopScoreHeader(
-                    score: _game.score,
-                    streak: _game.streak,
-                    primaryTextColor: primaryText,
-                    mutedTextColor: mutedText,
-                    backTooltip: MaterialLocalizations.of(context)
-                        .backButtonTooltip,
-                    onBack: () => Navigator.of(context).maybePop(),
+            child: LayoutBuilder(
+              builder: (context, viewport) {
+                final landscapeLayout = viewport.maxWidth > viewport.maxHeight;
+                final compactLandscape =
+                    landscapeLayout && viewport.maxHeight < 420;
+                return SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      compactLandscape ? 6 : 12,
+                      16,
+                      compactLandscape ? 6 : 18,
+                    ),
+                    child: SizedBox(
+                      height: compactLandscape ? null : viewport.maxHeight - 30,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          StroopScoreHeader(
+                            score: _game.score,
+                            streak: _game.streak,
+                            primaryTextColor: primaryText,
+                            mutedTextColor: mutedText,
+                            backTooltip: MaterialLocalizations.of(context)
+                                .backButtonTooltip,
+                            onBack: () => Navigator.of(context).maybePop(),
+                          ),
+                          SizedBox(height: compactLandscape ? 6 : 12),
+                          StroopRoundTimer(
+                            valueListenable: _timeRemaining,
+                            trackColor: trackColor,
+                            colorForRemaining: _timerBarColor,
+                          ),
+                          if (!compactLandscape) const Spacer(flex: 3),
+                          StroopPrompt(
+                            text: promptText,
+                            animationKey:
+                                'prompt_${_game.cycle}_${_game.roundNumber}_${_game.mode.name}',
+                            textColor: primaryText,
+                          ),
+                          SizedBox(height: compactLandscape ? 6 : 22),
+                          StroopWordDisplay(
+                            word: wordLabel,
+                            animationKey:
+                                'word_${_game.cycle}_${_game.roundNumber}',
+                            inkColor: inkColor,
+                            isLightTheme: isLightTheme,
+                          ),
+                          if (compactLandscape) const SizedBox(height: 6),
+                          if (!compactLandscape) const Spacer(flex: 4),
+                          StroopAnswerGrid(
+                            colors: defaultStroopColors,
+                            buttonOrder: _game.buttonOrder,
+                            buttonBackgroundOrder: _game.buttonBgOrder,
+                            isLightTheme: isLightTheme,
+                            enabled:
+                                !_game.isFinishing &&
+                                _game.isAppResumed &&
+                                !_isFinishingFlow,
+                            onColorSelected: _onChooseColor,
+                            crossAxisCount: landscapeLayout ? 6 : 3,
+                          ),
+                          SizedBox(height: compactLandscape ? 4 : 16),
+                          StroopProgressLabel(
+                            text: progressText,
+                            textColor: mutedText,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  StroopRoundTimer(
-                    valueListenable: _timeRemaining,
-                    trackColor: trackColor,
-                    colorForRemaining: _timerBarColor,
-                  ),
-                  const Spacer(flex: 3),
-                  StroopPrompt(
-                    text: promptText,
-                    animationKey:
-                        'prompt_${_game.cycle}_${_game.roundNumber}_${_game.mode.name}',
-                    textColor: primaryText,
-                  ),
-                  const SizedBox(height: 22),
-                  StroopWordDisplay(
-                    word: wordLabel,
-                    animationKey: 'word_${_game.cycle}_${_game.roundNumber}',
-                    inkColor: inkColor,
-                    isLightTheme: isLightTheme,
-                  ),
-                  const Spacer(flex: 4),
-                  StroopAnswerGrid(
-                    colors: defaultStroopColors,
-                    buttonOrder: _game.buttonOrder,
-                    buttonBackgroundOrder: _game.buttonBgOrder,
-                    isLightTheme: isLightTheme,
-                    enabled:
-                        !_game.isFinishing &&
-                        _game.isAppResumed &&
-                        !_isFinishingFlow,
-                    onColorSelected: _onChooseColor,
-                  ),
-                  const SizedBox(height: 16),
-                  StroopProgressLabel(text: progressText, textColor: mutedText),
-                ],
-              ),
+                );
+              },
             ),
           ),
         );

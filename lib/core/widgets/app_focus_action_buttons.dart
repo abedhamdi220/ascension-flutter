@@ -60,24 +60,36 @@ class AppFocusPrimaryButton extends StatelessWidget {
             child: InkWell(
               onTap: enabled ? onPressed : null,
               borderRadius: radius,
-              child: SizedBox(
-                width: double.infinity,
-                height: AppSizes.buttonHeight,
-                child: Center(
-                  child: loading
-                      ? AppButtonLoadingIndicator(
-                          color: foreground,
-                          size: AppSizes.scale(18),
-                        )
-                      : Text(
-                          label,
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(
-                                color: foreground,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: AppSizes.buttonHeight),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppSizes.s12,
+                      vertical: AppSizes.s8,
+                    ),
+                    child: Center(
+                      child: loading
+                          ? AppButtonLoadingIndicator(
+                              color: foreground,
+                              size: AppSizes.scale(18),
+                            )
+                          : Text(
+                              label,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              softWrap: true,
+                              style: Theme.of(context).textTheme.labelLarge
+                                  ?.copyWith(
+                                    color: foreground,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -131,16 +143,28 @@ class AppFocusSecondaryButton extends StatelessWidget {
             child: InkWell(
               onTap: onPressed,
               borderRadius: radius,
-              child: SizedBox(
-                width: double.infinity,
-                height: AppSizes.buttonHeight,
-                child: Center(
-                  child: Text(
-                    label,
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: foreground,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: AppSizes.buttonHeight),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppSizes.s12,
+                      vertical: AppSizes.s8,
+                    ),
+                    child: Center(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        softWrap: true,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: foreground,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                 ),
