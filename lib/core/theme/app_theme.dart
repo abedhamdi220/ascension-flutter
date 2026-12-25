@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/theme/app_colors.dart';
+import 'package:life_game/core/theme/app_system_ui_overlay_style.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
 
 abstract final class AppTheme {
@@ -181,6 +182,13 @@ abstract final class AppTheme {
         toolbarHeight: AppSizes.appBarHeight,
         titleSpacing: AppSizes.s16,
         centerTitle: false,
+        // AppBar uses its own AnnotatedRegion. Set this explicitly because a
+        // transparent AppBar cannot reliably infer system-icon contrast from
+        // its background color; the active app palette is the source of truth.
+        systemOverlayStyle: AppSystemUiOverlayStyle.forPalette(
+          palette: p,
+          isDark: brightness == Brightness.dark,
+        ),
         shape: Border(
           bottom: BorderSide(
             color: brightness == Brightness.dark
@@ -391,6 +399,29 @@ abstract final class AppTheme {
         ),
         titleTextStyle: textTheme.titleMedium,
         contentTextStyle: textTheme.bodyMedium,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: p.cardBackground,
+        surfaceTintColor: Colors.transparent,
+        elevation: 6,
+        shadowColor: AppColors.black.withValues(
+          alpha: brightness == Brightness.dark ? 0.36 : 0.14,
+        ),
+        position: PopupMenuPosition.under,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSizes.scale(12)),
+          side: BorderSide(color: p.cardBorder, width: AppSizes.borderWidth),
+        ),
+        textStyle: textTheme.bodyMedium?.copyWith(
+          color: p.onSurface,
+          fontWeight: FontWeight.w600,
+        ),
+        labelTextStyle: WidgetStatePropertyAll(
+          textTheme.bodyMedium?.copyWith(
+            color: p.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
       datePickerTheme: datePickerTheme,
       tooltipTheme: TooltipThemeData(

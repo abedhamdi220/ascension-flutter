@@ -568,6 +568,7 @@ abstract final class AppColors {
   static const Color onboardingDarkCycleForeground = Color(0xFFBDB7AC);
 
   static const Color skillDetailXpText = Color(0xFFD5C5A4);
+  static const Color profileCoverTopScrim = Color(0x88090A0B);
   static const Color lightPageBackgroundStart = Color(0xFFF4EFE6);
   static const Color lightPageBackgroundEnd = Color(0xFFE9E2D7);
 
