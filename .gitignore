@@ -31,3 +31,7 @@ Thumbs.db
 life_game.zip
 life_game.rar
 *.lnk
+
+# Python bytecode and cache files
+__pycache__/
+*.py[cod]
