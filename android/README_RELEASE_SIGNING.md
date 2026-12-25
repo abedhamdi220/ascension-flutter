@@ -33,15 +33,18 @@ flutter build appbundle --release
 ```
 
 When `android/key.properties` exists and is valid, the Gradle release variant
-uses that upload key. If the file is absent, the project retains debug signing
-for local testing only. Do not distribute or upload that debug-signed artifact.
+uses that upload key. A normal Release task fails when the file is absent. For
+an intentional local-only Release-mode preview, pass
+`-PallowDebugReleaseSigning=true`; never distribute or upload that artifact.
 
 ## Application identity warning
 
-Before the first public release, confirm the final application ID. The current
-Android Gradle application ID and namespace are `com.example.game`, while the
-Dart constant `Constants.applicationId` is `com.lifegame.app`. This patch does
-not change either identity because changing `applicationId` can make Android
-install the app as a different package and can prevent updating an existing
-Play Store listing. If the ID is changed, update the namespace, Kotlin package,
-MainActivity path, and Dart constant together before publishing.
+The current Android Gradle `applicationId` and Dart
+`Constants.applicationId` are both `com.ascension.app`. The Android `namespace`
+and Kotlin source package intentionally remain `com.example.game`; they back
+the generated `R` class, relative component names in the manifest, and existing
+MethodChannel names. They do not define the Play Store package identity and do
+not need to be renamed just to use `com.ascension.app` as the application ID.
+Confirm that `com.ascension.app` is the intended, available Play Console ID
+before the first public upload; changing it after publication creates a
+separate Android application.
