@@ -9,26 +9,51 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  test(
+    'eye-break reminders default to enabled and persist the selected state',
+    () async {
+      final preferences = await PreferencesManager.create();
 
-  test('eye-break reminders default to enabled and persist the selected state', () async {
+      expect(preferences.eyeBreakEnabled, isTrue);
+
+      await preferences.setEyeBreakEnabled(false);
+      expect(preferences.eyeBreakEnabled, isFalse);
+
+      await preferences.setEyeBreakEnabled(true);
+      expect(preferences.eyeBreakEnabled, isTrue);
+    },
+  );
+
+  test('session notification preferences default to enabled and persist independently', () async {
     final preferences = await PreferencesManager.create();
 
-    expect(preferences.eyeBreakEnabled, isTrue);
+    expect(preferences.spendSessionNotificationsEnabled, isTrue);
+    expect(preferences.chessSessionNotificationsEnabled, isTrue);
+    expect(preferences.skillSessionNotificationsEnabled, isTrue);
 
-    await preferences.setEyeBreakEnabled(false);
-    expect(preferences.eyeBreakEnabled, isFalse);
+    await preferences.setSpendSessionNotificationsEnabled(false);
+    await preferences.setSkillSessionNotificationsEnabled(false);
 
-    await preferences.setEyeBreakEnabled(true);
-    expect(preferences.eyeBreakEnabled, isTrue);
+    expect(preferences.spendSessionNotificationsEnabled, isFalse);
+    expect(preferences.chessSessionNotificationsEnabled, isTrue);
+    expect(preferences.skillSessionNotificationsEnabled, isFalse);
+
+    await preferences.setSpendSessionNotificationsEnabled(true);
+    expect(preferences.spendSessionNotificationsEnabled, isTrue);
+    expect(preferences.chessSessionNotificationsEnabled, isTrue);
+    expect(preferences.skillSessionNotificationsEnabled, isFalse);
   });
 
-  test('persists and reads the Schulte personal best in milliseconds', () async {
-    final preferences = await PreferencesManager.create();
+  test(
+    'persists and reads the Schulte personal best in milliseconds',
+    () async {
+      final preferences = await PreferencesManager.create();
 
-    await preferences.setSchulteBestMs(28_450);
+      await preferences.setSchulteBestMs(28_450);
 
-    expect(preferences.schulteBestMs, 28_450);
-  });
+      expect(preferences.schulteBestMs, 28_450);
+    },
+  );
 
   test('rejects a non-positive Schulte personal best', () async {
     final preferences = await PreferencesManager.create();

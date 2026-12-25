@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 
-
 class AppSvgIcon extends StatelessWidget {
   const AppSvgIcon(
     this.assetPath, {

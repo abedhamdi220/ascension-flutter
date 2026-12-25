@@ -39,9 +39,8 @@ class AttentionApplyResult {
   AttentionZoneEnum get afterZone => AttentionRules.zoneFor(after);
   bool get enteredCritical =>
       beforeZone != AttentionZoneEnum.critical &&
-          afterZone == AttentionZoneEnum.critical;
+      afterZone == AttentionZoneEnum.critical;
 }
-
 
 class AttentionService {
   AttentionService({
@@ -85,7 +84,7 @@ class AttentionService {
     int? durationSeconds,
     int? score,
   }) => _serialize(
-        () => _apply(
+    () => _apply(
       event: event,
       delta: delta,
       detail: detail,
@@ -152,8 +151,7 @@ class AttentionService {
     final isNegativeEvent =
         event == AttentionEventEnum.spend ||
         event == AttentionEventEnum.dailyDecay;
-    if ((isNegativeEvent && delta > 0) ||
-        (!isNegativeEvent && delta < 0)) {
+    if ((isNegativeEvent && delta > 0) || (!isNegativeEvent && delta < 0)) {
       throw ArgumentError('Attention delta direction does not match event.');
     }
     if (durationSeconds != null && durationSeconds < 0) {
@@ -230,7 +228,6 @@ class AttentionService {
       isDuplicate: false,
     );
   }
-
 
   Future<void> restoreFromLog() => _serialize(_restoreLatest);
 

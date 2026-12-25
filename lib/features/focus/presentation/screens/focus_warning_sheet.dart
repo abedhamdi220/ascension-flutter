@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/domain/attention_rules.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/widgets/app_bottom_sheet_safe_area.dart';
 import 'package:life_game/features/focus/presentation/recover_navigation.dart';
-import 'package:life_game/features/focus/presentation/screens/focus_sheets.dart';
+import 'package:life_game/core/widgets/app_focus_action_buttons.dart';
+import 'package:life_game/features/focus/presentation/widgets/focus_shared_widgets.dart';
+import 'package:life_game/features/focus/presentation/widgets/focus_zone_bar.dart';
 
 class FocusWarningSheet extends StatelessWidget {
   const FocusWarningSheet({required this.attention, super.key});
@@ -55,11 +58,9 @@ class FocusWarningSheet extends StatelessWidget {
               const FocusSheetHandle(),
               AppSizes.gapH12,
               Text(
-                'Critical Focus',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
+                AppStrings.instance.focusCriticalTitle,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
               ),
               AppSizes.gapH12,
               const FocusHeroBanner(
@@ -94,12 +95,12 @@ class FocusWarningSheet extends StatelessWidget {
                     ),
                     AppSizes.gapH4,
                     Text(
-                      'Critical Focus · $criticalUpperBound–0',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 11,
-                        color: palette.muted,
+                      AppStrings.instance.focusCriticalRangeLabel(
+                        criticalUpperBound,
                       ),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(fontSize: 11, color: palette.muted),
                     ),
                     AppSizes.gapH12,
                     FocusZoneBar(value: displayedAttention.toDouble()),
@@ -108,14 +109,10 @@ class FocusWarningSheet extends StatelessWidget {
               ),
               AppSizes.gapH8,
               Text(
-                'Guidance only — this notice does not block activities or '
-                'deduct points. Recover Focus can help restore your attention.',
+                AppStrings.instance.focusCriticalGuidance,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontSize: 12,
-                  color: palette.muted,
-                  height: 1.4,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(fontSize: 12, color: palette.muted, height: 1.4),
               ),
               AppSizes.gapH16,
               AppFocusPrimaryButton(

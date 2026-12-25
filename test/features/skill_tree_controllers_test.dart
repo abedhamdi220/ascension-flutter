@@ -7,6 +7,7 @@ import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/data/repositories/characteristic_repository.dart';
 import 'package:life_game/core/data/repositories/points_repository.dart';
+import 'package:life_game/core/data/repositories/progress_repository.dart';
 import 'package:life_game/core/data/repositories/profession_repository.dart';
 import 'package:life_game/core/data/repositories/skill_repository.dart';
 import 'package:life_game/core/enums/points_source_enum.dart';
@@ -14,9 +15,11 @@ import 'package:life_game/core/enums/skill_kind_enum.dart';
 import 'package:life_game/core/id_generator.dart';
 import 'package:life_game/core/models/characteristic_model.dart';
 import 'package:life_game/core/models/points_entry_model.dart';
+import 'package:life_game/core/models/progress_model.dart';
 import 'package:life_game/core/models/profession_model.dart';
 import 'package:life_game/core/models/skill_model.dart';
 import 'package:life_game/core/services/skill_session_deletion_guard.dart';
+import 'package:life_game/core/services/points_service.dart';
 import 'package:life_game/features/foundation/presentation/controllers/foundation_controller.dart';
 import 'package:life_game/features/profession/presentation/controllers/profession_controller.dart';
 
@@ -26,6 +29,7 @@ void main() {
   late Box<ProfessionModel> professionBox;
   late Box<CharacteristicModel> characteristicBox;
   late Box<PointsEntryModel> pointsBox;
+  late Box<ProgressModel> progressBox;
   late _FaultInjectingSkillRepository skillRepository;
   late _FaultInjectingCharacteristicRepository characteristicRepository;
   late ProfessionRepository professionRepository;
@@ -53,6 +57,10 @@ void main() {
       HiveTypeIds.pointsEntry,
       PointsEntryModelAdapter(),
     );
+    _registerAdapter<ProgressModel>(
+      HiveTypeIds.progress,
+      ProgressModelAdapter(),
+    );
 
     skillBox = await Hive.openBox<SkillModel>('skillBox');
     professionBox = await Hive.openBox<ProfessionModel>('professionBox');
@@ -60,6 +68,7 @@ void main() {
       'characteristicBox',
     );
     pointsBox = await Hive.openBox<PointsEntryModel>('ledgerBox');
+    progressBox = await Hive.openBox<ProgressModel>('progressBox');
 
     skillRepository = _FaultInjectingSkillRepository(skillBox);
     characteristicRepository = _FaultInjectingCharacteristicRepository(
@@ -67,13 +76,20 @@ void main() {
     );
     professionRepository = ProfessionRepository(professionBox);
     pointsRepository = PointsRepository(pointsBox);
+    final progressRepository = ProgressRepository(progressBox);
     sessionGuard = _FakeSkillSessionDeletionGuard();
     clock = GuardedClock(ManualClock(DateTime(2026, 12, 12, 10)));
     final ids = IdGenerator(clock: clock, random: Random(13));
+    final pointsService = PointsService(
+      progressRepository: progressRepository,
+      pointsRepository: pointsRepository,
+      clock: clock,
+    );
 
     foundationController = FoundationController(
       skillRepository: skillRepository,
       pointsRepository: pointsRepository,
+      pointsService: pointsService,
       sessionGuard: sessionGuard,
       idGenerator: ids,
       clock: clock,
@@ -106,6 +122,107 @@ void main() {
     remainderSeconds: 0,
     customActivities: const [],
     createdAt: 1,
+  );
+
+  test('Foundation exposes only direct children of the same kind', () async {
+    final root = foundationRoot();
+    await skillRepository.save(root);
+
+    final directChild = SkillModel.fromKind(
+      id: 'foundation-direct-child',
+      kind: SkillKindEnum.foundation,
+      name: 'Push strength',
+      order: 0,
+      remainderSeconds: 0,
+      customActivities: const [],
+      createdAt: 2,
+      parentSkillId: root.id,
+    );
+    final otherCharacteristicChild = SkillModel.fromKind(
+      id: 'foundation-other-characteristic',
+      kind: SkillKindEnum.foundation,
+      name: 'Different branch',
+      order: 1,
+      remainderSeconds: 0,
+      customActivities: const [],
+      createdAt: 3,
+      characteristicId: 'different-characteristic',
+      parentSkillId: root.id,
+    );
+    final otherKindChild = SkillModel.fromKind(
+      id: 'profession-child-under-foundation',
+      kind: SkillKindEnum.profession,
+      name: 'Invalid cross-kind child',
+      order: 2,
+      remainderSeconds: 0,
+      customActivities: const [],
+      createdAt: 4,
+      parentSkillId: root.id,
+    );
+    await skillRepository.saveMany([
+      directChild,
+      otherCharacteristicChild,
+      otherKindChild,
+    ]);
+
+    expect(foundationController.childrenOf(root.id).map((skill) => skill.id), [
+      directChild.id,
+    ]);
+  });
+
+  test('Foundation skill point awards one skill XP', () async {
+    await skillRepository.save(foundationRoot());
+
+    final result = await foundationController.addSkillPoint(
+      'foundation-muscles',
+    );
+
+    expect(result.isDuplicate, isFalse);
+    expect(pointsRepository.sumSkillXpForSkill('foundation-muscles'), 1);
+  });
+
+  test('Foundation trims names and keeps custom activities case-insensitively unique', () async {
+    await skillRepository.save(foundationRoot());
+    final child = await foundationController.addSubskill(
+      rootSkillId: 'foundation-muscles',
+      name: '  Push strength  ',
+    );
+
+    await foundationController.addActivity(
+      skillId: child.id,
+      activity: '  Mobility flow  ',
+    );
+    await foundationController.addActivity(
+      skillId: child.id,
+      activity: 'mobility FLOW',
+    );
+    await foundationController.renameSkill(
+      skillId: child.id,
+      name: '  Upper-body strength  ',
+    );
+
+    final saved = skillRepository.getById(child.id)!;
+    expect(saved.name, 'Upper-body strength');
+    expect(saved.customActivities, ['Mobility flow']);
+  });
+
+  test(
+    'Foundation does not allow fixed root skills to be renamed or deleted',
+    () async {
+      final root = foundationRoot();
+      await skillRepository.save(root);
+
+      await expectLater(
+        foundationController.renameSkill(skillId: root.id, name: 'Renamed'),
+        throwsA(isA<StateError>()),
+      );
+      await expectLater(
+        foundationController.deleteSubskill(root.id),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(skillRepository.getById(root.id), isNotNull);
+    },
   );
 
   test(

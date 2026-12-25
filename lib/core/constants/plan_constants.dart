@@ -1,6 +1,5 @@
 import 'package:life_game/core/constants/economy_config.dart';
 
-
 abstract final class PlanConstants {
   static const List<String> defaultCategories = [
     'learning',

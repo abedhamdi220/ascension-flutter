@@ -33,16 +33,17 @@ class EmptyState extends StatelessWidget {
     final p = context.palette;
     final text = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = isDark
-        ? AppColors.businessMoneyDark
-        : AppColors.businessMoneyLight;
+    final accent = p.moneyAccent;
     final buttonRadius = BorderRadius.circular(AppSizes.radiusButton);
     final buttonGradient = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: isDark
           ? const [AppColors.businessCtaDarkStart, AppColors.businessCtaDarkEnd]
-          : const [AppColors.businessCtaLightStart, AppColors.businessCtaLightEnd],
+          : const [
+              AppColors.businessCtaLightStart,
+              AppColors.businessCtaLightEnd,
+            ],
     );
     final buttonBorder = isDark
         ? AppColors.businessCtaDarkBorder
@@ -67,8 +68,8 @@ class EmptyState extends StatelessWidget {
                   width: AppSizes.borderWidth,
                 ),
               ),
-              child: iconWidget ??
-                  Icon(icon, size: AppSizes.iconL, color: accent),
+              child:
+                  iconWidget ?? Icon(icon, size: AppSizes.iconL, color: accent),
             ),
             AppSizes.gapH12,
             Text(

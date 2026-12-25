@@ -7,6 +7,7 @@ import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/services/overlay_queue.dart';
 import 'package:life_game/core/theme/app_colors.dart';
+import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
 import 'package:life_game/core/widgets/app_card.dart';
 import 'package:life_game/core/widgets/app_content_width.dart';
@@ -77,37 +78,29 @@ class _GoalCompletePage extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // V11.4 Editorial Palette Tokens
-    final baseBg = isDark ? const Color(0xFF101114) : const Color(0xFFF4EFE6);
-    final cardBg = isDark
-        ? AppColors.editorialCardDarkBackground
-        : AppColors.editorialCardLightBackground;
-    final cardBorder = isDark
-        ? AppColors.editorialCardDarkBorder
-        : AppColors.editorialCardLightBorder;
+    final baseBg = isDark
+        ? AppColors.colorFF101114
+        : AppColors.lightPageBackgroundStart;
+    final cardBg = context.palette.cardBackground;
+    final cardBorder = context.palette.cardBorder;
     final primaryText = isDark
-        ? const Color(0xFFF0E8DA)
-        : const Color(0xFF2E2922);
+        ? AppColors.colorFFF0E8DA
+        : AppColors.focusSchulteStatLightForeground;
     final mutedText = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final goldAccent = isDark
-        ? const Color(0xFFC5A36D)
-        : const Color(0xFF936D38);
+        ? AppColors.onboardingLightCycleSelectedBorder
+        : AppColors.focusSchulteStatLightAccent;
     final ringTrack = isDark
-        ? const Color(0xFF39332A)
-        : const Color(0xFFDED3C0);
+        ? AppColors.colorFF39332A
+        : AppColors.colorFFDED3C0;
     final ringInner = isDark
-        ? const Color(0xFF18191C)
-        : const Color(0xFFFBF7EF);
-    final chipOnBg = isDark
-        ? AppColors.darkChipSelectedBackground
-        : AppColors.lightChipSelectedBackground;
-    final chipOnBorder = isDark
-        ? AppColors.darkChipSelectedBorder
-        : AppColors.lightChipSelectedBorder;
-    final chipOnText = isDark
-        ? AppColors.darkChipSelectedText
-        : AppColors.lightChipSelectedText;
+        ? AppColors.colorFF18191C
+        : AppColors.skillDetailHistoryLight;
+    final chipOnBg = context.palette.chipSelectedBackground;
+    final chipOnBorder = context.palette.chipSelectedBorder;
+    final chipOnText = context.palette.chipSelectedText;
 
     return PopScope<void>(
       canPop: false,
@@ -116,12 +109,13 @@ class _GoalCompletePage extends StatelessWidget {
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, viewport) {
-              final contentMinHeight = (viewport.maxHeight -
-                      AppSizes.buttonHeight -
-                      AppSizes.s24 -
-                      AppSizes.s24)
-                  .clamp(0.0, double.infinity)
-                  .toDouble();
+              final contentMinHeight =
+                  (viewport.maxHeight -
+                          AppSizes.buttonHeight -
+                          AppSizes.s24 -
+                          AppSizes.s24)
+                      .clamp(0.0, double.infinity)
+                      .toDouble();
 
               return Column(
                 children: [
@@ -160,7 +154,8 @@ class _GoalCompletePage extends StatelessWidget {
                                       child: CustomPaint(
                                         size: const Size(300, 300),
                                         painter: _AchievementRaysPainter(
-                                          color: const Color(0xFFD4AF37)
+                                          color: AppColors
+                                              .skillTreeRingDarkColor
                                               .withValues(
                                                 alpha: isDark ? 0.19 : 0.22,
                                               ),
@@ -209,16 +204,19 @@ class _GoalCompletePage extends StatelessWidget {
                                       SizedBox(width: AppSizes.s6),
                                       Text(
                                         strings.planAchievementBadge,
-                                        style: TextStyle(
-                                          color: chipOnText,
-                                          fontSize: AppSizes.font(
-                                            11,
-                                            min: 10,
-                                            max: 12,
-                                          ),
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 0.6,
-                                        ),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                              color: chipOnText,
+                                              fontSize: AppSizes.font(
+                                                11,
+                                                min: 10,
+                                                max: 12,
+                                              ),
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 0.6,
+                                            ),
                                       ),
                                     ],
                                   ),
@@ -248,9 +246,7 @@ class _GoalCompletePage extends StatelessWidget {
                               Text(
                                 '${strings.planGoalLevelShort(event.progress.level)} · ${strings.planTaskCount(event.progress.completedTasks, event.progress.totalTasks)}',
                                 textAlign: TextAlign.center,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
+                                style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(color: mutedText),
                               ),
                               AppSizes.gapH16,
@@ -270,9 +266,7 @@ class _GoalCompletePage extends StatelessWidget {
                                       ? strings.planGoalMasterUnlocked
                                       : strings.planGoalAlreadyBadged,
                                   textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
+                                  style: Theme.of(context).textTheme.bodyMedium
                                       ?.copyWith(color: mutedText),
                                 ),
                               ),
@@ -312,30 +306,35 @@ class _GoalCompletePage extends StatelessWidget {
                                 end: Alignment.bottomRight,
                                 colors: isDark
                                     ? const [
-                                        Color(0xFFE0BE73),
-                                        Color(0xFFA77B37),
+                                        AppColors.skillDetailActionDarkStart,
+                                        AppColors.skillDetailActionDarkEnd,
                                       ]
                                     : const [
-                                        Color(0xFFE2C27D),
-                                        Color(0xFFB98741),
+                                        AppColors.colorFFE2C27D,
+                                        AppColors.colorFFB98741,
                                       ],
                               ),
                               border: Border.all(
                                 color: isDark
-                                    ? const Color(0xFFE9CE8D)
-                                        .withValues(alpha: 0.55)
-                                    : const Color(0xFFC39B5C),
+                                    ? AppColors.skillDetailActionDarkBorder
+                                          .withValues(alpha: 0.55)
+                                    : AppColors.colorFFC39B5C,
                               ),
                             ),
                             child: Text(
                               strings.continueLabel,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: const Color(0xFF21190D),
-                                fontSize: AppSizes.font(15, min: 14, max: 16),
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.3,
-                              ),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: AppColors.skillDetailActionDarkText,
+                                    fontSize: AppSizes.font(
+                                      15,
+                                      min: 14,
+                                      max: 16,
+                                    ),
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.3,
+                                  ),
                             ),
                           ),
                         ),

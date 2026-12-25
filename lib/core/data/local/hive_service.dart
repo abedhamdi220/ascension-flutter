@@ -18,12 +18,14 @@ import 'package:life_game/core/models/goal_model.dart';
 import 'package:life_game/core/models/task_model.dart';
 import 'package:life_game/core/models/achievement_model.dart';
 import 'package:life_game/core/models/inventory_selection_model.dart';
+import 'package:life_game/core/models/daily_rank_snapshot_model.dart';
+import 'package:life_game/core/data/local/daily_rank_snapshot_hive_adapter.dart';
 import 'package:life_game/core/data/local/inventory_hive_adapter.dart';
 import 'package:life_game/core/data/local/plan_hive_adapters.dart';
 import 'package:life_game/core/data/local/business_hive_adapters.dart';
 
-/// المكان الوحيد لتهيئة Hive وتسجيل المحوّلات وفتح الصناديق.
-/// تُضاف النماذج اللاحقة هنا مع الحفاظ على typeId المحدد في الخطة.
+/// The only place where Hive is initialized, adapters are registered, and boxes are opened.
+/// Add future models here while preserving the typeId defined in the plan.
 class HiveService {
   const HiveService._();
 
@@ -32,7 +34,6 @@ class HiveService {
   static Future<void>? _initFuture;
 
   static bool get isReady => _ready;
-
 
   static Future<void> init({String? testPath}) async {
     if (_ready) return;
@@ -66,17 +67,23 @@ class HiveService {
     try {
       await _openBoxes(openedByAttempt);
       _ready = true;
-    } catch (_) {
+    } catch (error, stackTrace) {
       for (final name in openedByAttempt.toList().reversed) {
         if (Hive.isBoxOpen(name)) {
           try {
             await Hive.box(name).close();
-          } catch (_) {
+          } catch (closeError, closeStackTrace) {
+            developer.log(
+              'Failed to close Hive box $name during initialization rollback.',
+              name: 'HiveService',
+              error: closeError,
+              stackTrace: closeStackTrace,
+            );
           }
         }
       }
       _ready = false;
-      rethrow;
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 
@@ -126,6 +133,9 @@ class HiveService {
     if (!Hive.isAdapterRegistered(HiveTypeIds.inventorySelection)) {
       Hive.registerAdapter(InventorySelectionModelAdapter());
     }
+    if (!Hive.isAdapterRegistered(HiveTypeIds.dailyRankSnapshot)) {
+      Hive.registerAdapter(DailyRankSnapshotModelAdapter());
+    }
   }
 
   static Future<void> _openBoxes(Set<String> openedByAttempt) async {
@@ -144,6 +154,10 @@ class HiveService {
     await _open<TaskModel>(BoxNames.task, openedByAttempt);
     await _open<AchievementModel>(BoxNames.achievement, openedByAttempt);
     await _open<InventorySelectionModel>(BoxNames.inventory, openedByAttempt);
+    await _open<DailyRankSnapshotModel>(
+      BoxNames.dailyRankSnapshot,
+      openedByAttempt,
+    );
   }
 
   static Future<Box<T>> _open<T>(
@@ -154,10 +168,7 @@ class HiveService {
     openedByAttempt.add(name);
 
     final timelineTask = kReleaseMode ? null : developer.TimelineTask();
-    timelineTask?.start(
-      'LifeGame.Hive.openBox',
-      arguments: {'box': name},
-    );
+    timelineTask?.start('LifeGame.Hive.openBox', arguments: {'box': name});
     try {
       return await Hive.openBox<T>(name);
     } finally {

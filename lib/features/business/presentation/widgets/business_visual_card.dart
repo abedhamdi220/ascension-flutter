@@ -19,6 +19,7 @@ class BusinessVisualCard extends StatelessWidget {
   final String eyebrow;
   final String title;
   final String subtitle;
+
   /// Project detail keeps the previous artwork treatment until its dedicated
   /// screen pass. The dashboard uses the pure editorial reference treatment.
   final bool useArtworkBackground;
@@ -51,7 +52,7 @@ class BusinessVisualCard extends StatelessWidget {
               eyebrow.toUpperCase(),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.businessVisualEyebrow,
                 fontSize: 8,
                 height: 1.2,
@@ -64,7 +65,7 @@ class BusinessVisualCard extends StatelessWidget {
               title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.businessVisualTitle,
                 fontFamily: AppFontFamilies.brand,
                 fontSize: 17,
@@ -77,7 +78,7 @@ class BusinessVisualCard extends StatelessWidget {
               subtitle,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: AppColors.businessVisualSubtitle,
                 fontSize: 9,
                 height: 1.35,
@@ -90,11 +91,16 @@ class BusinessVisualCard extends StatelessWidget {
               height: 70,
               child: CustomPaint(painter: _BusinessTrendPainter()),
             ),
-            const Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   'FINANCIAL OVERVIEW',
-                  style: TextStyle(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.businessVisualFooter,
                     fontSize: 7,
                     height: 1.2,
@@ -102,21 +108,27 @@ class BusinessVisualCard extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                Spacer(),
-                Icon(
-                  Icons.circle,
-                  size: 6,
-                  color: AppColors.businessVisualChartPoint,
-                ),
-                SizedBox(width: 4),
-                Text(
-                  'Growth trend',
-                  style: TextStyle(
-                    color: AppColors.businessVisualChartLine,
-                    fontSize: 8,
-                    height: 1.2,
-                    fontWeight: FontWeight.w500,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.circle,
+                      size: 6,
+                      color: AppColors.businessVisualChartPoint,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Growth trend',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.businessVisualChartLine,
+                        fontSize: 8,
+                        height: 1.2,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -164,7 +176,6 @@ class BusinessVisualCard extends StatelessWidget {
       child: content,
     );
   }
-
 }
 
 class _BusinessTrendPainter extends CustomPainter {
@@ -178,9 +189,7 @@ class _BusinessTrendPainter extends CustomPainter {
     // SVG viewBox="0 0 300 82" uses the default xMidYMid meet behavior.
     // Keep one scale factor and center the original coordinate system instead
     // of stretching the chart independently on each axis.
-    final scale = (size.width / 300)
-        .clamp(0.0, size.height / 82)
-        .toDouble();
+    final scale = (size.width / 300).clamp(0.0, size.height / 82).toDouble();
     final scaledWidth = 300 * scale;
     final scaledHeight = 82 * scale;
     canvas.translate(

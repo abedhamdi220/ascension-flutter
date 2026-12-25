@@ -11,9 +11,7 @@ void main() {
     final navigatorKey = GlobalKey<NavigatorState>();
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: _NestedNavigatorHarness(navigatorKey: navigatorKey),
-      ),
+      MaterialApp(home: _NestedNavigatorHarness(navigatorKey: navigatorKey)),
     );
     await tester.pumpAndSettle();
 
@@ -59,14 +57,20 @@ class _NestedNavigatorHarnessState extends State<_NestedNavigatorHarness> {
 
   Widget _homePage(BuildContext context) => Scaffold(
     body: Center(
-      child: FilledButton(
-        onPressed: () => Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(
-            settings: const RouteSettings(name: '/profile'),
-            builder: _profilePage,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Home tab'),
+          FilledButton(
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/profile'),
+                builder: _profilePage,
+              ),
+            ),
+            child: const Text('Open profile'),
           ),
-        ),
-        child: const Text('Open profile'),
+        ],
       ),
     ),
   );
@@ -91,9 +95,8 @@ class _NestedNavigatorHarnessState extends State<_NestedNavigatorHarness> {
     ),
   );
 
-  Widget _achievementsPage() => const Scaffold(
-    body: Center(child: Text('Achievements page')),
-  );
+  Widget _achievementsPage() =>
+      const Scaffold(body: Center(child: Text('Achievements page')));
 
   void _handleNestedBack() {
     final navigator = widget.navigatorKey.currentState;
@@ -108,10 +111,8 @@ class _NestedNavigatorHarnessState extends State<_NestedNavigatorHarness> {
       child: Navigator(
         key: widget.navigatorKey,
         observers: [_observer],
-        onGenerateRoute: (settings) => MaterialPageRoute<void>(
-          settings: settings,
-          builder: _homePage,
-        ),
+        onGenerateRoute: (settings) =>
+            MaterialPageRoute<void>(settings: settings, builder: _homePage),
       ),
     );
   }

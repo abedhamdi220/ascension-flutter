@@ -5,6 +5,7 @@ import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/constants/economy_config.dart';
 import 'package:life_game/core/domain/attention_rules.dart';
 import 'package:life_game/core/domain/character_curve.dart';
+import 'package:life_game/core/domain/daily_report_rules.dart';
 import 'package:life_game/core/domain/day_tier_rules.dart';
 import 'package:life_game/core/domain/streak_rules.dart';
 import 'package:life_game/core/domain/skill_curve.dart';
@@ -20,12 +21,16 @@ import 'package:life_game/core/data/repositories/skill_repository.dart';
 import 'package:life_game/core/data/repositories/profession_repository.dart';
 import 'package:life_game/core/data/repositories/characteristic_repository.dart';
 import 'package:life_game/core/data/repositories/goal_repository.dart';
+import 'package:life_game/core/data/local/preferences_manager.dart';
+import 'package:life_game/core/data/repositories/daily_rank_snapshot_repository.dart';
+import 'package:life_game/core/data/repositories/project_txn_repository.dart';
 import 'package:life_game/core/data/repositories/task_repository.dart';
+import 'package:life_game/core/models/daily_rank_snapshot_model.dart';
 import 'package:life_game/core/domain/plan_rules.dart';
 
-import '../../../../core/enums/skill_kind_enum.dart';
+import 'package:life_game/core/enums/skill_kind_enum.dart';
 
-/// يجمع بيانات الرئيسية من Profile/Progress/ledger دون إدخال أرقام شكلية.
+/// Aggregates Home data from Profile, Progress, and the ledger without placeholder values.
 class HomeController extends ChangeNotifier with SafeNotifyMixin {
   HomeController({
     required this._progressRepository,
@@ -35,6 +40,9 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
     required this._characteristicRepository,
     required this._goalRepository,
     required this._taskRepository,
+    this._projectTxnRepository,
+    this._preferences,
+    this._dailyRankSnapshotRepository,
     required this._clock,
   }) : _progress = null,
        _ledgerCharacterXp = 0 {
@@ -74,14 +82,23 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
     });
     _skillSubscription = _skillRepository.watchChanges().listen((_) {
       if (isDisposed) return;
+      _refreshDaily();
       _refreshFoundation();
       _refreshProfession();
       notifyListeners();
     });
+    _projectTxnSubscription = _projectTxnRepository?.watchChanges().listen((_) {
+      if (isDisposed) return;
+      _refreshDaily();
+      notifyListeners();
+    });
+    _preferences?.dailyTierRequirementsListenable.addListener(
+      _handleTierRequirementsChanged,
+    );
     _ledgerSubscription = _pointsRepository.watchChanges().listen((_) {
       if (isDisposed) return;
-      // الدفتر هو مصدر الحقيقة؛ لا نعتمد على نجاح تحديث ProgressModel
-      // اللاحق كي لا تتأخر الرئيسية إن انقطع التطبيق بين كتابتين.
+      // The ledger is the source of truth; do not rely on a successful ProgressModel update
+      // afterward, so Home is not stale if the app stops between the two writes.
       try {
         _ledgerCharacterXp = _pointsRepository.totalCharacterXp;
         _reportedCalculationErrors.remove('character');
@@ -102,6 +119,9 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
   final CharacteristicRepository _characteristicRepository;
   final GoalRepository _goalRepository;
   final TaskRepository _taskRepository;
+  final ProjectTxnRepository? _projectTxnRepository;
+  final PreferencesManager? _preferences;
+  final DailyRankSnapshotRepository? _dailyRankSnapshotRepository;
   final GuardedClock _clock;
 
   ProgressModel? _progress;
@@ -113,6 +133,7 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
   late final StreamSubscription<void> _characteristicSubscription;
   late final StreamSubscription<void> _goalSubscription;
   late final StreamSubscription<void> _taskPlanSubscription;
+  StreamSubscription<void>? _projectTxnSubscription;
   int _foundationLevel = 1;
   double _foundationProgress = 0;
   int _professionLevel = 1;
@@ -122,8 +143,8 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
   int _dailyCharacterXp = 0;
   Timer? _dayBoundaryTimer;
   DayTierProgress _dailyProgress = const DayTierProgress(
-    tier: DayTierEnum.low,
-    nextTier: DayTierEnum.middle,
+    tier: DayTierEnum.blackIron,
+    nextTier: DayTierEnum.bronze,
     remaining: 6,
   );
   StreakSummary _streak = const StreakSummary(current: 0, best: 0);
@@ -144,6 +165,7 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
 
   int get dailyCharacterXp => _dailyCharacterXp;
   DayTierEnum get dailyTier => _dailyProgress.tier;
+  DayTierProgress get dailyProgress => _dailyProgress;
   int? get remainingToNextTier => _dailyProgress.remaining;
   DayTierEnum? get nextTier => _dailyProgress.nextTier;
   int get currentStreak => _streak.current;
@@ -155,7 +177,7 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
   int get planLevel => _planLevel;
   double get planProgress => _planProgress;
 
-  /// استدعاؤها عند عودة التطبيق من الخلفية لاحتساب اليوم المحلي الجديد.
+  /// Called when the app resumes from the background to calculate the new local day.
   void refresh() {
     if (isDisposed) return;
     _refreshProgressSnapshot();
@@ -297,8 +319,46 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
     if (isDisposed) return;
     try {
       final today = DayKey.of(_clock.now());
-      final dailyXp = _pointsRepository.sumCharacterXpForDay(today);
-      final dailyProgress = DayTierRules.evaluate(dailyXp);
+      final requirements =
+          _preferences?.dailyTierRequirements ??
+          const DailyTierRequirements.defaults();
+      final heartRootSkillIds = <String>{
+        for (final skill in _skillRepository.getAll())
+          if (skill.systemKey == 'heart' && skill.parentSkillId == null)
+            skill.id,
+      };
+      final inputs = DailyReportRules.collectRankInputs(
+        dayKey: today,
+        points: _pointsRepository.entries,
+        businessTransactions: _projectTxnRepository?.getAll() ?? const [],
+        heartRootSkillIds: heartRootSkillIds,
+      );
+      final dailyXp = inputs.dailyCharacterXp;
+      final dailyProgress = DayTierRules.evaluate(
+        dailyXp,
+        salesCents: inputs.salesCents,
+        heartSkillXp: inputs.heartSkillXp,
+        requirements: requirements,
+      );
+      final snapshotRepo = _dailyRankSnapshotRepository;
+      if (snapshotRepo != null) {
+        final existing = snapshotRepo.getByDay(today);
+        if (existing == null ||
+            existing.epicMinSalesCents != requirements.epicMinSalesCents ||
+            existing.legendaryMinHeartSkillXp !=
+                requirements.legendaryMinHeartSkillXp) {
+          unawaited(
+            snapshotRepo.save(
+              DailyRankSnapshotModel(
+                dayKey: today,
+                epicMinSalesCents: requirements.epicMinSalesCents,
+                legendaryMinHeartSkillXp: requirements.legendaryMinHeartSkillXp,
+                recordedAt: _clock.now().millisecondsSinceEpoch,
+              ),
+            ),
+          );
+        }
+      }
       final streak = StreakRules.calculate(
         activeDayKeys: _pointsRepository.activeDayKeys,
         todayDayKey: today,
@@ -330,10 +390,19 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
     );
   }
 
+  void _handleTierRequirementsChanged() {
+    if (isDisposed) return;
+    _refreshDaily();
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _dayBoundaryTimer?.cancel();
     _dayBoundaryTimer = null;
+    _preferences?.dailyTierRequirementsListenable.removeListener(
+      _handleTierRequirementsChanged,
+    );
     unawaited(_progressSubscription.cancel());
     unawaited(_ledgerSubscription.cancel());
     unawaited(_skillSubscription.cancel());
@@ -341,6 +410,8 @@ class HomeController extends ChangeNotifier with SafeNotifyMixin {
     unawaited(_characteristicSubscription.cancel());
     unawaited(_goalSubscription.cancel());
     unawaited(_taskPlanSubscription.cancel());
+    final txnSub = _projectTxnSubscription;
+    if (txnSub != null) unawaited(txnSub.cancel());
     super.dispose();
   }
 }

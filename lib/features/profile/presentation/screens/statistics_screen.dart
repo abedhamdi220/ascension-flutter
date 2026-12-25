@@ -25,9 +25,11 @@ class StatisticsScreen extends StatefulWidget {
 
 class _StatisticsScreenState extends State<StatisticsScreen>
     with WidgetsBindingObserver {
-  static const Color _darkScaffoldBg = Color(0xFF101114);
-  static const Color _darkTitleText = Color(0xFFF0ECE4);
-  static const Color _lightTitleText = Color(0xFF2E2922);
+  static const Color _darkScaffoldBg = AppColors.colorFF101114;
+  static const Color _darkTitleText =
+      AppColors.focusSchulteHeaderDarkForeground;
+  static const Color _lightTitleText =
+      AppColors.focusSchulteStatLightForeground;
 
   @override
   void initState() {
@@ -85,11 +87,11 @@ class _StatisticsScreenState extends State<StatisticsScreen>
         ? AppColors.editorialCardDarkBorder
         : AppColors.editorialCardLightBorder;
     final sectionTitleColor = isDark
-        ? const Color(0xFFEEEAE2)
-        : const Color(0xFF332E27);
+        ? AppColors.focusSchulteStatDarkForeground
+        : AppColors.skillTreeHeroLightTitle;
     final mutedColor = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final statCardAspectRatio = (1.43 / textScale.clamp(1.0, 1.65))
         .clamp(0.9, 1.43)
@@ -174,9 +176,9 @@ class _StatisticsScreenState extends State<StatisticsScreen>
                           strings.statisticsFocusChart,
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(
-                            color: sectionTitleColor,
-                            fontWeight: FontWeight.w600,
-                          ),
+                                color: sectionTitleColor,
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
                         AppSizes.gapH16,
                         _FocusChart(data: data),
@@ -262,28 +264,25 @@ class _PeriodButton extends StatelessWidget {
     final isSelected = selected == value;
     final bgColor = isSelected
         ? (isDark
-        ? AppColors.darkChipSelectedBackground
-        : AppColors.lightChipSelectedBackground)
+              ? AppColors.darkChipSelectedBackground
+              : AppColors.lightChipSelectedBackground)
         : (isDark
-        ? AppColors.darkChipBackground
-        : AppColors.lightChipBackground);
+              ? AppColors.darkChipBackground
+              : AppColors.lightChipBackground);
     final borderColor = isSelected
         ? (isDark
-        ? AppColors.darkChipSelectedBorder
-        : AppColors.lightChipSelectedBorder)
+              ? AppColors.darkChipSelectedBorder
+              : AppColors.lightChipSelectedBorder)
         : (isDark ? AppColors.darkChipBorder : AppColors.lightChipBorder);
     final textColor = isSelected
         ? (isDark
-        ? AppColors.darkChipSelectedText
-        : AppColors.lightChipSelectedText)
+              ? AppColors.darkChipSelectedText
+              : AppColors.lightChipSelectedText)
         : (isDark ? AppColors.darkChipText : AppColors.lightChipText);
 
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-      side: BorderSide(
-        color: borderColor,
-        width: AppSizes.borderWidth,
-      ),
+      side: BorderSide(color: borderColor, width: AppSizes.borderWidth),
     );
 
     return Semantics(
@@ -296,10 +295,7 @@ class _PeriodButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-            border: Border.all(
-              color: borderColor,
-              width: AppSizes.borderWidth,
-            ),
+            border: Border.all(color: borderColor, width: AppSizes.borderWidth),
           ),
           child: InkWell(
             customBorder: shape,
@@ -322,8 +318,9 @@ class _PeriodButton extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: textColor,
-                      fontWeight:
-                      isSelected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -351,11 +348,11 @@ class _StatCard extends StatelessWidget {
         ? AppColors.editorialCardDarkBorder
         : AppColors.editorialCardLightBorder;
     final mutedColor = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final accentGold = isDark
-        ? const Color(0xFFC5A36D)
-        : const Color(0xFF936D38);
+        ? AppColors.onboardingLightCycleSelectedBorder
+        : AppColors.focusSchulteStatLightAccent;
 
     return AppCard(
       flat: true,
@@ -408,19 +405,19 @@ class _FocusChart extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final barStart = isDark
         ? AppColors.businessProgressStart
-        : const Color(0xFF9A7441);
+        : AppColors.foundationSkillLightProgressStart;
     final barEnd = isDark
         ? AppColors.businessProgressEnd
-        : const Color(0xFFC6A36B);
+        : AppColors.foundationSkillLightProgressEnd;
     final trackColor = isDark
         ? AppColors.businessProgressDarkTrack
-        : const Color(0xFFDED7CB);
+        : AppColors.skillTreeRingLightTrack;
     final labelColor = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final maxValue = data.focusHoursByBucket.fold<double>(
       0,
-          (maximum, value) => math.max(maximum, value).toDouble(),
+      (maximum, value) => math.max(maximum, value).toDouble(),
     );
     const barAreaHeight = 80.0;
     const labelAreaHeight = 20.0;
@@ -457,10 +454,9 @@ class _FocusChart extends StatelessWidget {
                   final normalized = maxValue <= 0 ? 0.0 : value / maxValue;
                   final barHeight = value <= 0
                       ? AppSizes.scale(3)
-                      : math.max(
-                    AppSizes.scale(6),
-                    barAreaHeight * normalized,
-                  ).toDouble();
+                      : math
+                            .max(AppSizes.scale(6), barAreaHeight * normalized)
+                            .toDouble();
                   final accessibleLabel =
                       '$label · ${value.toStringAsFixed(1)} focus hours';
 
@@ -492,10 +488,10 @@ class _FocusChart extends StatelessWidget {
                                       color: value <= 0 ? trackColor : null,
                                       gradient: value > 0
                                           ? LinearGradient(
-                                        begin: Alignment.bottomCenter,
-                                        end: Alignment.topCenter,
-                                        colors: [barStart, barEnd],
-                                      )
+                                              begin: Alignment.bottomCenter,
+                                              end: Alignment.topCenter,
+                                              colors: [barStart, barEnd],
+                                            )
                                           : null,
                                     ),
                                   ),
@@ -511,13 +507,13 @@ class _FocusChart extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   style: Theme.of(context).textTheme.labelSmall
                                       ?.copyWith(
-                                    color: labelColor,
-                                    fontSize: AppSizes.font(
-                                      10.5,
-                                      min: 9.5,
-                                      max: 11.5,
-                                    ),
-                                  ),
+                                        color: labelColor,
+                                        fontSize: AppSizes.font(
+                                          10.5,
+                                          min: 9.5,
+                                          max: 11.5,
+                                        ),
+                                      ),
                                 ),
                               ),
                             ],

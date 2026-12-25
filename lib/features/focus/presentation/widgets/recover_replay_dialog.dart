@@ -4,7 +4,7 @@ import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/focus/presentation/controllers/focus_controller.dart';
-import 'package:life_game/features/focus/presentation/screens/focus_sheets.dart';
+import 'package:life_game/core/widgets/app_focus_action_buttons.dart';
 
 /// Non-dismissible end-of-round confirmation dialog used exclusively by the
 /// Home-screen Focus games (Schulte Table and Stroop Effect).
@@ -53,11 +53,11 @@ class RecoverReplayDialog extends StatelessWidget {
     final p = context.palette;
     final isLight = Theme.of(context).brightness == Brightness.light;
     final surfaceColor = isLight
-        ? AppColors.focusPanelLightBackground
-        : AppColors.focusPanelDarkBackground;
+        ? AppColors.surfacePanelLightBackground
+        : AppColors.surfacePanelDarkBackground;
     final borderColor = isLight
-        ? AppColors.focusPanelLightBorder
-        : AppColors.focusPanelDarkBorder;
+        ? AppColors.surfacePanelLightBorder
+        : AppColors.surfacePanelDarkBorder;
 
     final accLabel = _formatMmSs(outcome.accumulatedSeconds);
     final thresholdLabel = _formatMmSs(outcome.thresholdSeconds);
@@ -73,10 +73,7 @@ class RecoverReplayDialog extends StatelessWidget {
         insetPadding: EdgeInsets.symmetric(horizontal: AppSizes.s24),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSizes.scale(20)),
-          side: BorderSide(
-            color: borderColor,
-            width: AppSizes.borderWidth,
-          ),
+          side: BorderSide(color: borderColor, width: AppSizes.borderWidth),
         ),
         child: Padding(
           padding: EdgeInsets.all(AppSizes.s20),
@@ -86,8 +83,8 @@ class RecoverReplayDialog extends StatelessWidget {
             children: [
               Center(
                 child: Container(
-                  width: AppSizes.scale(48),
-                  height: AppSizes.scale(48),
+                  width: AppSizes.s48,
+                  height: AppSizes.s48,
                   decoration: BoxDecoration(
                     color: p.gold.withValues(alpha: 0.14),
                     shape: BoxShape.circle,
@@ -99,7 +96,7 @@ class RecoverReplayDialog extends StatelessWidget {
                   child: Icon(
                     Icons.replay_rounded,
                     color: p.gold,
-                    size: AppSizes.scale(24),
+                    size: AppSizes.iconM,
                   ),
                 ),
               ),
@@ -107,19 +104,15 @@ class RecoverReplayDialog extends StatelessWidget {
               Text(
                 'Round $completedCycle complete',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: p.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: p.onSurface, fontWeight: FontWeight.w700),
               ),
               AppSizes.gapH8,
               Text(
                 'Do you want to play $gameName again to keep building your focus, or exit?',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: p.muted,
-                  height: 1.45,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: p.muted, height: 1.45),
               ),
               AppSizes.gapH12,
               Container(
@@ -129,7 +122,7 @@ class RecoverReplayDialog extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: p.gold.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(AppSizes.scale(12)),
+                  borderRadius: BorderRadius.circular(AppSizes.radiusButton),
                   border: Border.all(
                     color: p.gold.withValues(alpha: 0.25),
                     width: AppSizes.borderWidth,

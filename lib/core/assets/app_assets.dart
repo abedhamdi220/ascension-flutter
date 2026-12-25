@@ -118,14 +118,10 @@ abstract final class AppAssets {
   static const String iconCrown = 'assets/svg/icon_crown.svg';
   static const String iconShield = 'assets/svg/icon_shield.svg';
 
-  static const String foundationDumbbell =
-      'assets/svg/foundation_dumbbell.svg';
-  static const String foundationTendons =
-      'assets/svg/foundation_tendons.svg';
-  static const String foundationHeart =
-      'assets/svg/foundation_heart.svg';
-  static const String foundationCardio =
-      'assets/svg/foundation_cardio.svg';
+  static const String foundationDumbbell = 'assets/svg/foundation_dumbbell.svg';
+  static const String foundationTendons = 'assets/svg/foundation_tendons.svg';
+  static const String foundationHeart = 'assets/svg/foundation_heart.svg';
+  static const String foundationCardio = 'assets/svg/foundation_cardio.svg';
   static const String foundationFlexibility =
       'assets/svg/foundation_flexibility.svg';
 
@@ -140,13 +136,10 @@ abstract final class AppAssets {
       'assets/inventory/skin_classic_gold.svg';
   static const String inventorySkinPlatinum =
       'assets/inventory/skin_platinum.svg';
-  static const String inventorySkinEbony =
-      'assets/inventory/skin_ebony.svg';
-  static const String inventorySkinRoyal =
-      'assets/inventory/skin_royal.svg';
+  static const String inventorySkinEbony = 'assets/inventory/skin_ebony.svg';
+  static const String inventorySkinRoyal = 'assets/inventory/skin_royal.svg';
 
   static const String defaultChessPieceSkin = 'classic_gold';
-
 
   static const Map<String, String> _chessPieceAssetPrefixes = {
     defaultChessPieceSkin: 'assets/pieces/',

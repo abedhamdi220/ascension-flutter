@@ -11,7 +11,6 @@ import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/splash/presentation/screens/splash_screen.dart';
 import 'package:life_game/app/bootstrap/startup_failure_screen.dart';
 
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const _BootstrapRoot());
@@ -111,4 +110,3 @@ class _BootstrapRootState extends State<_BootstrapRoot> {
     );
   }
 }
-

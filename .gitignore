@@ -1,60 +1,33 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.buildlog/
-.history
-.svn/
-migrate_working_dir/
-
-# IntelliJ / Android Studio / VS Code
-*.iml
-*.ipr
-*.iws
-.idea/
-.vscode/
-
-# Flutter / Dart / Pub
-**/doc/api/
-**/ios/Flutter/.last_build_id
+# Flutter / Dart generated files
 .dart_tool/
+.packages
+.pub/
+.pub-cache/
+build/
+coverage/
+*.log
 .flutter-plugins
 .flutter-plugins-dependencies
-.packages
-.pub-cache/
-.pub/
-/build/
 
-# Symbolication & obfuscation
-app.*.symbols
-app.*.map.json
-
-# Android signing & local config (NEVER commit secrets!)
-android/key.properties
+# Android local configuration and generated build output
 android/local.properties
-**/*.jks
-**/*.keystore
+android/key.properties
 android/.gradle/
 android/.kotlin/
 android/app/debug/
 android/app/profile/
 android/app/release/
+**/*.jks
+**/*.keystore
 
-# iOS
-ios/Pods/
-ios/.symlinks/
-ios/Flutter/Flutter.framework
-ios/Flutter/Flutter.podspec
-ios/Flutter/Generated.xcconfig
-ios/Flutter/app.flx
-ios/Flutter/app.zip
-ios/Flutter/flutter_assets/
-ios/Flutter/flutter_export_environment.sh
-ios/ServiceDefinitions.json
-ios/Runner/GeneratedPluginRegistrant.*
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
 
-# Test coverage
-coverage/
+# Local archives and shortcuts
+life_game.zip
+life_game.rar
+*.lnk

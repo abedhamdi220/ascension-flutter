@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:life_game/core/constants/app_strings.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,8 +10,9 @@ import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/constants/economy_config.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/focus/presentation/controllers/focus_controller.dart';
-import 'package:life_game/features/focus/presentation/screens/focus_sheets.dart';
+import 'package:life_game/features/focus/presentation/widgets/focus_shared_widgets.dart';
 import 'package:life_game/features/focus/presentation/screens/recover_result_screen.dart';
+import 'package:life_game/features/focus/presentation/widgets/recover_sheet_widgets.dart';
 
 class RecoverSheet extends StatefulWidget {
   const RecoverSheet({super.key});
@@ -45,28 +47,37 @@ class _RecoverSheetState extends State<RecoverSheet> {
     required String url,
   }) async {
     final focus = context.read<FocusController>();
+    if (focus.activeChessSession != null || focus.isBusy) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final uri = Uri.parse(url);
+    String? startedSessionId;
 
     try {
-      await focus.startChessSession(mode: mode, url: url);
+      final session = await focus.startChessSession(mode: mode, url: url);
+      startedSessionId = session.id;
       final launched = await launchUrl(
         uri,
         mode: LaunchMode.externalApplication,
       );
       if (!launched) {
-        await focus.discardChessSession();
+        await focus.discardChessSession(expectedSessionId: startedSessionId);
         if (mounted) {
           messenger?.showSnackBar(
-            SnackBar(content: Text('Could not open $url')),
+            SnackBar(
+              content: Text(AppStrings.instance.recoverCouldNotOpenUrl(url)),
+            ),
           );
         }
       }
     } catch (error) {
-      await focus.discardChessSession();
+      if (startedSessionId != null) {
+        await focus.discardChessSession(expectedSessionId: startedSessionId);
+      }
       if (!mounted) return;
       messenger?.showSnackBar(
-        SnackBar(content: Text('Could not open link: $error')),
+        SnackBar(
+          content: Text(AppStrings.instance.recoverCouldNotOpenLink(error)),
+        ),
       );
     }
   }
@@ -93,15 +104,14 @@ class _RecoverSheetState extends State<RecoverSheet> {
       );
     } catch (error) {
       if (!mounted) return;
-      messenger?.showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
+      messenger?.showSnackBar(SnackBar(content: Text(error.toString())));
     }
   }
 
   Future<void> _discardChessSession() async {
     final focus = context.read<FocusController>();
-    await focus.discardChessSession();
+    final sessionId = focus.activeChessSession?.id;
+    await focus.discardChessSession(expectedSessionId: sessionId);
   }
 
   static String _formatMmSs(int totalSeconds) {
@@ -138,7 +148,7 @@ class _RecoverSheetState extends State<RecoverSheet> {
             const FocusSheetHandle(),
             AppSizes.gapH12,
             Text(
-              'Recover Focus',
+              AppStrings.instance.homeRecoverFocus,
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -155,274 +165,89 @@ class _RecoverSheetState extends State<RecoverSheet> {
             ),
             if (activeChess != null) ...[
               AppSizes.gapH12,
-              _ActiveChessBanner(
-                session: activeChess,
+              ActiveChessBanner(
+                displayLabel: activeChess.displayLabel,
+                elapsedSeconds: activeChess.elapsedSeconds(
+                  context.read<GuardedClock>().now(),
+                ),
                 onFinish: _finishChessSession,
                 onDiscard: _discardChessSession,
               ),
             ],
             AppSizes.gapH12,
             Text(
-              'Today: $playedToday ${playedToday == 1 ? 'reward' : 'rewards'}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: p.muted,
-                fontSize: 13,
-                height: 1.35,
-              ),
+              AppStrings.instance.recoverTodayRewards(playedToday),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: p.muted, fontSize: 13, height: 1.35),
             ),
             AppSizes.gapH8,
-            _ProgressRow(
+            RecoverProgressRow(
               label: 'Brain games (5 min → +10%)',
               currentSeconds: brainAccum,
               thresholdSeconds: brainThreshold,
             ),
             AppSizes.gapH8,
-            _RecoverOption(
+            RecoverOptionTile(
               title: 'Schulte table',
               subtitle: 'Counts toward 5 min = +10% focus',
               icon: Icons.grid_view_rounded,
               onTap: () => Navigator.of(context).pop('schulte'),
             ),
             AppSizes.gapH8,
-            _RecoverOption(
+            RecoverOptionTile(
               title: 'Stroop effect',
               subtitle: 'Counts toward 5 min = +10% focus',
               icon: Icons.palette_outlined,
               onTap: () => Navigator.of(context).pop('stroop'),
             ),
             AppSizes.gapH16,
-            _ProgressRow(
+            RecoverProgressRow(
               label: 'Chess (10 min → +10%)',
               currentSeconds: chessAccum,
               thresholdSeconds: chessThreshold,
             ),
             AppSizes.gapH8,
-            _RecoverOption(
-              title: 'Chess · Play (لعب)',
-              subtitle: 'chess.com/play · 10 min = +10% focus',
-              icon: Icons.sports_esports_outlined,
-              trailingIcon: Icons.open_in_new_rounded,
-              onTap: () => _openChessLink(
-                mode: 'play',
-                url: EconomyConfig.chessPlayUrl,
-              ),
-            ),
-            AppSizes.gapH8,
-            _RecoverOption(
-              title: 'Chess · Training (تدريب)',
-              subtitle: 'lichess.org/ar/study · 10 min = +10% focus',
-              icon: Icons.school_outlined,
-              trailingIcon: Icons.open_in_new_rounded,
-              onTap: () => _openChessLink(
-                mode: 'study',
-                url: EconomyConfig.lichessStudyUrl,
+            IgnorePointer(
+              ignoring: activeChess != null,
+              child: Opacity(
+                opacity: activeChess != null ? 0.5 : 1.0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    RecoverOptionTile(
+                      title: 'Chess · Play',
+                      subtitle: 'chess.com/play · 10 min = +10% focus',
+                      icon: Icons.sports_esports_outlined,
+                      trailingIcon: Icons.open_in_new_rounded,
+                      onTap: () => _openChessLink(
+                        mode: 'play',
+                        url: EconomyConfig.chessPlayUrl,
+                      ),
+                    ),
+                    AppSizes.gapH8,
+                    RecoverOptionTile(
+                      title: 'Chess · Training',
+                      subtitle: 'lichess.org/study · 10 min = +10% focus',
+                      icon: Icons.school_outlined,
+                      trailingIcon: Icons.open_in_new_rounded,
+                      onTap: () => _openChessLink(
+                        mode: 'study',
+                        url: EconomyConfig.lichessStudyUrl,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             AppSizes.gapH12,
             Text(
-              'Daily reset: focus decreases by 20% every day at 6:00 AM.',
+              AppStrings.instance.recoverDailyResetNotice,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: p.muted,
-                fontSize: 12,
-                height: 1.35,
-              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: p.muted, fontSize: 12, height: 1.35),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ActiveChessBanner extends StatelessWidget {
-  const _ActiveChessBanner({
-    required this.session,
-    required this.onFinish,
-    required this.onDiscard,
-  });
-
-  final ActiveChessSession session;
-  final VoidCallback onFinish;
-  final VoidCallback onDiscard;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final elapsedSeconds = session.elapsedSeconds(context.read<GuardedClock>().now());
-    final minutes = (elapsedSeconds ~/ 60).toString().padLeft(2, '0');
-    final seconds = (elapsedSeconds % 60).toString().padLeft(2, '0');
-
-    return FocusPanel(
-      padding: EdgeInsets.all(AppSizes.s16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.timer_outlined, color: p.gold, size: AppSizes.iconM),
-              AppSizes.gapW8,
-              Expanded(
-                child: Text(
-                  '${session.displayLabel} · $minutes:$seconds',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: p.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          AppSizes.gapH12,
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: onDiscard,
-                  child: const Text('Discard'),
-                ),
-              ),
-              AppSizes.gapW8,
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: onFinish,
-                  child: const Text('Finish & Log'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProgressRow extends StatelessWidget {
-  const _ProgressRow({
-    required this.label,
-    required this.currentSeconds,
-    required this.thresholdSeconds,
-  });
-
-  final String label;
-  final int currentSeconds;
-  final int thresholdSeconds;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final ratio = thresholdSeconds > 0
-        ? (currentSeconds / thresholdSeconds).clamp(0.0, 1.0)
-        : 0.0;
-    final curM = (currentSeconds ~/ 60).toString().padLeft(2, '0');
-    final curS = (currentSeconds % 60).toString().padLeft(2, '0');
-    final totM = (thresholdSeconds ~/ 60).toString().padLeft(2, '0');
-    final totS = (thresholdSeconds % 60).toString().padLeft(2, '0');
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: p.muted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            AppSizes.gapW8,
-            Text(
-              '$curM:$curS / $totM:$totS',
-              textDirection: TextDirection.ltr,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: p.gold,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        AppSizes.gapH4,
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-          child: LinearProgressIndicator(
-            value: ratio,
-            minHeight: 6,
-            backgroundColor: p.muted.withValues(alpha: 0.18),
-            valueColor: AlwaysStoppedAnimation<Color>(p.gold),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _RecoverOption extends StatelessWidget {
-  const _RecoverOption({
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.icon,
-    this.trailingIcon = Icons.chevron_right,
-  });
-
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final IconData? icon;
-  final IconData trailingIcon;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-
-    return FocusPanel(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSizes.s16,
-        vertical: AppSizes.s16,
-      ),
-      onTap: onTap,
-      child: Row(
-        children: [
-          if (icon != null) ...[
-            Icon(icon, color: p.gold, size: AppSizes.iconM),
-            AppSizes.gapW12,
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    height: 1.2,
-                  ),
-                ),
-                AppSizes.gapH4,
-                Text(
-                  subtitle,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: p.muted,
-                    fontSize: 13,
-                    height: 1.35,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          AppSizes.gapW8,
-          Icon(
-            trailingIcon,
-            color: p.muted,
-            size: AppSizes.iconM,
-          ),
-        ],
       ),
     );
   }

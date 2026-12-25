@@ -1,7 +1,6 @@
 import 'package:life_game/core/domain/day_tier_rules.dart';
 import 'package:life_game/core/enums/attention_zone_enum.dart';
 
-
 class DailyReportData {
   const DailyReportData({
     required this.dayKey,
@@ -14,6 +13,7 @@ class DailyReportData {
     required this.newCustomers,
     required this.salesCents,
     required this.completedGoalNames,
+    this.heartSkillXp = 0,
   });
 
   final String dayKey;
@@ -26,6 +26,7 @@ class DailyReportData {
   final int newCustomers;
   final int salesCents;
   final List<String> completedGoalNames;
+  final int heartSkillXp;
 
   int get completedGoals => completedGoalNames.length;
 }

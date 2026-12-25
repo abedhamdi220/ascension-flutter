@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
+import 'package:life_game/core/constants/app_label_mappers.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/enums/day_tier_enum.dart';
 import 'package:life_game/core/theme/app_theme.dart';
@@ -17,20 +18,9 @@ import 'package:life_game/features/report/presentation/screens/daily_report_scre
 class DailyReportsScreen extends StatelessWidget {
   const DailyReportsScreen({super.key});
 
-  static const Color _darkScaffoldBg = Color(0xFF101114);
-  static const Color _darkTitleText = Color(0xFFF0ECE4);
-  static const Color _lightTitleText = Color(0xFF2E2922);
-
   static final NumberFormat _numbers = NumberFormat.decimalPattern('en');
   static final DateFormat _shortDate = DateFormat('EEE, MMM d', 'en');
   static final DateFormat _longDate = DateFormat('EEE, MMM d, yyyy', 'en');
-
-  String _tierName(AppStrings strings, DayTierEnum tier) => switch (tier) {
-    DayTierEnum.low => strings.reportRankLow,
-    DayTierEnum.middle => strings.reportRankMiddle,
-    DayTierEnum.high => strings.reportRankHigh,
-    DayTierEnum.extraordinary => strings.reportRankExtraordinary,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -42,22 +32,14 @@ class DailyReportsScreen extends StatelessWidget {
     final currentYear = DayKey.parse(todayKey).year;
     final palette = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark ? _darkScaffoldBg : palette.background;
-    final cardBg = isDark
-        ? AppColors.editorialCardDarkBackground
-        : AppColors.editorialCardLightBackground;
-    final cardBorder = isDark
-        ? AppColors.editorialCardDarkBorder
-        : AppColors.editorialCardLightBorder;
-    final textPrimary = isDark
-        ? const Color(0xFFEEEAE2)
-        : const Color(0xFF332E27);
-    final textMuted = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+    final scaffoldBg = palette.background;
+    final cardBg = context.palette.cardBackground;
+    final cardBorder = context.palette.cardBorder;
+    final textPrimary = palette.textPrimary;
+    final textMuted = palette.textMuted;
     final accentGold = isDark
-        ? const Color(0xFFC5A36D)
-        : const Color(0xFF936D38);
+        ? AppColors.onboardingLightCycleSelectedBorder
+        : AppColors.focusSchulteStatLightAccent;
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -72,7 +54,7 @@ class DailyReportsScreen extends StatelessWidget {
             fontFamily: AppFontFamilies.brand,
             fontWeight: FontWeight.w700,
             fontSize: AppSizes.font(21, min: 19, max: 22),
-            color: isDark ? _darkTitleText : _lightTitleText,
+            color: palette.appBarTitle,
           ),
         ),
       ),
@@ -82,166 +64,165 @@ class DailyReportsScreen extends StatelessWidget {
           onRefresh: controller.refresh,
           child: days.isEmpty
               ? LayoutBuilder(
-            builder: (context, constraints) => ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                SizedBox(
-                  height: constraints.maxHeight,
-                  child: Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(AppSizes.s16),
-                      child: EmptyState(
-                        title: strings.reportNoReports,
-                        message: strings.reportNoReportsBody,
-                        iconWidget: Icon(
-                          Icons.assessment_outlined,
-                          size: AppSizes.iconXL,
-                          color: accentGold,
+                  builder: (context, constraints) => ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(
+                        height: constraints.maxHeight,
+                        child: Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(AppSizes.s16),
+                            child: EmptyState(
+                              title: strings.reportNoReports,
+                              message: strings.reportNoReportsBody,
+                              iconWidget: Icon(
+                                Icons.assessment_outlined,
+                                size: AppSizes.iconXL,
+                                color: accentGold,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-          )
+                )
               : ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsetsDirectional.fromSTEB(
-              AppSizes.s16,
-              AppSizes.s12,
-              AppSizes.s16,
-              AppSizes.s32,
-            ),
-            itemCount: days.length,
-            itemBuilder: (context, index) {
-              final dayKey = days[index];
-              final report = controller.reportForDay(dayKey);
-              final parsedDate = DayKey.parse(dayKey);
-              final date = dayKey == todayKey
-                  ? 'Today'
-                  : dayKey == yesterdayKey
-                  ? 'Yesterday'
-                  : parsedDate.year == currentYear
-                  ? _shortDate.format(parsedDate)
-                  : _longDate.format(parsedDate);
-              final isHighlighted =
-                  report.rank.tier == DayTierEnum.high ||
-                      report.rank.tier == DayTierEnum.extraordinary;
-
-              return Padding(
-                padding: EdgeInsets.only(bottom: AppSizes.scale(11)),
-                child: AppCard(
-                  flat: true,
-                  backgroundColor: cardBg,
-                  borderColor: cardBorder,
-                  radius: AppSizes.scale(16),
-                  onTap: () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      settings: const RouteSettings(
-                        name: '/daily-report',
-                      ),
-                      builder: (_) => DailyReportScreen(dayKey: dayKey),
-                    ),
-                  ),
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsetsDirectional.fromSTEB(
                     AppSizes.s16,
-                    AppSizes.scale(14),
+                    AppSizes.s12,
                     AppSizes.s16,
-                    AppSizes.scale(14),
+                    AppSizes.s32,
                   ),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final compact =
-                          constraints.maxWidth < 280 ||
-                              MediaQuery.textScalerOf(context).scale(14) >
-                                  17.5;
-                      final summary = Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            date,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(
-                              color: textPrimary,
-                              fontSize: AppSizes.scale(15),
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          AppSizes.gapH4,
-                          Text(
-                            '${_numbers.format(report.totalCharacterXp)} XP',
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                              color: textMuted,
-                              fontSize: AppSizes.scale(13),
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ],
-                      );
-                      final rankChip = _ReportRankChip(
-                        label: _tierName(strings, report.rank.tier),
-                        highlighted: isHighlighted,
-                      );
+                  itemCount: days.length,
+                  itemBuilder: (context, index) {
+                    final dayKey = days[index];
+                    final report = controller.reportForDay(dayKey);
+                    final parsedDate = DayKey.parse(dayKey);
+                    final date = dayKey == todayKey
+                        ? 'Today'
+                        : dayKey == yesterdayKey
+                        ? 'Yesterday'
+                        : parsedDate.year == currentYear
+                        ? _shortDate.format(parsedDate)
+                        : _longDate.format(parsedDate);
+                    final isHighlighted =
+                        report.rank.tier == DayTierEnum.gold ||
+                        report.rank.tier == DayTierEnum.epic ||
+                        report.rank.tier == DayTierEnum.legendary;
 
-                      if (compact) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            summary,
-                            AppSizes.gapH8,
-                            Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: rankChip,
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: AppSizes.scale(11)),
+                      child: AppCard(
+                        flat: true,
+                        backgroundColor: cardBg,
+                        borderColor: cardBorder,
+                        radius: AppSizes.scale(16),
+                        onTap: () => Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            settings: const RouteSettings(
+                              name: '/daily-report',
                             ),
-                          ],
-                        );
-                      }
+                            builder: (_) => DailyReportScreen(dayKey: dayKey),
+                          ),
+                        ),
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          AppSizes.s16,
+                          AppSizes.scale(14),
+                          AppSizes.s16,
+                          AppSizes.scale(14),
+                        ),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final compact =
+                                constraints.maxWidth < 280 ||
+                                MediaQuery.textScalerOf(context).scale(14) >
+                                    17.5;
+                            final summary = Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  date,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(
+                                        color: textPrimary,
+                                        fontSize: AppSizes.scale(15),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                ),
+                                AppSizes.gapH4,
+                                Text(
+                                  '${_numbers.format(report.totalCharacterXp)} XP',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: textMuted,
+                                        fontSize: AppSizes.scale(13),
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                ),
+                              ],
+                            );
+                            final rankChip = _ReportRankChip(
+                              label: AppLabelMappers.reportRankName(
+                                strings,
+                                report.rank.tier,
+                              ),
+                              highlighted: isHighlighted,
+                            );
 
-                      return Row(
-                        children: [
-                          Expanded(child: summary),
-                          AppSizes.gapW8,
-                          rankChip,
-                        ],
-                      );
-                    },
-                  ),
+                            if (compact) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  summary,
+                                  AppSizes.gapH8,
+                                  Align(
+                                    alignment: AlignmentDirectional.centerEnd,
+                                    child: rankChip,
+                                  ),
+                                ],
+                              );
+                            }
+
+                            return Row(
+                              children: [
+                                Expanded(child: summary),
+                                AppSizes.gapW8,
+                                rankChip,
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
         ),
       ),
     );
   }
 }
 
-
 class _ReportRankChip extends StatelessWidget {
-  const _ReportRankChip({
-    required this.label,
-    required this.highlighted,
-  });
+  const _ReportRankChip({required this.label, required this.highlighted});
 
   final String label;
   final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final background = highlighted
-        ? (isDark ? AppColors.darkChipSelectedBackground : AppColors.lightChipSelectedBackground)
-        : (isDark ? AppColors.darkChipBackground : AppColors.lightChipBackground);
+        ? (context.palette.chipSelectedBackground)
+        : (context.palette.chipBackground);
     final border = highlighted
-        ? (isDark ? AppColors.darkChipSelectedBorder : AppColors.lightChipSelectedBorder)
-        : (isDark ? AppColors.darkChipBorder : AppColors.lightChipBorder);
+        ? (context.palette.chipSelectedBorder)
+        : (context.palette.chipBorder);
     final foreground = highlighted
-        ? (isDark ? AppColors.darkChipSelectedText : AppColors.lightChipSelectedText)
-        : (isDark ? AppColors.darkChipText : AppColors.lightChipText);
+        ? (context.palette.chipSelectedText)
+        : (context.palette.chipText);
 
     return Container(
       padding: EdgeInsets.symmetric(

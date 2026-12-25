@@ -3,7 +3,6 @@ import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
 
-
 class OverlayQueue {
   final Queue<_QueuedOverlay> _priority = Queue<_QueuedOverlay>();
   final Queue<_QueuedOverlay> _normal = Queue<_QueuedOverlay>();
@@ -57,7 +56,6 @@ class OverlayQueue {
         try {
           final completed = await task.run();
           if (!completed && !_disposed) {
-
             _normal.addFirst(task);
           }
         } finally {
@@ -97,7 +95,6 @@ class OverlayQueue {
 
 abstract interface class _QueuedOverlay {
   bool get isPriority;
-
 
   Future<bool> run();
   bool requestPriority();

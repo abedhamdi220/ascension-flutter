@@ -101,6 +101,7 @@ void main() {
     attentionService = AttentionService(
       progressRepository: progressRepository,
       attentionRepository: attentionRepository,
+      preferences: preferences,
       clock: clock,
       idGenerator: idGenerator,
     );
@@ -177,24 +178,27 @@ void main() {
       );
     });
 
-    test('rejects a plan whose carried seconds disagree with its remainder', () {
-      final startedAt = DateTime(2026, 12, 12, 10).millisecondsSinceEpoch;
-      final endedAt = startedAt + 600 * 1000;
-      final json = _activeJson(
-        startedAt: startedAt,
-        endedAt: endedAt,
-        activeSeconds: 600,
-        completedBlocks: 1,
-        remainderSeconds: 10,
-        skillXp: 1,
-        characterXp: 1,
-      );
+    test(
+      'rejects a plan whose carried seconds disagree with its remainder',
+      () {
+        final startedAt = DateTime(2026, 12, 12, 10).millisecondsSinceEpoch;
+        final endedAt = startedAt + 600 * 1000;
+        final json = _activeJson(
+          startedAt: startedAt,
+          endedAt: endedAt,
+          activeSeconds: 600,
+          completedBlocks: 1,
+          remainderSeconds: 10,
+          skillXp: 1,
+          characterXp: 1,
+        );
 
-      expect(
-        () => ActiveSkillSession.fromJson(json),
-        throwsA(isA<FormatException>()),
-      );
-    });
+        expect(
+          () => ActiveSkillSession.fromJson(json),
+          throwsA(isA<FormatException>()),
+        );
+      },
+    );
 
     test('rejects paused seconds longer than the persisted wall duration', () {
       final startedAt = DateTime(2026, 12, 12, 10).millisecondsSinceEpoch;
@@ -236,66 +240,109 @@ void main() {
     });
   });
 
-  test('a selected custom activity must still belong to the current skill', () async {
-    await skillRepository.save(
-      _skill('session-skill', customActivities: const ['Study']),
-    );
+  test(
+    'a selected custom activity must still belong to the current skill',
+    () async {
+      await skillRepository.save(
+        _skill('session-skill', customActivities: const ['Study']),
+      );
 
-    await expectLater(
-      sessionService.startSession(
+      await expectLater(
+        sessionService.startSession(
+          skillId: 'session-skill',
+          activity: 'Study',
+          activityKey: 'skill:another-skill|study',
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(sessionService.activeSession, isNull);
+
+      final session = await sessionService.startSession(
         skillId: 'session-skill',
         activity: 'Study',
-        activityKey: 'skill:another-skill|study',
-      ),
-      throwsA(isA<StateError>()),
-    );
-    expect(sessionService.activeSession, isNull);
+        activityKey: 'skill:session-skill|study',
+      );
+      expect(session.activity, 'Study');
+      expect(session.activityKey, 'skill:session-skill|study');
+    },
+  );
 
-    final session = await sessionService.startSession(
-      skillId: 'session-skill',
-      activity: 'Study',
-      activityKey: 'skill:session-skill|study',
+  test(
+    'a Foundation activity must use a preset from its own root skill',
+    () async {
+      await skillRepository.save(
+        SkillModel.fromKind(
+          id: 'foundation-muscles',
+          kind: SkillKindEnum.foundation,
+          name: 'Muscles',
+          order: 0,
+          remainderSeconds: 0,
+          customActivities: const [],
+          createdAt: 1,
+          systemKey: 'muscles',
+        ),
+      );
+
+      await expectLater(
+        sessionService.startSession(
+          skillId: 'foundation-muscles',
+          activity: 'Cycling',
+          activityKey: 'foundation:heart|cycling',
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(sessionService.activeSession, isNull);
+
+      final session = await sessionService.startSession(
+        skillId: 'foundation-muscles',
+        activity: 'Push Ups',
+        activityKey: 'foundation:muscles|push_ups',
+      );
+      expect(session.activityKey, 'foundation:muscles|push_ups');
+    },
+  );
+
+  test('registers the owning skill screen and releases it on dispose', () {
+    sessionService.registerSessionScreen('skill-session-owner');
+    sessionService.registerSessionScreen('skill-session-owner');
+
+    expect(
+      sessionService.hasRegisteredSessionScreen('skill-session-owner'),
+      isTrue,
     );
-    expect(session.activity, 'Study');
-    expect(session.activityKey, 'skill:session-skill|study');
+
+    sessionService.unregisterSessionScreen('skill-session-owner');
+    expect(
+      sessionService.hasRegisteredSessionScreen('skill-session-owner'),
+      isTrue,
+    );
+
+    sessionService.unregisterSessionScreen('skill-session-owner');
+    expect(
+      sessionService.hasRegisteredSessionScreen('skill-session-owner'),
+      isFalse,
+    );
   });
 
-  test('a Foundation activity must use a preset from its own root skill', () async {
-    await skillRepository.save(
-      SkillModel.fromKind(
-        id: 'foundation-muscles',
-        kind: SkillKindEnum.foundation,
-        name: 'Muscles',
-        order: 0,
-        remainderSeconds: 0,
-        customActivities: const [],
-        createdAt: 1,
-        systemKey: 'muscles',
-      ),
-    );
+  test('notification finish command is consumed only by its owning screen', () {
+    sessionService.requestFinishFlow('skill-session-owner');
 
-    await expectLater(
-      sessionService.startSession(
-        skillId: 'foundation-muscles',
-        activity: 'Cycling',
-        activityKey: 'foundation:heart|cycling',
-      ),
-      throwsA(isA<StateError>()),
+    expect(
+      sessionService.consumeFinishFlowRequest('replacement-session'),
+      isFalse,
     );
-    expect(sessionService.activeSession, isNull);
-
-    final session = await sessionService.startSession(
-      skillId: 'foundation-muscles',
-      activity: 'Push Ups',
-      activityKey: 'foundation:muscles|push_ups',
+    expect(
+      sessionService.consumeFinishFlowRequest('skill-session-owner'),
+      isTrue,
     );
-    expect(session.activityKey, 'foundation:muscles|push_ups');
+    expect(
+      sessionService.consumeFinishFlowRequest('skill-session-owner'),
+      isFalse,
+    );
   });
 
   test('start, pause and resume count only non-paused intervals', () async {
-    final started = await sessionService.startSession(
-      skillId: 'session-skill',
-    );
+    final started = await sessionService.startSession(skillId: 'session-skill');
     manualClock.advance(const Duration(minutes: 5));
     await sessionService.pauseActiveSession();
     final paused = sessionService.activeSession!;
@@ -313,26 +360,43 @@ void main() {
     expect(completion.session.activeSeconds, 600);
     expect(completion.session.skillXp, 1);
     expect(completion.session.characterXp, 1);
-    expect(sessionService.activeSession, isNull);
-    expect(pointsRepository.totalCharacterXp, 1);
-  });
-
-  test('finishing the same active session twice never awards XP twice', () async {
-    await sessionService.startSession(skillId: 'session-skill');
-    manualClock.advance(const Duration(minutes: 10));
-
-    final firstCompletion = await sessionService.finishActiveSession(weight: 1);
-    expect(firstCompletion.session.skillXp, 1);
-
-    await expectLater(
-      sessionService.finishActiveSession(weight: 1),
-      throwsA(isA<StateError>()),
+    // The completed session remains persisted until the result UI acknowledges
+    // the presentation (including any Level Up overlay).
+    expect(sessionService.activeSession?.id, started.id);
+    expect(
+      sessionService.activeSession?.pauseReason,
+      SkillSessionPauseReason.completion,
     );
-
-    expect(pointsBox.length, 1);
     expect(pointsRepository.totalCharacterXp, 1);
-    expect(sessionRepository.getAll(), hasLength(1));
+    await sessionService.acknowledgeCompletion();
+    expect(sessionService.activeSession, isNull);
   });
+
+  test(
+    'finishing the same active session twice never awards XP twice',
+    () async {
+      await sessionService.startSession(skillId: 'session-skill');
+      manualClock.advance(const Duration(minutes: 10));
+
+      final firstCompletion = await sessionService.finishActiveSession(
+        weight: 1,
+      );
+      expect(firstCompletion.session.skillXp, 1);
+
+      final retryCompletion = await sessionService.finishActiveSession(
+        weight: 3,
+      );
+      expect(retryCompletion.session.id, firstCompletion.session.id);
+      expect(retryCompletion.session.skillXp, firstCompletion.session.skillXp);
+      expect(sessionService.activeSession?.id, firstCompletion.session.id);
+
+      expect(pointsBox.length, 1);
+      expect(pointsRepository.totalCharacterXp, 1);
+      expect(sessionRepository.getAll(), hasLength(1));
+      await sessionService.acknowledgeCompletion();
+      expect(sessionService.activeSession, isNull);
+    },
+  );
 
   test(
     'a previously saved legacy session receives one focus reward on recovery',
@@ -371,10 +435,7 @@ void main() {
 
       expect(completion.session.id, sessionId);
       expect(completion.session.skillXp, 2);
-      expect(
-        progressRepository.getCurrent()?.attention,
-        closeTo(50.1, 1e-9),
-      );
+      expect(progressRepository.getCurrent()?.attention, closeTo(50.1, 1e-9));
       expect(attentionRepository.getAll(), hasLength(1));
       expect(
         attentionRepository.getLatest()?.operationKey,
@@ -388,10 +449,7 @@ void main() {
       final retryService = createSessionService();
       await retryService.finishActiveSession(weight: 1);
 
-      expect(
-        progressRepository.getCurrent()?.attention,
-        closeTo(50.1, 1e-9),
-      );
+      expect(progressRepository.getCurrent()?.attention, closeTo(50.1, 1e-9));
       expect(attentionRepository.getAll(), hasLength(1));
       expect(retryService.activeSession, isNull);
     },
@@ -419,6 +477,10 @@ void main() {
     await sessionService.startSession(skillId: 'session-skill');
     manualClock.advance(const Duration(minutes: 1));
     await sessionService.pauseActiveSession();
+    expect(
+      sessionService.activeSession?.pauseReason,
+      SkillSessionPauseReason.manual,
+    );
 
     expect(await sessionService.pauseActiveSessionIfRunning(), isFalse);
     manualClock.advance(const Duration(minutes: 5));
@@ -435,6 +497,127 @@ void main() {
     final completion = await sessionService.finishActiveSession(weight: 1);
     expect(completion.session.activeSeconds, 600);
     expect(completion.session.skillXp, 1);
+  });
+
+  test('a stale owner cannot pause a replacement skill session', () async {
+    final original = await sessionService.startSession(
+      skillId: 'session-skill',
+    );
+    expect(
+      await sessionService.discardActiveSessionIfMatches(original.id),
+      isTrue,
+    );
+
+    final replacement = await sessionService.startSession(
+      skillId: 'session-skill',
+    );
+    expect(replacement.id, isNot(original.id));
+
+    final paused = await sessionService.pauseActiveSessionIfRunning(
+      expectedSessionId: original.id,
+    );
+
+    expect(paused, isFalse);
+    expect(sessionService.activeSession?.id, replacement.id);
+    expect(sessionService.activeSession?.isPaused, isFalse);
+  });
+
+  test('skill pause reason is persisted and cleared on resume', () async {
+    final session = await sessionService.startSession(skillId: 'session-skill');
+    manualClock.advance(const Duration(minutes: 2));
+
+    final paused = await sessionService.pauseActiveSessionIfRunning(
+      expectedSessionId: session.id,
+      reason: SkillSessionPauseReason.eyeBreak,
+    );
+
+    expect(paused, isTrue);
+    expect(
+      sessionService.activeSession?.pauseReason,
+      SkillSessionPauseReason.eyeBreak,
+    );
+
+    final persisted =
+        jsonDecode(preferences.activeSession!) as Map<String, dynamic>;
+    expect(persisted['pauseReason'], 'eyeBreak');
+
+    manualClock.advance(const Duration(minutes: 3));
+    final resumed = await sessionService.resumeActiveSessionIfPaused(
+      expectedSessionId: session.id,
+    );
+
+    expect(resumed, isTrue);
+    expect(sessionService.activeSession?.isPaused, isFalse);
+    expect(sessionService.activeSession?.pauseReason, isNull);
+  });
+
+  test(
+    'legacy paused skill sessions default to a non-notification recovery pause',
+    () {
+      final startedAt = DateTime.utc(2026, 12, 12, 10).millisecondsSinceEpoch;
+      final legacy = <String, dynamic>{
+        'id': 'legacy-paused-skill',
+        'skillId': 'session-skill',
+        'startedAt': startedAt,
+        'carrySecondsAtStart': 0,
+        'pausedAt': startedAt + const Duration(minutes: 5).inMilliseconds,
+        'pausedSeconds': 0,
+        'activity': null,
+        'activityKey': null,
+      };
+
+      final restored = ActiveSkillSession.fromJson(legacy);
+
+      expect(restored.isPaused, isTrue);
+      expect(restored.pauseReason, SkillSessionPauseReason.recovery);
+    },
+  );
+
+  test('resumes only the specified paused skill session', () async {
+    final session = await sessionService.startSession(skillId: 'session-skill');
+    expect(
+      await sessionService.pauseActiveSessionIfRunning(
+        expectedSessionId: session.id,
+      ),
+      isTrue,
+    );
+
+    final resumed = await sessionService.resumeActiveSessionIfPaused(
+      expectedSessionId: session.id,
+    );
+
+    expect(resumed, isTrue);
+    expect(sessionService.activeSession?.id, session.id);
+    expect(sessionService.activeSession?.isPaused, isFalse);
+  });
+
+  test('a stale owner cannot resume a replacement skill session', () async {
+    final original = await sessionService.startSession(
+      skillId: 'session-skill',
+    );
+    expect(
+      await sessionService.discardActiveSessionIfMatches(original.id),
+      isTrue,
+    );
+
+    final replacement = await sessionService.startSession(
+      skillId: 'session-skill',
+    );
+    expect(replacement.id, isNot(original.id));
+    expect(
+      await sessionService.pauseActiveSessionIfRunning(
+        expectedSessionId: replacement.id,
+      ),
+      isTrue,
+    );
+
+    final resumed = await sessionService.resumeActiveSessionIfPaused(
+      expectedSessionId: original.id,
+    );
+
+    expect(resumed, isFalse);
+    expect(sessionService.activeSession?.id, replacement.id);
+    expect(sessionService.activeSession?.isPaused, isTrue);
   });
 
   test('599, 600 and 601 seconds preserve exact point boundaries', () async {
@@ -459,6 +642,7 @@ void main() {
         skillRepository.getById(skillId)?.remainderSeconds,
         expectedRemainder,
       );
+      await sessionService.acknowledgeCompletion();
     }
 
     expect(pointsRepository.totalCharacterXp, 2);
@@ -499,10 +683,9 @@ void main() {
   });
 
   test('invalid skill remainder prevents creating a session', () async {
-    await skillRepository.save(_skill(
-      'invalid-remainder-skill',
-      remainderSeconds: 600,
-    ));
+    await skillRepository.save(
+      _skill('invalid-remainder-skill', remainderSeconds: 600),
+    );
 
     await expectLater(
       sessionService.startSession(skillId: 'invalid-remainder-skill'),
@@ -560,6 +743,7 @@ void main() {
         manualClock.advance(const Duration(minutes: 10));
         final completion = await sessionService.finishActiveSession(weight: 2);
         appliedWeights.add(completion.appliedWeight);
+        await sessionService.acknowledgeCompletion();
       }
 
       expect(appliedWeights, [2, 2, 2, 1]);
@@ -628,55 +812,57 @@ void main() {
       expect(pointsBox.length, 1);
       expect(pointsRepository.totalCharacterXp, 2);
       expect(progressRepository.getCurrent()?.totalCharacterXp, 2);
-      expect(
-        progressRepository.getCurrent()?.attention,
-        closeTo(50.1, 1e-9),
-      );
+      expect(progressRepository.getCurrent()?.attention, closeTo(50.1, 1e-9));
       expect(attentionRepository.getAll(), hasLength(1));
       expect(sessionRepository.getById(sessionId), isNotNull);
+      expect(restartedService.activeSession?.id, sessionId);
+      await restartedService.acknowledgeCompletion();
       expect(restartedService.activeSession, isNull);
     },
   );
 
-  test('pending completion is retained when its skill record is missing', () async {
-    final startedAt = DateTime(2026, 12, 12, 10).millisecondsSinceEpoch;
-    final endedAt = startedAt + 600 * 1000;
-    final pending = ActiveSkillSession(
-      id: 'session-missing-skill',
-      skillId: 'deleted-skill',
-      startedAt: startedAt,
-      carrySecondsAtStart: 0,
-      pausedAt: endedAt,
-      completionPlan: SessionCompletionPlan(
-        requestedWeight: 1,
-        appliedWeight: 1,
-        completedBlocks: 1,
-        remainderSeconds: 0,
-        dayKey: '2026-12-12',
-        endedAt: endedAt,
-        activeSeconds: 600,
-        skillXp: 1,
-        characterXp: 1,
-        characterXpPerBlock: 1,
-      ),
-      activity: null,
-      activityKey: null,
-    );
-    await preferences.setActiveSession(jsonEncode(pending.toJson()));
+  test(
+    'pending completion is retained when its skill record is missing',
+    () async {
+      final startedAt = DateTime(2026, 12, 12, 10).millisecondsSinceEpoch;
+      final endedAt = startedAt + 600 * 1000;
+      final pending = ActiveSkillSession(
+        id: 'session-missing-skill',
+        skillId: 'deleted-skill',
+        startedAt: startedAt,
+        carrySecondsAtStart: 0,
+        pausedAt: endedAt,
+        completionPlan: SessionCompletionPlan(
+          requestedWeight: 1,
+          appliedWeight: 1,
+          completedBlocks: 1,
+          remainderSeconds: 0,
+          dayKey: '2026-12-12',
+          endedAt: endedAt,
+          activeSeconds: 600,
+          skillXp: 1,
+          characterXp: 1,
+          characterXpPerBlock: 1,
+        ),
+        activity: null,
+        activityKey: null,
+      );
+      await preferences.setActiveSession(jsonEncode(pending.toJson()));
 
-    final restartedService = createSessionService();
-    await expectLater(
-      restartedService.finishActiveSession(weight: 1),
-      throwsA(isA<StateError>()),
-    );
-    expect(restartedService.activeSession?.id, 'session-missing-skill');
-    expect(restartedService.hasPendingCompletion, isTrue);
-    await expectLater(
-      restartedService.discardActiveSession(),
-      throwsA(isA<StateError>()),
-    );
-    expect(restartedService.activeSession?.id, 'session-missing-skill');
-  });
+      final restartedService = createSessionService();
+      await expectLater(
+        restartedService.finishActiveSession(weight: 1),
+        throwsA(isA<StateError>()),
+      );
+      expect(restartedService.activeSession?.id, 'session-missing-skill');
+      expect(restartedService.hasPendingCompletion, isTrue);
+      await expectLater(
+        restartedService.discardActiveSession(),
+        throwsA(isA<StateError>()),
+      );
+      expect(restartedService.activeSession?.id, 'session-missing-skill');
+    },
+  );
 
   test('concurrent session starts allow only one active session', () async {
     final results = await Future.wait([
@@ -689,6 +875,15 @@ void main() {
     expect(sessionService.activeSession, isNotNull);
   });
 
+  test('finish-flow notifications are ignored after service disposal', () {
+    sessionService.dispose();
+
+    expect(
+      () => sessionService.requestFinishFlow('session-skill'),
+      returnsNormally,
+    );
+    expect(sessionService.consumeFinishFlowRequest('session-skill'), isFalse);
+  });
 }
 
 Map<String, dynamic> _activeJson({
@@ -726,17 +921,16 @@ SkillModel _skill(
   String id, {
   int remainderSeconds = 0,
   List<String> customActivities = const [],
-}) =>
-    SkillModel.fromKind(
-      id: id,
-      kind: SkillKindEnum.profession,
-      name: 'Test Skill',
-      order: 0,
-      remainderSeconds: remainderSeconds,
-      customActivities: customActivities,
-      createdAt: 1,
-      characteristicId: 'test-characteristic',
-    );
+}) => SkillModel.fromKind(
+  id: id,
+  kind: SkillKindEnum.profession,
+  name: 'Test Skill',
+  order: 0,
+  remainderSeconds: remainderSeconds,
+  customActivities: customActivities,
+  createdAt: 1,
+  characteristicId: 'test-characteristic',
+);
 
 void _registerAdapter<T>(int typeId, TypeAdapter<T> adapter) {
   if (!Hive.isAdapterRegistered(typeId)) Hive.registerAdapter(adapter);

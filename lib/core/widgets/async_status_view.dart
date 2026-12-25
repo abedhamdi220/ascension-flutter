@@ -96,9 +96,7 @@ class _Failure extends StatelessWidget {
               decoration: BoxDecoration(
                 color: p.danger.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(AppSizes.scale(14)),
-                border: Border.all(
-                  color: p.danger.withValues(alpha: 0.24),
-                ),
+                border: Border.all(color: p.danger.withValues(alpha: 0.24)),
               ),
               child: Icon(
                 Icons.cloud_off_outlined,

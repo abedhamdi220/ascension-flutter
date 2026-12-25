@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/mixins/safe_notify_mixin.dart';
 
-
 class AppThemeController extends ChangeNotifier with SafeNotifyMixin {
   AppThemeController({required PreferencesManager preferences})
     : _preferences = preferences,
@@ -22,13 +21,11 @@ class AppThemeController extends ChangeNotifier with SafeNotifyMixin {
     }
 
     final operation = _mutationTail.then((_) async {
-
       if (isDisposed) {
         throw StateError('AppThemeController has already been disposed.');
       }
       if (_isDarkMode == value) return;
       await _preferences.setDarkMode(value);
-
 
       if (isDisposed) return;
       _isDarkMode = value;

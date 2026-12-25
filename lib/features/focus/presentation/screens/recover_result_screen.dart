@@ -7,9 +7,10 @@ import 'package:life_game/core/services/attention_service.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
 import 'package:life_game/core/theme/app_theme.dart';
+import 'package:life_game/core/widgets/app_focus_action_buttons.dart';
 import 'package:life_game/features/focus/presentation/controllers/focus_controller.dart';
-import 'package:life_game/features/focus/presentation/screens/focus_sheets.dart';
-
+import 'package:life_game/features/focus/presentation/widgets/focus_panel.dart';
+import 'package:life_game/features/focus/presentation/widgets/recover_result_widgets.dart';
 
 class RecoverResultScreen extends StatelessWidget {
   const RecoverResultScreen({
@@ -123,11 +124,7 @@ class RecoverResultScreen extends StatelessWidget {
             toolbarHeight: AppSizes.appBarHeight,
             titleSpacing: AppSizes.s16,
             title: Text(
-              switch (gameName.toLowerCase()) {
-                'schulte table' => 'Schulte result',
-                'stroop effect' => 'Stroop result',
-                _ => '$gameName result',
-              },
+              recoverResultTitleForGame(gameName),
               style: AppTextTheme.brand(
                 size: compactWidth ? 19 : 21,
                 color: isLightTheme
@@ -165,14 +162,6 @@ class RecoverResultScreen extends StatelessWidget {
 
   AttentionZoneEnum get _afterZone => AttentionRules.zoneFor(afterAttention);
 
-  String get _afterZoneLabel => switch (_afterZone) {
-    AttentionZoneEnum.deepFocus => 'Deep Focus',
-    AttentionZoneEnum.sustained => 'Sustained Focus',
-    AttentionZoneEnum.fragmented => 'Fragmented',
-    AttentionZoneEnum.popcorn => 'Popcorn',
-    AttentionZoneEnum.critical => 'Critical',
-  };
-
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -181,8 +170,6 @@ class RecoverResultScreen extends StatelessWidget {
     final gainedLabel = gained == gained.roundToDouble()
         ? gained.toStringAsFixed(0)
         : gained.toStringAsFixed(1);
-    final before = beforeAttention.floor();
-    final after = afterAttention.floor();
     final zoneColor = p.zoneColor(_afterZone);
 
     return SafeArea(
@@ -203,7 +190,12 @@ class RecoverResultScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (isTimedResult) ...[
-                      _buildTimeSummary(context),
+                      RecoverResultTimeSummary(
+                        value: primaryMetricValue!,
+                        label: primaryMetricLabel ?? 'TIME',
+                        secondaryLabel: secondaryMetricLabel,
+                        secondaryValue: secondaryMetricValue,
+                      ),
                       AppSizes.gapH16,
                     ],
                     IntrinsicHeight(
@@ -211,8 +203,7 @@ class RecoverResultScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Expanded(
-                            child: _buildMetricCard(
-                              context,
+                            child: RecoverResultMetricCard(
                               label: isTimedResult
                                   ? 'Performance'
                                   : 'Performance score',
@@ -223,12 +214,10 @@ class RecoverResultScreen extends StatelessWidget {
                           ),
                           AppSizes.gapW8,
                           Expanded(
-                            child: _buildMetricCard(
-                              context,
+                            child: RecoverResultMetricCard(
                               label: 'Recovery points',
                               value: '+$gainedLabel%',
                               valueColor: zoneColor,
-                              suffix: null,
                             ),
                           ),
                         ],
@@ -254,37 +243,14 @@ class RecoverResultScreen extends StatelessWidget {
                       ),
                     ],
                     AppSizes.gapH12,
-                    FocusPanel(
-                      padding: EdgeInsets.all(AppSizes.s16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          FocusZoneBar(value: afterAttention),
-                          AppSizes.gapH4,
-                          Text(
-                            '$before ← $after · $_afterZoneLabel',
-                            textAlign: TextAlign.center,
-                            textDirection: TextDirection.ltr,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                              color: zoneColor,
-                              fontWeight: FontWeight.w600,
-                              height: 1.25,
-                            ),
-                          ),
-                        ],
-                      ),
+                    RecoverResultAttentionCard(
+                      beforeAttention: beforeAttention,
+                      afterAttention: afterAttention,
+                      zoneLabel: recoverResultZoneLabel(_afterZone),
+                      zoneColor: zoneColor,
                     ),
                     AppSizes.gapH12,
-                    Text(
-                      'An interactive indicator for personal performance '
-                          'tracking, not a medical measure of focus.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: p.muted,
-                        height: 1.4,
-                      ),
-                    ),
+                    const RecoverResultDisclaimer(),
                     AppSizes.gapH12,
                   ],
                 ),
@@ -296,121 +262,6 @@ class RecoverResultScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildTimeSummary(BuildContext context) {
-    final p = context.palette;
-    return Column(
-      children: [
-        Text(
-          (primaryMetricLabel ?? 'TIME').toUpperCase(),
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: p.muted,
-            letterSpacing: 1,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        AppSizes.gapH4,
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            primaryMetricValue!,
-            textDirection: TextDirection.ltr,
-            style: Theme.of(context).textTheme.displaySmall?.copyWith(
-              color: p.onSurface,
-              fontSize: AppSizes.font(48, min: 40, max: 48),
-              fontWeight: FontWeight.w700,
-              height: 1.05,
-            ),
-          ),
-        ),
-        if (secondaryMetricValue != null) ...[
-          AppSizes.gapH8,
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: p.gold.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-              border: Border.all(
-                color: p.gold.withValues(alpha: 0.38),
-                width: AppSizes.borderWidth,
-              ),
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSizes.s12,
-                vertical: AppSizes.s6,
-              ),
-              child: Text(
-                '${secondaryMetricLabel ?? 'Best'} · $secondaryMetricValue',
-                textDirection: TextDirection.ltr,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: p.gold,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildMetricCard(
-    BuildContext context, {
-    required String label,
-    required String value,
-    required Color valueColor,
-    required String? suffix,
-  }) {
-    final p = context.palette;
-    return FocusPanel(
-      padding: EdgeInsets.all(AppSizes.s16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: p.muted,
-              height: 1.2,
-            ),
-          ),
-          AppSizes.gapH4,
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  value,
-                  textDirection: TextDirection.ltr,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: valueColor,
-                    fontSize: AppSizes.font(24, min: 22, max: 24),
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (suffix != null) ...[
-                  AppSizes.gapW4,
-                  Text(
-                    suffix,
-                    textDirection: TextDirection.ltr,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: p.muted,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

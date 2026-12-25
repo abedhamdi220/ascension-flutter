@@ -1,7 +1,6 @@
 import 'package:life_game/core/constants/economy_config.dart';
 import 'package:life_game/core/enums/chess_piece_enum.dart';
 
-
 abstract final class CharacterCurve {
   static int levelFor(int totalCharacterXp) {
     final xp = totalCharacterXp < 0 ? 0 : totalCharacterXp;

@@ -99,12 +99,12 @@ class AchievementController extends ChangeNotifier
 
   Future<void> _enqueueReconcile() {
     if (isDisposed) return Future<void>.value();
-    final next = _mutationTail.then((_) => _reconcileAndReload()).catchError(
-      (Object error) {
-        _error = error;
-        if (!isDisposed) notifyListeners();
-      },
-    );
+    final next = _mutationTail.then((_) => _reconcileAndReload()).catchError((
+      Object error,
+    ) {
+      _error = error;
+      if (!isDisposed) notifyListeners();
+    });
     _mutationTail = next;
     return next;
   }
@@ -129,17 +129,14 @@ class AchievementController extends ChangeNotifier
     _dayBoundaryTimer?.cancel();
     final now = _clock.now().toLocal();
     final nextMidnight = DateTime(now.year, now.month, now.day + 1);
-    final delay = nextMidnight.difference(now) +
-        const Duration(milliseconds: 100);
-    _dayBoundaryTimer = Timer(
-      delay.isNegative ? Duration.zero : delay,
-      () {
-        _dayBoundaryTimer = null;
-        if (isDisposed) return;
-        unawaited(_enqueueReconcile());
-        _scheduleDayBoundaryRefresh();
-      },
-    );
+    final delay =
+        nextMidnight.difference(now) + const Duration(milliseconds: 100);
+    _dayBoundaryTimer = Timer(delay.isNegative ? Duration.zero : delay, () {
+      _dayBoundaryTimer = null;
+      if (isDisposed) return;
+      unawaited(_enqueueReconcile());
+      _scheduleDayBoundaryRefresh();
+    });
   }
 
   Future<void> _reconcileAndReload() async {
@@ -160,24 +157,31 @@ class AchievementController extends ChangeNotifier
       final firstStep =
           tasks.any((task) => task.done && !task.cancelled) ||
           sessions.isNotEmpty;
-      final focusMaster = sessions.fold<int>(
-        0,
-        (total, session) => total + (session.activeSeconds > 0 ? session.activeSeconds : 0),
-      ) >= 6000;
+      final focusMaster =
+          sessions.fold<int>(
+            0,
+            (total, session) =>
+                total + (session.activeSeconds > 0 ? session.activeSeconds : 0),
+          ) >=
+          EconomyConfig.achievementFocusMasterSeconds;
       // Inspect the ledger IDs, not only currently existing skill rows.
       // A deleted skill may still have earned Level 10 historically.
       final skillXpById = <String, int>{};
       for (final entry in _pointsRepository.entries) {
         final skillId = entry.skillId;
         if (skillId == null) continue;
-        skillXpById.update(skillId, (value) => value + entry.skillXp,
-            ifAbsent: () => entry.skillXp);
+        skillXpById.update(
+          skillId,
+          (value) => value + entry.skillXp,
+          ifAbsent: () => entry.skillXp,
+        );
       }
       final skillBuilder = skillXpById.values.any(
         (xp) => SkillCurve.levelFor(xp) >= 10,
       );
       final entrepreneur = _projectRepository.getAll().isNotEmpty;
-      final consistency = _streak.best >= 7;
+      final consistency =
+          _streak.best >= EconomyConfig.achievementConsistencyDays;
       final goalMaster = goals.any((goal) => goal.isCompleted);
 
       final criteria = <String, bool>{

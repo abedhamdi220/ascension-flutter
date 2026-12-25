@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/theme/app_colors.dart';
+import 'package:life_game/core/theme/app_system_ui_overlay_style.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
-
 
 abstract final class AppTheme {
   static double? _cachedScaleFactor;
@@ -62,17 +62,15 @@ abstract final class AppTheme {
         fontWeight: FontWeight.w600,
       ),
       dayStyle: textTheme.bodyMedium?.copyWith(color: p.onSurface),
-      dayForegroundColor: WidgetStateProperty.resolveWith<Color?>(
-        (states) {
-          if (states.contains(WidgetState.disabled)) {
-            return p.muted.withValues(alpha: 0.48);
-          }
-          if (states.contains(WidgetState.selected)) {
-            return selectedDayForeground;
-          }
-          return p.onSurface;
-        },
-      ),
+      dayForegroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return p.muted.withValues(alpha: 0.48);
+        }
+        if (states.contains(WidgetState.selected)) {
+          return selectedDayForeground;
+        }
+        return p.onSurface;
+      }),
       dayBackgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
         if (states.contains(WidgetState.selected)) return p.gold;
         return null;
@@ -88,22 +86,17 @@ abstract final class AppTheme {
       dayShape: selectedDayShape,
       todayForegroundColor: WidgetStatePropertyAll(selectedDayForeground),
       todayBackgroundColor: const WidgetStatePropertyAll(Colors.transparent),
-      todayBorder: BorderSide(
-        color: p.gold,
-        width: AppSizes.borderWidthStrong,
-      ),
+      todayBorder: BorderSide(color: p.gold, width: AppSizes.borderWidthStrong),
       yearStyle: textTheme.bodyMedium,
-      yearForegroundColor: WidgetStateProperty.resolveWith<Color?>(
-        (states) {
-          if (states.contains(WidgetState.disabled)) {
-            return p.muted.withValues(alpha: 0.48);
-          }
-          if (states.contains(WidgetState.selected)) {
-            return selectedDayForeground;
-          }
-          return p.onSurface;
-        },
-      ),
+      yearForegroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
+        if (states.contains(WidgetState.disabled)) {
+          return p.muted.withValues(alpha: 0.48);
+        }
+        if (states.contains(WidgetState.selected)) {
+          return selectedDayForeground;
+        }
+        return p.onSurface;
+      }),
       yearBackgroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
         if (states.contains(WidgetState.selected)) return p.gold;
         return null;
@@ -173,14 +166,8 @@ abstract final class AppTheme {
       hoverColor: goldOverlay,
       focusColor: goldOverlay,
       highlightColor: p.gold.withValues(alpha: 0.08),
-      iconTheme: IconThemeData(
-        color: p.muted,
-        size: AppSizes.iconM,
-      ),
-      primaryIconTheme: IconThemeData(
-        color: p.onSurface,
-        size: AppSizes.iconM,
-      ),
+      iconTheme: IconThemeData(color: p.muted, size: AppSizes.iconM),
+      primaryIconTheme: IconThemeData(color: p.onSurface, size: AppSizes.iconM),
       dividerTheme: DividerThemeData(
         color: p.outline,
         thickness: AppSizes.borderWidth,
@@ -195,6 +182,13 @@ abstract final class AppTheme {
         toolbarHeight: AppSizes.appBarHeight,
         titleSpacing: AppSizes.s16,
         centerTitle: false,
+        // AppBar uses its own AnnotatedRegion. Set this explicitly because a
+        // transparent AppBar cannot reliably infer system-icon contrast from
+        // its background color; the active app palette is the source of truth.
+        systemOverlayStyle: AppSystemUiOverlayStyle.forPalette(
+          palette: p,
+          isDark: brightness == Brightness.dark,
+        ),
         shape: Border(
           bottom: BorderSide(
             color: brightness == Brightness.dark
@@ -304,9 +298,7 @@ abstract final class AppTheme {
         hoverElevation: 5,
         highlightElevation: 2,
         extendedPadding: EdgeInsets.symmetric(horizontal: AppSizes.s20),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: p.gold,
@@ -363,9 +355,7 @@ abstract final class AppTheme {
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? p.gold
-              : p.muted,
+          (states) => states.contains(WidgetState.selected) ? p.gold : p.muted,
         ),
         overlayColor: WidgetStatePropertyAll(goldOverlay),
       ),
@@ -378,9 +368,8 @@ abstract final class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStatePropertyAll(p.onPrimary),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? p.primary
-              : p.outline,
+          (states) =>
+              states.contains(WidgetState.selected) ? p.primary : p.outline,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
@@ -410,6 +399,29 @@ abstract final class AppTheme {
         ),
         titleTextStyle: textTheme.titleMedium,
         contentTextStyle: textTheme.bodyMedium,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: p.cardBackground,
+        surfaceTintColor: Colors.transparent,
+        elevation: 6,
+        shadowColor: AppColors.black.withValues(
+          alpha: brightness == Brightness.dark ? 0.36 : 0.14,
+        ),
+        position: PopupMenuPosition.under,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSizes.scale(12)),
+          side: BorderSide(color: p.cardBorder, width: AppSizes.borderWidth),
+        ),
+        textStyle: textTheme.bodyMedium?.copyWith(
+          color: p.onSurface,
+          fontWeight: FontWeight.w600,
+        ),
+        labelTextStyle: WidgetStatePropertyAll(
+          textTheme.bodyMedium?.copyWith(
+            color: p.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
       datePickerTheme: datePickerTheme,
       tooltipTheme: TooltipThemeData(

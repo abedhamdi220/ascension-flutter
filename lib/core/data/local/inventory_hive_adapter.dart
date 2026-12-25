@@ -2,7 +2,6 @@ import 'package:hive_ce/hive.dart';
 import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/models/inventory_selection_model.dart';
 
-
 class InventorySelectionModelAdapter
     extends TypeAdapter<InventorySelectionModel> {
   @override

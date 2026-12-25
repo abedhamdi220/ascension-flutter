@@ -4,19 +4,22 @@ import 'dart:convert';
 
 import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/clock.dart';
+import 'package:flutter/foundation.dart';
 import 'package:life_game/core/constants/economy_config.dart';
+import 'package:life_game/core/domain/day_tier_rules.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 
 class PreferencesManager {
   PreferencesManager(this._prefs);
 
   final SharedPreferences _prefs;
   Map<String, int>? _activityBonusXpCache;
+  ValueNotifier<DailyTierRequirements>? _dailyTierRequirementsNotifier;
   Future<void> _activityBonusMutationTail = Future<void>.value();
   Future<void> _activeSessionMutationTail = Future<void>.value();
   Future<void> _activeSpendSessionMutationTail = Future<void>.value();
   Future<void> _activeChessSessionMutationTail = Future<void>.value();
+  Future<void> _brainGameCompletionMutationTail = Future<void>.value();
 
   static Future<PreferencesManager> create() async {
     return PreferencesManager(await SharedPreferences.getInstance());
@@ -27,7 +30,7 @@ class PreferencesManager {
     return value is T ? value : null;
   }
 
-  // ── مظهر التطبيق ────────────────────────────────────────────────
+  // ── Appearance ─────────────────────────────────────────────────
   bool get isDarkMode => _read<bool>(PrefKeys.isDarkMode) ?? true;
 
   Future<void> setDarkMode(bool value) async {
@@ -35,7 +38,7 @@ class PreferencesManager {
     if (!saved) throw StateError('Could not persist theme preference.');
   }
 
-  // ── الجولة ──────────────────────────────────────────────────────
+  // ── Onboarding ─────────────────────────────────────────────────
   bool get onboardingComplete =>
       _read<bool>(PrefKeys.onboardingComplete) ?? false;
 
@@ -44,7 +47,7 @@ class PreferencesManager {
     if (!saved) throw StateError('Could not persist onboarding state.');
   }
 
-  // ── التقرير اليومي (القرار 42) ──────────────────────────────────
+  // ── Daily report (Decision 42) ─────────────────────────────────
   String? get lastReportDay {
     final value = _read<String>(PrefKeys.lastReportDay);
     if (value == null) return null;
@@ -62,7 +65,7 @@ class PreferencesManager {
     if (!saved) throw StateError('Could not persist report day.');
   }
 
-  // ── الجلسة الجارية (JSON) ───────────────────────────────────────
+  // ── Active session (JSON) ──────────────────────────────────────
   String? get activeSession => _read<String>(PrefKeys.activeSession);
 
   Future<T> _serializeActiveSessionMutation<T>(Future<T> Function() operation) {
@@ -94,7 +97,7 @@ class PreferencesManager {
         if (!removed) throw StateError('Could not clear active session.');
       });
 
-  // ── جلسة Spend الجارية ─────────────────────────────────────────
+  // ── Active Spend session ───────────────────────────────────────
   String? get activeSpendSession => _read<String>(PrefKeys.activeSpendSession);
 
   Future<T> _serializeActiveSpendSessionMutation<T>(
@@ -132,7 +135,7 @@ class PreferencesManager {
         if (!removed) throw StateError('Could not clear active Spend session.');
       });
 
-  // ── جلسة الشطرنج الجارية (JSON) ────────────────────────────────
+  // ── Active chess session (JSON) ────────────────────────────────
   String? get activeChessSession => _read<String>(PrefKeys.activeChessSession);
 
   Future<T> _serializeActiveChessSessionMutation<T>(
@@ -170,7 +173,85 @@ class PreferencesManager {
         if (!removed) throw StateError('Could not clear active chess session.');
       });
 
-  // ── تراكم وقت ألعاب التركيز (Stroop / Schulte) ──────────────────
+  // ── Chess completion receipt (JSON) ────────────────────────────
+  String? get chessCompletionReceipt =>
+      _read<String>(PrefKeys.chessCompletionReceipt);
+
+  Future<void> setChessCompletionReceipt(String json) {
+    final decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException(
+        'Chess completion receipt must be a JSON object.',
+      );
+    }
+    return _serializeActiveChessSessionMutation(() async {
+      final saved = await _prefs.setString(
+        PrefKeys.chessCompletionReceipt,
+        json,
+      );
+      if (!saved) {
+        throw StateError('Could not persist chess completion receipt.');
+      }
+    });
+  }
+
+  Future<void> clearChessCompletionReceipt() =>
+      _serializeActiveChessSessionMutation(() async {
+        final removed = await _prefs.remove(PrefKeys.chessCompletionReceipt);
+        if (!removed) {
+          throw StateError('Could not clear chess completion receipt.');
+        }
+      });
+
+  // ── Brain-game completion receipt (Schulte / Stroop) ───────────
+  String? get brainGameCompletionReceipt =>
+      _read<String>(PrefKeys.brainGameCompletionReceipt);
+
+  Future<T> _serializeBrainGameCompletionMutation<T>(
+    Future<T> Function() operation,
+  ) {
+    final completer = Completer<T>();
+    _brainGameCompletionMutationTail = _brainGameCompletionMutationTail.then((
+      _,
+    ) async {
+      try {
+        completer.complete(await operation());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
+  }
+
+  Future<void> setBrainGameCompletionReceipt(String json) {
+    final decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException(
+        'Brain-game completion receipt must be a JSON object.',
+      );
+    }
+    return _serializeBrainGameCompletionMutation(() async {
+      final saved = await _prefs.setString(
+        PrefKeys.brainGameCompletionReceipt,
+        json,
+      );
+      if (!saved) {
+        throw StateError('Could not persist brain-game completion receipt.');
+      }
+    });
+  }
+
+  Future<void> clearBrainGameCompletionReceipt() =>
+      _serializeBrainGameCompletionMutation(() async {
+        final removed = await _prefs.remove(
+          PrefKeys.brainGameCompletionReceipt,
+        );
+        if (!removed) {
+          throw StateError('Could not clear brain-game completion receipt.');
+        }
+      });
+
+  // ── Accumulated brain-game time (Stroop / Schulte) ─────────────
   int get brainGameAccumulatedSeconds {
     final value = _read<int>(PrefKeys.brainGameAccumulatedSeconds);
     return value != null && value >= 0 ? value : 0;
@@ -181,7 +262,7 @@ class PreferencesManager {
     await _writeInt(PrefKeys.brainGameAccumulatedSeconds, seconds);
   }
 
-  // ── تراكم وقت الشطرنج (لعب / تدريب) ────────────────────────────
+  // ── Accumulated chess time (play / training) ───────────────────
   int get chessAccumulatedSeconds {
     final value = _read<int>(PrefKeys.chessAccumulatedSeconds);
     return value != null && value >= 0 ? value : 0;
@@ -192,7 +273,7 @@ class PreferencesManager {
     await _writeInt(PrefKeys.chessAccumulatedSeconds, seconds);
   }
 
-  // ── آخر يوم طُبق فيه التراجع اليومي للتركيز (6 صباحاً) ────────────
+  // ── Last day when daily attention decay was applied (6 a.m.) ──
   String? get lastDailyDecayDay {
     final value = _read<String>(PrefKeys.lastDailyDecayDay);
     if (value == null) return null;
@@ -210,7 +291,7 @@ class PreferencesManager {
     if (!saved) throw StateError('Could not persist daily decay day.');
   }
 
-  // ── الشولتة: أفضل زمن بالملّي ثانية ─────────────────────────────
+  // ── Schulte: best time in milliseconds ─────────────────────────
   int? get schulteBestMs {
     final value = _read<int>(PrefKeys.schulteBestMs);
     return value != null && value > 0 ? value : null;
@@ -232,7 +313,49 @@ class PreferencesManager {
     if (!saved) throw StateError('Could not persist eye-break preference.');
   }
 
-  // ── راحة العين: 15 أو 20 أو 30 (القرار 15) ──────────────────────
+  // ── Session notification preferences ───────────────────────────
+  // Default true preserves the existing notification behavior for users
+  // upgrading from versions without per-feature notification controls.
+  bool get spendSessionNotificationsEnabled =>
+      _read<bool>(PrefKeys.spendSessionNotificationsEnabled) ?? true;
+
+  Future<void> setSpendSessionNotificationsEnabled(bool enabled) async {
+    final saved = await _prefs.setBool(
+      PrefKeys.spendSessionNotificationsEnabled,
+      enabled,
+    );
+    if (!saved) {
+      throw StateError('Could not persist Spend notification preference.');
+    }
+  }
+
+  bool get chessSessionNotificationsEnabled =>
+      _read<bool>(PrefKeys.chessSessionNotificationsEnabled) ?? true;
+
+  Future<void> setChessSessionNotificationsEnabled(bool enabled) async {
+    final saved = await _prefs.setBool(
+      PrefKeys.chessSessionNotificationsEnabled,
+      enabled,
+    );
+    if (!saved) {
+      throw StateError('Could not persist Chess notification preference.');
+    }
+  }
+
+  bool get skillSessionNotificationsEnabled =>
+      _read<bool>(PrefKeys.skillSessionNotificationsEnabled) ?? true;
+
+  Future<void> setSkillSessionNotificationsEnabled(bool enabled) async {
+    final saved = await _prefs.setBool(
+      PrefKeys.skillSessionNotificationsEnabled,
+      enabled,
+    );
+    if (!saved) {
+      throw StateError('Could not persist Skill notification preference.');
+    }
+  }
+
+  // ── Eye-break interval: 15, 20, or 30 minutes (Decision 15) ──
   int get eyeBreakEveryMinutes {
     final value = _read<int>(PrefKeys.eyeBreakEveryMinutes);
     return EconomyConfig.eyeBreakEveryMinutesOptions.contains(value)
@@ -251,7 +374,60 @@ class PreferencesManager {
     return _writeInt(PrefKeys.eyeBreakEveryMinutes, minutes);
   }
 
-  // ── مكافأة XP لأنشطة المهارات (القرار 7) ─────────────────────────
+  // ── Daily rank requirements ─────────────────────────────────────
+  int get epicMinSalesCents {
+    final value = _read<int>(PrefKeys.epicMinSalesCents);
+    if (value == null || value < 0 || value > EconomyConfig.maxMoneyCents) {
+      return EconomyConfig.dayTierEpicMinSalesCentsDefault;
+    }
+    return value;
+  }
+
+  int get legendaryMinHeartSkillXp {
+    final value = _read<int>(PrefKeys.legendaryMinHeartSkillXp);
+    if (value == null || value < 0) {
+      return EconomyConfig.dayTierLegendaryMinHeartSkillXpDefault;
+    }
+    return value;
+  }
+
+  DailyTierRequirements get dailyTierRequirements => DailyTierRequirements(
+    epicMinSalesCents: epicMinSalesCents,
+    legendaryMinHeartSkillXp: legendaryMinHeartSkillXp,
+  );
+
+  ValueListenable<DailyTierRequirements> get dailyTierRequirementsListenable =>
+      _dailyTierRequirementsNotifier ??= ValueNotifier<DailyTierRequirements>(
+        dailyTierRequirements,
+      );
+
+  Future<void> setEpicMinSalesCents(int cents) async {
+    if (cents < 0 || cents > EconomyConfig.maxMoneyCents) {
+      throw ArgumentError.value(
+        cents,
+        'cents',
+        'must be between 0 and ${EconomyConfig.maxMoneyCents}',
+      );
+    }
+    await _writeInt(PrefKeys.epicMinSalesCents, cents);
+    _notifyDailyTierRequirementsChanged();
+  }
+
+  Future<void> setLegendaryMinHeartSkillXp(int xp) async {
+    if (xp < 0) {
+      throw ArgumentError.value(xp, 'xp', 'must be non-negative');
+    }
+    await _writeInt(PrefKeys.legendaryMinHeartSkillXp, xp);
+    _notifyDailyTierRequirementsChanged();
+  }
+
+  void _notifyDailyTierRequirementsChanged() {
+    final notifier = _dailyTierRequirementsNotifier;
+    if (notifier == null) return;
+    notifier.value = dailyTierRequirements;
+  }
+
+  // ── Skill activity XP bonuses (Decision 7) ─────────────────────
 
   Map<String, int> get activityBonusXpMap {
     final cached = _activityBonusXpCache;
@@ -308,7 +484,7 @@ class PreferencesManager {
     return completer.future;
   }
 
-  // ── إصدار البنية (خطة الترحيل في المرحلة 9) ─────────────────────
+  // ── Schema version (migration plan, Phase 9) ───────────────────
   int get schemaVersion {
     final value = _prefs.get(PrefKeys.schemaVersion);
     if (value == null) return 0;

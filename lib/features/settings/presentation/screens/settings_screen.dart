@@ -1,14 +1,9 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:life_game/core/assets/app_assets.dart';
 import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
+import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/constants/economy_config.dart';
-import 'package:life_game/core/constants/foundation_skills.dart';
-import 'package:life_game/core/enums/skill_kind_enum.dart';
-import 'package:life_game/core/models/skill_model.dart';
 import 'package:life_game/core/domain/age_calculator.dart';
 import 'package:life_game/core/models/profile_model.dart';
 import 'package:life_game/core/models/spend_item_model.dart';
@@ -18,12 +13,15 @@ import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/theme/app_theme_controller.dart';
 import 'package:life_game/core/widgets/app_card.dart';
 import 'package:life_game/core/widgets/app_content_width.dart';
-import 'package:life_game/core/widgets/app_button_loading_indicator.dart';
 import 'package:life_game/core/widgets/app_svg_icon.dart';
 import 'package:life_game/features/onboarding/presentation/controllers/profile_controller.dart';
+import 'package:life_game/core/services/session_notification_service.dart';
 import 'package:life_game/features/settings/presentation/controllers/settings_controller.dart';
-import 'package:life_game/core/constants/app_strings.dart';
-
+import 'package:life_game/features/settings/presentation/widgets/profile_edit_dialog.dart';
+import 'package:life_game/features/settings/presentation/widgets/rank_threshold_row.dart';
+import 'package:life_game/features/settings/presentation/widgets/settings_section_heading.dart';
+import 'package:life_game/features/settings/presentation/widgets/skill_activity_bonus_card.dart';
+import 'package:life_game/features/settings/presentation/widgets/spend_activity_widgets.dart';
 import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -43,23 +41,43 @@ class SettingsScreen extends StatelessWidget {
     final profileAge = profileBirthDate == null
         ? null
         : AgeCalculator.tryAgeOn(
-      profileBirthDate,
-      context.read<GuardedClock>().now(),
-    );
+            profileBirthDate,
+            context.read<GuardedClock>().now(),
+          );
     final allSkills = settings.skills;
     final palette = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark ? const Color(0xFF101114) : palette.background;
-    final textPrimary = isDark ? const Color(0xFFEEEAE2) : const Color(0xFF332E27);
-    final textMuted = isDark ? const Color(0xFF969188) : const Color(0xFF7F776B);
-    final iconAccent = isDark ? const Color(0xFFC9A86D) : const Color(0xFF8F6C3B);
-    final badgeBg = isDark ? const Color(0xFF24251F) : const Color(0xFFF0E9DD);
-    final badgeBorder = isDark ? const Color(0xFF514735) : const Color(0xFFD7C9B6);
-    final switchActiveTrack = isDark ? const Color(0xFF866B42) : const Color(0xFFC5A36D);
-    final switchActiveThumb = isDark ? const Color(0xFFE5C88F) : const Color(0xFF241B0F);
-    final switchInactiveTrack = isDark ? const Color(0xFF222328) : const Color(0xFFE6DED2);
-    final switchInactiveThumb = isDark ? const Color(0xFF969188) : const Color(0xFF7F776B);
-    final switchBorder = isDark ? const Color(0xFF37383D) : const Color(0xFFD8CDBB);
+    final scaffoldBg = isDark ? AppColors.colorFF101114 : palette.background;
+    final textPrimary = isDark
+        ? AppColors.focusSchulteStatDarkForeground
+        : AppColors.skillTreeHeroLightTitle;
+    final textMuted = isDark
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
+    final iconAccent = isDark
+        ? AppColors.foundationSkillDarkIcon
+        : AppColors.professionSkillLightIconColor;
+    final badgeBg = isDark
+        ? AppColors.skillTreeNodeIconBackground
+        : AppColors.professionSkillLightIconBackground;
+    final badgeBorder = isDark
+        ? AppColors.skillTreeRingDarkBorder
+        : AppColors.professionSkillLightIconBorder;
+    final switchActiveTrack = isDark
+        ? AppColors.onboardingDarkCycleSelectedBorder
+        : AppColors.onboardingLightCycleSelectedBorder;
+    final switchActiveThumb = isDark
+        ? AppColors.onboardingDarkCycleSelectedForeground
+        : AppColors.focusButtonLightText;
+    final switchInactiveTrack = isDark
+        ? AppColors.onboardingDarkCycleBackground
+        : AppColors.colorFFE6DED2;
+    final switchInactiveThumb = isDark
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
+    final switchBorder = isDark
+        ? AppColors.onboardingDarkCycleBorder
+        : AppColors.planTaskLightBorder;
 
     return Scaffold(
       backgroundColor: scaffoldBg,
@@ -74,7 +92,9 @@ class SettingsScreen extends StatelessWidget {
             fontFamily: AppFontFamilies.brand,
             fontWeight: FontWeight.w700,
             fontSize: AppSizes.font(21, min: 19, max: 22),
-            color: isDark ? const Color(0xFFF0ECE4) : const Color(0xFF2E2922),
+            color: isDark
+                ? AppColors.focusSchulteHeaderDarkForeground
+                : AppColors.focusSchulteStatLightForeground,
           ),
         ),
       ),
@@ -86,23 +106,20 @@ class SettingsScreen extends StatelessWidget {
             bottom: AppSizes.s32,
           ),
           children: [
-            _SettingsSectionHeading(
+            SettingsSectionHeading(
               title: strings.appearance,
               icon: Icons.palette_outlined,
             ),
             AppCard(
               flat: true,
-              backgroundColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.editorialCardDarkBackground
-                  : AppColors.editorialCardLightBackground,
-              borderColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.editorialCardDarkBorder
-                  : AppColors.editorialCardLightBorder,
+              backgroundColor: palette.cardBackground,
+              borderColor: palette.cardBorder,
               radius: AppSizes.scale(16),
               padding: EdgeInsets.all(AppSizes.s16),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final compact = constraints.maxWidth < 300 ||
+                  final compact =
+                      constraints.maxWidth < 300 ||
                       MediaQuery.textScalerOf(context).scale(14) > 17.5;
                   final description = Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,9 +134,8 @@ class SettingsScreen extends StatelessWidget {
                       AppSizes.gapH4,
                       Text(
                         strings.appearanceDescription,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: textMuted,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: textMuted),
                       ),
                     ],
                   );
@@ -139,7 +155,7 @@ class SettingsScreen extends StatelessWidget {
                             inactiveThumbColor: switchInactiveThumb,
                             inactiveTrackColor: switchInactiveTrack,
                             trackOutlineColor: WidgetStateProperty.resolveWith(
-                                  (states) => states.contains(WidgetState.selected)
+                              (states) => states.contains(WidgetState.selected)
                                   ? Colors.transparent
                                   : switchBorder,
                             ),
@@ -161,7 +177,7 @@ class SettingsScreen extends StatelessWidget {
                         inactiveThumbColor: switchInactiveThumb,
                         inactiveTrackColor: switchInactiveTrack,
                         trackOutlineColor: WidgetStateProperty.resolveWith(
-                              (states) => states.contains(WidgetState.selected)
+                          (states) => states.contains(WidgetState.selected)
                               ? Colors.transparent
                               : switchBorder,
                         ),
@@ -173,18 +189,14 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             AppSizes.gapH24,
-            _SettingsSectionHeading(
+            SettingsSectionHeading(
               title: strings.eyeRestTime,
               icon: Icons.visibility_outlined,
             ),
             AppCard(
               flat: true,
-              backgroundColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.editorialCardDarkBackground
-                  : AppColors.editorialCardLightBackground,
-              borderColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.editorialCardDarkBorder
-                  : AppColors.editorialCardLightBorder,
+              backgroundColor: palette.cardBackground,
+              borderColor: palette.cardBorder,
               radius: AppSizes.scale(16),
               padding: EdgeInsets.all(AppSizes.s16),
               child: Column(
@@ -196,10 +208,11 @@ class SettingsScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             strings.eyeRestReminder,
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              color: textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(
+                                  color: textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
                           ),
                         ),
                         Switch.adaptive(
@@ -209,13 +222,32 @@ class SettingsScreen extends StatelessWidget {
                           inactiveThumbColor: switchInactiveThumb,
                           inactiveTrackColor: switchInactiveTrack,
                           trackOutlineColor: WidgetStateProperty.resolveWith(
-                                (states) => states.contains(WidgetState.selected)
+                            (states) => states.contains(WidgetState.selected)
                                 ? Colors.transparent
                                 : switchBorder,
                           ),
                           onChanged: (enabled) async {
                             try {
-                              await settings.updateEyeBreakEnabled(enabled);
+                              final granted = await settings
+                                  .updateEyeBreakEnabled(enabled);
+                              if (enabled && !granted && context.mounted) {
+                                final sessionNotifications = context
+                                    .read<SessionNotificationService>();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text(
+                                      'Notifications are disabled. Enable them in system settings for reminders.',
+                                    ),
+                                    action: SnackBarAction(
+                                      label: 'Settings',
+                                      onPressed: () {
+                                        sessionNotifications
+                                            .openNotificationSettings();
+                                      },
+                                    ),
+                                  ),
+                                );
+                              }
                             } catch (_) {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -233,39 +265,30 @@ class SettingsScreen extends StatelessWidget {
                     spacing: AppSizes.s8,
                     runSpacing: AppSizes.s8,
                     children: EconomyConfig.eyeBreakEveryMinutesOptions.map((
-                        minutes,
-                        ) {
+                      minutes,
+                    ) {
                       final selected = minutes == settings.eyeBreakEveryMinutes;
                       return ChoiceChip(
                         showCheckmark: false,
                         label: Text(strings.everyMinutes(minutes)),
                         selected: selected,
-                        backgroundColor: isDark
-                            ? AppColors.darkChipBackground
-                            : AppColors.lightChipBackground,
-                        selectedColor: isDark
-                            ? AppColors.darkChipSelectedBackground
-                            : AppColors.lightChipSelectedBackground,
+                        backgroundColor: palette.chipBackground,
+                        selectedColor: palette.chipSelectedBackground,
                         side: BorderSide(
                           color: selected
-                              ? (isDark
-                              ? AppColors.darkChipSelectedBorder
-                              : AppColors.lightChipSelectedBorder)
-                              : (isDark
-                              ? AppColors.darkChipBorder
-                              : AppColors.lightChipBorder),
+                              ? palette.chipSelectedBorder
+                              : palette.chipBorder,
                         ),
-                        labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: selected
-                              ? (isDark
-                              ? AppColors.darkChipSelectedText
-                              : AppColors.lightChipSelectedText)
-                              : (isDark
-                              ? AppColors.darkChipText
-                              : AppColors.lightChipText),
-                          fontSize: AppSizes.font(12, min: 11, max: 13),
-                          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                        ),
+                        labelStyle: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: selected
+                                  ? palette.chipSelectedText
+                                  : palette.chipText,
+                              fontSize: AppSizes.font(12, min: 11, max: 13),
+                              fontWeight: selected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                            ),
                         padding: EdgeInsets.symmetric(
                           horizontal: AppSizes.s8,
                           vertical: AppSizes.s4,
@@ -290,11 +313,151 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             AppSizes.gapH24,
+            SettingsSectionHeading(
+              title: strings.sessionNotifications,
+              icon: Icons.notifications_active_outlined,
+            ),
+            AppCard(
+              flat: true,
+              backgroundColor: palette.cardBackground,
+              borderColor: palette.cardBorder,
+              radius: AppSizes.scale(16),
+              padding: EdgeInsets.all(AppSizes.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    strings.sessionNotificationsDescription,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: textMuted),
+                  ),
+                  AppSizes.gapH12,
+                  _SessionNotificationToggle(
+                    title: strings.spendSessionNotifications,
+                    description: strings.spendSessionNotificationsDescription,
+                    value: settings.spendNotificationsEnabled,
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                    activeThumbColor: switchActiveThumb,
+                    activeTrackColor: switchActiveTrack,
+                    inactiveThumbColor: switchInactiveThumb,
+                    inactiveTrackColor: switchInactiveTrack,
+                    switchBorder: switchBorder,
+                    onChanged: (enabled) => _updateSessionNotification(
+                      context,
+                      settings.updateSpendNotificationsEnabled,
+                      enabled,
+                    ),
+                  ),
+                  Divider(color: palette.cardBorder, height: AppSizes.s24),
+                  _SessionNotificationToggle(
+                    title: strings.chessSessionNotifications,
+                    description: strings.chessSessionNotificationsDescription,
+                    value: settings.chessNotificationsEnabled,
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                    activeThumbColor: switchActiveThumb,
+                    activeTrackColor: switchActiveTrack,
+                    inactiveThumbColor: switchInactiveThumb,
+                    inactiveTrackColor: switchInactiveTrack,
+                    switchBorder: switchBorder,
+                    onChanged: (enabled) => _updateSessionNotification(
+                      context,
+                      settings.updateChessNotificationsEnabled,
+                      enabled,
+                    ),
+                  ),
+                  Divider(color: palette.cardBorder, height: AppSizes.s24),
+                  _SessionNotificationToggle(
+                    title: strings.skillSessionNotifications,
+                    description: strings.skillSessionNotificationsDescription,
+                    value: settings.skillNotificationsEnabled,
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                    activeThumbColor: switchActiveThumb,
+                    activeTrackColor: switchActiveTrack,
+                    inactiveThumbColor: switchInactiveThumb,
+                    inactiveTrackColor: switchInactiveTrack,
+                    switchBorder: switchBorder,
+                    onChanged: (enabled) => _updateSessionNotification(
+                      context,
+                      settings.updateSkillNotificationsEnabled,
+                      enabled,
+                    ),
+                  ),
+                  Divider(color: palette.cardBorder, height: AppSizes.s24),
+                  _ExactAlarmStatusRow(
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                  ),
+                ],
+              ),
+            ),
+            AppSizes.gapH12,
+            AppCard(
+              flat: true,
+              backgroundColor: palette.cardBackground,
+              borderColor: palette.cardBorder,
+              radius: AppSizes.scale(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    strings.dailyRankRequirementsTitle,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  AppSizes.gapH4,
+                  Text(
+                    strings.dailyRankRequirementsHint,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: textMuted),
+                  ),
+                  AppSizes.gapH12,
+                  RankThresholdRow(
+                    label: strings.epicSalesRequirementLabel,
+                    value: settings.epicMinSalesAmount,
+                    textPrimary: textPrimary,
+                    onChanged: (next) async {
+                      try {
+                        await settings.updateEpicMinSalesAmount(next);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(strings.saveFailed)),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                  AppSizes.gapH8,
+                  RankThresholdRow(
+                    label: strings.legendaryHeartRequirementLabel,
+                    value: settings.legendaryMinHeartSkillXp,
+                    textPrimary: textPrimary,
+                    onChanged: (next) async {
+                      try {
+                        await settings.updateLegendaryMinHeartSkillXp(next);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(strings.saveFailed)),
+                          );
+                        }
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            AppSizes.gapH24,
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
-                  child: _SettingsSectionHeading(
+                  child: SettingsSectionHeading(
                     title: strings.spendActivities,
                     icon: Icons.bolt_outlined,
                   ),
@@ -314,20 +477,15 @@ class SettingsScreen extends StatelessWidget {
               padding: EdgeInsets.only(bottom: AppSizes.s8),
               child: Text(
                 strings.spendActivitiesDescription,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: textMuted,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: textMuted),
               ),
             ),
             if (settings.activities.isEmpty)
               AppCard(
                 flat: true,
-                backgroundColor: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.editorialCardDarkBackground
-                    : AppColors.editorialCardLightBackground,
-                borderColor: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.editorialCardDarkBorder
-                    : AppColors.editorialCardLightBorder,
+                backgroundColor: palette.cardBackground,
+                borderColor: palette.cardBorder,
                 radius: AppSizes.scale(16),
                 child: Text(
                   strings.noSpendActivities,
@@ -336,9 +494,9 @@ class SettingsScreen extends StatelessWidget {
               )
             else
               ...settings.activities.map(
-                    (item) => Padding(
+                (item) => Padding(
                   padding: EdgeInsets.only(bottom: AppSizes.s8),
-                  child: _SpendActivityCard(
+                  child: SpendActivityCard(
                     item: item,
                     onEdit: () => _showSpendDialog(context, item: item),
                     onArchive: () => _confirmArchive(context, item),
@@ -346,7 +504,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
             AppSizes.gapH24,
-            _SettingsSectionHeading(
+            SettingsSectionHeading(
               title: strings.activityPoints,
               icon: Icons.stars_outlined,
             ),
@@ -354,35 +512,30 @@ class SettingsScreen extends StatelessWidget {
               padding: EdgeInsets.only(bottom: AppSizes.s8),
               child: Text(
                 strings.activityPointsDescription,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: textMuted,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: textMuted),
               ),
             ),
             ...allSkills.map((skill) {
-              final activities = _bonusActivitiesFor(strings, skill);
+              final activities = bonusActivitiesFor(strings, skill);
               if (activities.isEmpty) return const SizedBox.shrink();
               return Padding(
                 padding: EdgeInsets.only(bottom: AppSizes.s8),
-                child: _SkillActivityBonusCard(
-                  skillName: _presetSkillName(strings, skill),
+                child: SkillActivityBonusCard(
+                  skillName: presetSkillName(strings, skill),
                   activities: activities,
                 ),
               );
             }),
             AppSizes.gapH24,
-            _SettingsSectionHeading(
+            SettingsSectionHeading(
               title: strings.personalInformation,
               icon: Icons.person_outline_rounded,
             ),
             AppCard(
               flat: true,
-              backgroundColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.editorialCardDarkBackground
-                  : AppColors.editorialCardLightBackground,
-              borderColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.editorialCardDarkBorder
-                  : AppColors.editorialCardLightBorder,
+              backgroundColor: palette.cardBackground,
+              borderColor: palette.cardBorder,
               radius: AppSizes.scale(16),
               padding: EdgeInsets.all(AppSizes.s16),
               onTap: () => _showProfileDialog(context, profile),
@@ -411,10 +564,11 @@ class SettingsScreen extends StatelessWidget {
                       children: [
                         Text(
                           profile?.name ?? strings.profileNotAvailable,
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            color: textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                color: textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -422,9 +576,8 @@ class SettingsScreen extends StatelessWidget {
                           AppSizes.gapH4,
                           Text(
                             strings.ageYears(profileAge),
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: textMuted,
-                            ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: textMuted),
                           ),
                         ],
                       ],
@@ -440,18 +593,14 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             AppSizes.gapH24,
-            _SettingsSectionHeading(
+            SettingsSectionHeading(
               title: strings.replayOnboarding,
               icon: Icons.replay_rounded,
             ),
             AppCard(
               flat: true,
-              backgroundColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.editorialCardDarkBackground
-                  : AppColors.editorialCardLightBackground,
-              borderColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.editorialCardDarkBorder
-                  : AppColors.editorialCardLightBorder,
+              backgroundColor: palette.cardBackground,
+              borderColor: palette.cardBorder,
               radius: AppSizes.scale(16),
               padding: EdgeInsets.all(AppSizes.s16),
               child: Column(
@@ -459,9 +608,8 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   Text(
                     strings.replayKeepsData,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: textMuted,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: textMuted),
                   ),
                   AppSizes.gapH12,
                   OutlinedButton.icon(
@@ -479,7 +627,9 @@ class SettingsScreen extends StatelessWidget {
                             : AppColors.lightOutlineButtonBorder,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppSizes.radiusButton),
+                        borderRadius: BorderRadius.circular(
+                          AppSizes.radiusButton,
+                        ),
                       ),
                     ),
                     icon: AppSvgIcon(
@@ -500,14 +650,44 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _updateSessionNotification(
+    BuildContext context,
+    Future<void> Function(bool enabled) update,
+    bool enabled,
+  ) async {
+    final strings = AppStrings.instance;
+    try {
+      await update(enabled);
+      if (!enabled || !context.mounted) return;
+      final notifications = context.read<SessionNotificationService>();
+      if (!await notifications.areNotificationsEnabled() && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'App notifications are blocked in Android settings.',
+            ),
+            action: SnackBarAction(
+              label: 'Settings',
+              onPressed: () => notifications.openNotificationSettings(),
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.saveFailed)));
+    }
+  }
+
   Future<void> _setDarkMode(BuildContext context, bool value) async {
     try {
       await context.read<AppThemeController>().setDarkMode(value);
     } catch (_) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.instance.saveFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(AppStrings.instance.saveFailed)));
     }
   }
 
@@ -515,14 +695,14 @@ class SettingsScreen extends StatelessWidget {
     return showDialog<void>(
       context: context,
       useRootNavigator: false,
-      builder: (_) => _SpendActivityDialog(item: item),
+      builder: (_) => SpendActivityDialog(item: item),
     );
   }
 
   Future<void> _confirmArchive(
-      BuildContext context,
-      SpendItemModel item,
-      ) async {
+    BuildContext context,
+    SpendItemModel item,
+  ) async {
     final strings = AppStrings.instance;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -568,632 +748,195 @@ class SettingsScreen extends StatelessWidget {
     return showDialog<void>(
       context: context,
       useRootNavigator: false,
-      builder: (_) => _ProfileEditDialog(profile: profile),
+      builder: (_) => ProfileEditDialog(profile: profile),
     );
   }
 }
 
-class _SettingsSectionHeading extends StatelessWidget {
-  const _SettingsSectionHeading({
+class _SessionNotificationToggle extends StatelessWidget {
+  const _SessionNotificationToggle({
     required this.title,
-    required this.icon,
+    required this.description,
+    required this.value,
+    required this.textPrimary,
+    required this.textMuted,
+    required this.activeThumbColor,
+    required this.activeTrackColor,
+    required this.inactiveThumbColor,
+    required this.inactiveTrackColor,
+    required this.switchBorder,
+    required this.onChanged,
   });
 
   final String title;
-  final IconData icon;
+  final String description;
+  final bool value;
+  final Color textPrimary;
+  final Color textMuted;
+  final Color activeThumbColor;
+  final Color activeTrackColor;
+  final Color inactiveThumbColor;
+  final Color inactiveTrackColor;
+  final Color switchBorder;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final badgeBg = isDark ? const Color(0xFF24251F) : const Color(0xFFF0E9DD);
-    final badgeBorder = isDark ? const Color(0xFF514735) : const Color(0xFFD7C9B6);
-    final badgeIcon = isDark ? const Color(0xFFC9A86D) : const Color(0xFF8F6C3B);
-    return Padding(
-      padding: EdgeInsets.only(bottom: AppSizes.s8),
-      child: Row(
-        children: [
-          Container(
-            width: AppSizes.scale(32),
-            height: AppSizes.scale(32),
-            decoration: BoxDecoration(
-              color: badgeBg,
-              borderRadius: BorderRadius.circular(AppSizes.radiusInput),
-              border: Border.all(color: badgeBorder),
-            ),
-            child: Icon(icon, size: AppSizes.iconS, color: badgeIcon),
-          ),
-          SizedBox(width: AppSizes.s10),
-          Expanded(
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: isDark ? const Color(0xFFEEEAE2) : const Color(0xFF332E27),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SpendActivityCard extends StatelessWidget {
-  const _SpendActivityCard({
-    required this.item,
-    required this.onEdit,
-    required this.onArchive,
-  });
-
-  final SpendItemModel item;
-  final VoidCallback onEdit;
-  final VoidCallback onArchive;
-
-  String get _name => item.name;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings.instance;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final badgeBg = isDark ? const Color(0xFF24251F) : const Color(0xFFF0E9DD);
-    final badgeBorder = isDark ? const Color(0xFF514735) : const Color(0xFFD7C9B6);
-    final iconAccent = isDark ? const Color(0xFFC9A86D) : const Color(0xFF8F6C3B);
-    final textPrimary = isDark ? const Color(0xFFEEEAE2) : const Color(0xFF332E27);
-    final textMuted = isDark ? const Color(0xFF969188) : const Color(0xFF7F776B);
-    return AppCard(
-      flat: true,
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? AppColors.editorialCardDarkBackground
-          : AppColors.editorialCardLightBackground,
-      borderColor: Theme.of(context).brightness == Brightness.dark
-          ? AppColors.editorialCardDarkBorder
-          : AppColors.editorialCardLightBorder,
-      radius: AppSizes.scale(16),
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSizes.s16,
-        vertical: AppSizes.s12,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: AppSizes.s40,
-            height: AppSizes.s40,
-            decoration: BoxDecoration(
-              color: badgeBg,
-              borderRadius: BorderRadius.circular(AppSizes.radiusInput),
-              border: Border.all(color: badgeBorder),
-            ),
-            child: Center(
-              child: AppSvgIcon(
-                AppAssets.iconBolt,
-                size: AppSizes.iconM,
-                color: iconAccent,
-              ),
-            ),
-          ),
-          AppSizes.gapW12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _name,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  strings.lossPerTenMinutes(item.lossPer10Min),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          PopupMenuButton<String>(
-            iconColor: textMuted,
-            onSelected: (value) => value == 'edit' ? onEdit() : onArchive(),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'edit', child: Text(strings.edit)),
-              PopupMenuItem(value: 'archive', child: Text(strings.archive)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SkillActivityBonusCard extends StatelessWidget {
-  const _SkillActivityBonusCard({
-    required this.skillName,
-    required this.activities,
-  });
-
-  final String skillName;
-  final List<_SkillBonusActivity> activities;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings.instance;
-    final settings = context.watch<SettingsController>();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textPrimary = isDark ? const Color(0xFFEEEAE2) : const Color(0xFF332E27);
-    final textMuted = isDark ? const Color(0xFF969188) : const Color(0xFF7F776B);
-    final iconAccent = isDark ? const Color(0xFFC9A86D) : const Color(0xFF8F6C3B);
-    final menuBg = isDark
-        ? AppColors.editorialCardDarkBackground
-        : AppColors.editorialCardLightBackground;
-    return AppCard(
-      flat: true,
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? AppColors.editorialCardDarkBackground
-          : AppColors.editorialCardLightBackground,
-      borderColor: Theme.of(context).brightness == Brightness.dark
-          ? AppColors.editorialCardDarkBorder
-          : AppColors.editorialCardLightBorder,
-      radius: AppSizes.scale(16),
-      padding: EdgeInsets.symmetric(horizontal: AppSizes.s12),
-      child: ExpansionTile(
-        tilePadding: EdgeInsets.zero,
-        shape: const Border(),
-        collapsedShape: const Border(),
-        iconColor: iconAccent,
-        collapsedIconColor: textMuted,
-        title: Text(
-          skillName,
-          style: Theme.of(context).textTheme.titleSmall?.copyWith(
-            color: textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
+    final descriptionContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(color: textPrimary, fontWeight: FontWeight.w600),
         ),
-        children: activities.map((activity) {
-          final value = settings.activityBonusXpFor(activity.key);
-          return Padding(
-            padding: EdgeInsets.only(bottom: AppSizes.s8),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final compact =
-                    constraints.maxWidth < 300 ||
-                        MediaQuery.textScalerOf(context).scale(14) > 17.5;
-                final bonusDropdown = DropdownButton<int>(
-                  value: value,
-                  dropdownColor: menuBg,
-                  iconEnabledColor: iconAccent,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: iconAccent,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  underline: const SizedBox.shrink(),
-                  isDense: true,
-                  items: List.generate(
-                    EconomyConfig.activityBonusMax -
-                        EconomyConfig.activityBonusMin +
-                        1,
-                        (index) {
-                      final bonus = index + EconomyConfig.activityBonusMin;
-                      return DropdownMenuItem<int>(
-                        value: bonus,
-                        child: Text(strings.bonusXpShort(bonus)),
-                      );
-                    },
-                  ),
-                  onChanged: (next) {
-                    if (next != null) {
-                      unawaited(_saveBonus(context, activity.key, next));
-                    }
-                  },
-                );
-                final activityName = Text(
-                  activity.name,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: textMuted,
-                  ),
-                );
-
-                if (compact) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      activityName,
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: bonusDropdown,
-                      ),
-                    ],
-                  );
-                }
-
-                return Row(
-                  children: [Expanded(child: activityName), bonusDropdown],
-                );
-              },
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-}
-
-Future<void> _saveBonus(
-    BuildContext context,
-    String activityKey,
-    int bonusXp,
-    ) async {
-  try {
-    await context.read<SettingsController>().setActivityBonusXp(
-      activityKey,
-      bonusXp,
-    );
-  } catch (_) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(AppStrings.instance.saveFailed)));
-    }
-  }
-}
-
-class _SkillBonusActivity {
-  const _SkillBonusActivity({required this.name, required this.key});
-  final String name;
-  final String key;
-}
-
-String _presetSkillName(AppStrings strings, SkillModel skill) {
-  if (skill.kind == SkillKindEnum.foundation && skill.systemKey != null) {
-    for (final preset in FoundationSkills.all) {
-      if (preset.systemKey == skill.systemKey) {
-        return strings.presetName(preset.nameKey, skill.name);
-      }
-    }
-    return skill.name;
-  }
-  return strings.presetName(skill.presetKey, skill.name);
-}
-
-List<_SkillBonusActivity> _bonusActivitiesFor(
-    AppStrings strings,
-    SkillModel skill,
-    ) {
-  final activities = <_SkillBonusActivity>[];
-  if (skill.kind == SkillKindEnum.foundation && skill.isFixedFoundation) {
-    for (final preset in FoundationSkills.all) {
-      if (preset.systemKey != skill.systemKey) continue;
-      activities.addAll(
-        preset.activities.map(
-              (activity) => _SkillBonusActivity(
-            name: strings.presetName(activity.presetKey, activity.presetKey),
-            key: SkillActivityKey.foundation(
-              skill.systemKey!,
-              activity.presetKey,
-            ),
-          ),
-        ),
-      );
-      break;
-    }
-  }
-  activities.addAll(
-    skill.customActivities.map(
-          (activity) => _SkillBonusActivity(
-        name: activity,
-        key: SkillActivityKey.custom(skill.id, activity),
-      ),
-    ),
-  );
-  return activities;
-}
-
-class _SpendActivityDialog extends StatefulWidget {
-  const _SpendActivityDialog({this.item});
-  final SpendItemModel? item;
-
-  @override
-  State<_SpendActivityDialog> createState() => _SpendActivityDialogState();
-}
-
-class _SpendActivityDialogState extends State<_SpendActivityDialog> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _nameController;
-  late final TextEditingController _lossController;
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _nameController = TextEditingController(text: widget.item?.name ?? '');
-    _lossController = TextEditingController(
-      text: (widget.item?.lossPer10Min ?? EconomyConfig.spendLossMin)
-          .toString(),
-    );
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _lossController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _saving = true);
-    try {
-      await context.read<SettingsController>().saveActivity(
-        id: widget.item?.id,
-        name: _nameController.text,
-        lossPer10Min: int.parse(_lossController.text),
-      );
-      if (mounted) Navigator.pop(context);
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(AppStrings.instance.saveFailed)));
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings.instance;
-    return AlertDialog(
-      title: Text(
-        widget.item == null ? strings.addActivity : strings.editActivity,
-      ),
-      content: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: _nameController,
-                decoration: InputDecoration(labelText: strings.activityName),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? strings.nameRequired
-                    : null,
-              ),
-              AppSizes.gapH12,
-              TextFormField(
-                controller: _lossController,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: InputDecoration(
-                  labelText: strings.lossPerTenMinutesLabel,
-                  helperText: strings.lossRangeHint(
-                    EconomyConfig.spendLossMin,
-                    EconomyConfig.spendLossMax,
-                  ),
-                ),
-                validator: (value) {
-                  final number = int.tryParse(value ?? '');
-                  if (number == null ||
-                      number < EconomyConfig.spendLossMin ||
-                      number > EconomyConfig.spendLossMax) {
-                    return strings.lossRangeError(
-                      EconomyConfig.spendLossMin,
-                      EconomyConfig.spendLossMax,
-                    );
-                  }
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context),
-          child: Text(strings.cancel),
-        ),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          style: _saving
-              ? FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Theme.of(context).colorScheme.onPrimary,
-            disabledBackgroundColor: Theme.of(context).colorScheme.primary,
-            disabledForegroundColor: Theme.of(context).colorScheme.onPrimary,
-          )
-              : null,
-          child: _saving
-              ? AppButtonLoadingIndicator(
-            color: Theme.of(context).colorScheme.onPrimary,
-            size: AppSizes.scale(18),
-          )
-              : Text(strings.save),
+        AppSizes.gapH4,
+        Text(
+          description,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: textMuted),
         ),
       ],
     );
+
+    return MergeSemantics(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact =
+              constraints.maxWidth < 340 ||
+              MediaQuery.textScalerOf(context).scale(14) > 18;
+          final toggle = Switch.adaptive(
+            value: value,
+            activeThumbColor: activeThumbColor,
+            activeTrackColor: activeTrackColor,
+            inactiveThumbColor: inactiveThumbColor,
+            inactiveTrackColor: inactiveTrackColor,
+            trackOutlineColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? Colors.transparent
+                  : switchBorder,
+            ),
+            onChanged: onChanged,
+          );
+
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                descriptionContent,
+                AppSizes.gapH8,
+                Align(alignment: AlignmentDirectional.centerEnd, child: toggle),
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: descriptionContent),
+              AppSizes.gapW12,
+              toggle,
+            ],
+          );
+        },
+      ),
+    );
   }
 }
 
-class _ProfileEditDialog extends StatefulWidget {
-  const _ProfileEditDialog({required this.profile});
-  final ProfileModel? profile;
+class _ExactAlarmStatusRow extends StatefulWidget {
+  const _ExactAlarmStatusRow({
+    required this.textPrimary,
+    required this.textMuted,
+  });
+
+  final Color textPrimary;
+  final Color textMuted;
 
   @override
-  State<_ProfileEditDialog> createState() => _ProfileEditDialogState();
+  State<_ExactAlarmStatusRow> createState() => _ExactAlarmStatusRowState();
 }
 
-class _ProfileEditDialogState extends State<_ProfileEditDialog> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _nameController;
-  late DateTime _birthDate;
-  bool _saving = false;
+class _ExactAlarmStatusRowState extends State<_ExactAlarmStatusRow>
+    with WidgetsBindingObserver {
+  bool? _canScheduleExact;
 
   @override
   void initState() {
     super.initState();
-    final profile = widget.profile;
-    _nameController = TextEditingController(text: profile?.name ?? '');
-    final savedBirthDate = profile == null
-        ? null
-        : AgeCalculator.tryFromDayKey(profile.birthDay);
-    if (savedBirthDate != null) {
-      _birthDate = savedBirthDate;
-    } else {
-      final now = context.read<GuardedClock>().now();
-      final targetYear = now.year - 18;
-      final lastDayOfMonth = DateTime(targetYear, now.month + 1, 0).day;
-      _birthDate = DateTime(
-        targetYear,
-        now.month,
-        now.day.clamp(1, lastDayOfMonth).toInt(),
-      );
-    }
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  Future<void> _selectDate() async {
-    final now = context.read<GuardedClock>().now();
-    final date = await showDatePicker(
-      context: context,
-      initialDate: _birthDate,
-      firstDate: DateTime(1900),
-      lastDate: now,
-    );
-    if (date != null && mounted) setState(() => _birthDate = date);
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refresh();
+    }
   }
 
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _saving = true);
+  Future<void> _refresh() async {
     try {
-      await context.read<ProfileController>().saveProfile(
-        name: _nameController.text,
-        birthDate: _birthDate,
+      final service = context.read<SessionNotificationService>();
+      final allowed = await service.canScheduleExactAlarms();
+      if (!mounted) return;
+      setState(() => _canScheduleExact = allowed);
+    } on ProviderNotFoundException {
+      // Widget tests may omit SessionNotificationService.
+    }
+  }
+
+  Future<void> _openSettings() async {
+    final service = context.read<SessionNotificationService>();
+    final opened = await service.openExactAlarmSettings();
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not open alarm settings. You can enable Alarms & reminders in system app settings.',
+          ),
+        ),
       );
-      if (mounted) Navigator.pop(context);
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(AppStrings.instance.saveFailed)));
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final strings = AppStrings.instance;
-    return AlertDialog(
-      scrollable: true,
-      title: Text(
-        widget.profile == null
-            ? 'Add personal information'
-            : strings.editPersonalInformation,
-      ),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _nameController,
-              decoration: InputDecoration(labelText: strings.fullName),
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? strings.nameRequired
-                  : null,
-            ),
-            AppSizes.gapH12,
-            AppCard(
-              flat: true,
-              backgroundColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.editorialCardDarkBackground
-                  : AppColors.editorialCardLightBackground,
-              borderColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.editorialCardDarkBorder
-                  : AppColors.editorialCardLightBorder,
-              radius: AppSizes.scale(16),
-              onTap: _selectDate,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final formattedDate = MaterialLocalizations.of(context)
-                      .formatMediumDate(_birthDate);
-                  final ageLabel = strings.ageYears(
-                    AgeCalculator.ageOn(
-                      _birthDate,
-                      context.read<GuardedClock>().now(),
-                    ),
-                  );
-                  final compact =
-                      constraints.maxWidth < 300 ||
-                          MediaQuery.textScalerOf(context).scale(14) > 17.5;
-                  final dateContent = Row(
-                    mainAxisSize: compact ? MainAxisSize.max : MainAxisSize.min,
-                    children: [
-                      AppSvgIcon(AppAssets.iconCalendar, size: AppSizes.iconM),
-                      AppSizes.gapW8,
-                      Flexible(child: Text(formattedDate)),
-                    ],
-                  );
-
-                  if (compact) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        dateContent,
-                        AppSizes.gapH8,
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: Text(ageLabel),
-                        ),
-                      ],
-                    );
-                  }
-
-                  return Row(
-                    children: [
-                      Expanded(child: dateContent),
-                      AppSizes.gapW8,
-                      Text(ageLabel),
-                    ],
-                  );
-                },
+    final allowed = _canScheduleExact;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Exact alarm timing',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: widget.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
-          ],
+              AppSizes.gapH4,
+              Text(
+                allowed == true
+                    ? 'On — session and eye-break reminders trigger on time.'
+                    : 'Optional on Android 12+. Without this permission, reminders may be delayed in battery-saving mode.',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: widget.textMuted),
+              ),
+            ],
+          ),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context),
-          child: Text(strings.cancel),
-        ),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          style: _saving
-              ? FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Theme.of(context).colorScheme.onPrimary,
-            disabledBackgroundColor: Theme.of(context).colorScheme.primary,
-            disabledForegroundColor: Theme.of(context).colorScheme.onPrimary,
-          )
-              : null,
-          child: _saving
-              ? AppButtonLoadingIndicator(
-            color: Theme.of(context).colorScheme.onPrimary,
-            size: AppSizes.scale(18),
-          )
-              : Text(strings.save),
-        ),
+        if (allowed == false) ...[
+          AppSizes.gapW12,
+          TextButton(onPressed: _openSettings, child: const Text('Allow')),
+        ],
       ],
     );
   }

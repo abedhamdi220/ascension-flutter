@@ -1,23 +1,21 @@
-import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
-import 'package:life_game/core/assets/app_assets.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
-import 'package:life_game/core/clock.dart';
-import 'package:life_game/core/widgets/app_bottom_sheet_safe_area.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/models/goal_model.dart';
 import 'package:life_game/core/models/task_model.dart';
 import 'package:life_game/core/theme/app_theme.dart';
-import 'package:life_game/core/widgets/app_content_width.dart';
-import 'package:life_game/core/widgets/app_svg_icon.dart';
+import 'package:life_game/core/widgets/app_bottom_sheet_safe_area.dart';
 import 'package:life_game/core/widgets/app_card.dart';
+import 'package:life_game/core/widgets/app_content_width.dart';
 import 'package:life_game/core/widgets/level_ring.dart';
 import 'package:life_game/features/plan/presentation/controllers/plan_controller.dart';
 import 'package:life_game/features/plan/presentation/screens/add_goal_sheet.dart';
 import 'package:life_game/features/plan/presentation/screens/goal_complete_overlay.dart';
 import 'package:life_game/features/plan/presentation/widgets/add_task_sheet.dart';
+import 'package:life_game/features/plan/presentation/widgets/goal_header.dart';
+import 'package:life_game/features/plan/presentation/widgets/goal_metric_tile.dart';
+import 'package:life_game/features/plan/presentation/widgets/goal_task_tile.dart';
 import 'package:life_game/features/plan/presentation/widgets/plan_editorial_banner.dart';
 
 class GoalScreen extends StatelessWidget {
@@ -31,9 +29,7 @@ class GoalScreen extends StatelessWidget {
       useSafeArea: true,
       showDragHandle: false,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (_) => AppBottomSheetSafeArea(
-        child: AddTaskSheet(goal: goal),
-      ),
+      builder: (_) => AppBottomSheetSafeArea(child: AddTaskSheet(goal: goal)),
     );
   }
 
@@ -44,9 +40,7 @@ class GoalScreen extends StatelessWidget {
       useSafeArea: true,
       showDragHandle: false,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (_) => AppBottomSheetSafeArea(
-        child: AddGoalSheet(goal: goal),
-      ),
+      builder: (_) => AppBottomSheetSafeArea(child: AddGoalSheet(goal: goal)),
     );
   }
 
@@ -202,7 +196,7 @@ class GoalScreen extends StatelessWidget {
           maxWidth: 480,
           child: Column(
             children: [
-              _GoalHeader(
+              GoalHeader(
                 title: goal.name,
                 onBack: () => Navigator.of(context).maybePop(),
                 onEdit: () => _editGoal(context, goal),
@@ -256,9 +250,7 @@ class GoalScreen extends StatelessWidget {
                               progress.totalTasks,
                             ),
                             textAlign: TextAlign.center,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
+                            style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: p.muted),
                           ),
                           AppSizes.gapH12,
@@ -270,19 +262,19 @@ class GoalScreen extends StatelessWidget {
                             mainAxisSpacing: AppSizes.s8,
                             childAspectRatio: metricAspectRatio,
                             children: [
-                              _MetricTile(
+                              GoalMetricTile(
                                 label: strings.planCompletedTasks,
                                 value: progress.completedTasks.toString(),
                               ),
-                              _MetricTile(
+                              GoalMetricTile(
                                 label: strings.planRemainingTasks,
                                 value: progress.remainingTasks.toString(),
                               ),
-                              _MetricTile(
+                              GoalMetricTile(
                                 label: strings.planTimeLeft,
                                 value: controller.timeLeftFor(goal).toString(),
                               ),
-                              _MetricTile(
+                              GoalMetricTile(
                                 label: strings.planGoalLevel,
                                 value: progress.level.toString(),
                               ),
@@ -291,11 +283,11 @@ class GoalScreen extends StatelessWidget {
                           if (progress.cancelledTasks > 0) ...[
                             AppSizes.gapH8,
                             Text(
-                              strings.planCancelledTasks(progress.cancelledTasks),
+                              strings.planCancelledTasks(
+                                progress.cancelledTasks,
+                              ),
                               textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
+                              style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(color: p.muted),
                             ),
                           ],
@@ -305,16 +297,15 @@ class GoalScreen extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   strings.planTasksToday,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelLarge
+                                  style: Theme.of(context).textTheme.labelLarge
                                       ?.copyWith(
                                         color: p.muted,
                                         fontWeight: FontWeight.w600,
                                       ),
                                 ),
                               ),
-                              if (!completed && controller.canScheduleTask(goal))
+                              if (!completed &&
+                                  controller.canScheduleTask(goal))
                                 IconButton(
                                   tooltip: strings.planAddTask,
                                   onPressed: () => _openAddTask(context, goal),
@@ -335,9 +326,7 @@ class GoalScreen extends StatelessWidget {
                               child: Text(
                                 strings.planNoFutureTasks,
                                 textAlign: TextAlign.center,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
+                                style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(color: p.muted),
                               ),
                             ),
@@ -351,9 +340,7 @@ class GoalScreen extends StatelessWidget {
                                     ? strings.planCompleted
                                     : strings.planNoTasksToday,
                                 textAlign: TextAlign.center,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
+                                style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(color: p.muted),
                               ),
                             )
@@ -361,7 +348,7 @@ class GoalScreen extends StatelessWidget {
                             ...todayTasks.map(
                               (task) => Padding(
                                 padding: EdgeInsets.only(bottom: AppSizes.s8),
-                                child: _TaskTile(
+                                child: GoalTaskTile(
                                   task: task,
                                   enabled: !completed,
                                   onChanged: (value) =>
@@ -377,9 +364,7 @@ class GoalScreen extends StatelessWidget {
                             Text(
                               'Complete this goal to earn an Achievement Badge.',
                               textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
+                              style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
                                     color: p.muted,
                                     fontSize: AppSizes.scale(12),
@@ -407,224 +392,6 @@ class GoalScreen extends StatelessWidget {
                       ),
                     ),
                   ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GoalHeader extends StatelessWidget {
-  const _GoalHeader({
-    required this.title,
-    required this.onBack,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  final String title;
-  final VoidCallback onBack;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings.instance;
-    return SizedBox(
-      height: 56,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: AppSizes.s4),
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: strings.back,
-              onPressed: onBack,
-              icon: const Icon(Icons.arrow_back),
-            ),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsetsDirectional.only(end: AppSizes.s4),
-              child: AppSvgIcon(
-                AppAssets.iconBookOpen,
-                size: AppSizes.scale(24),
-                semanticsLabel: 'Goal',
-              ),
-            ),
-            PopupMenuButton<String>(
-              tooltip: strings.planEditGoal,
-              onSelected: (value) {
-                if (value == 'edit') onEdit();
-                if (value == 'delete') onDelete();
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'edit', child: Text(strings.planEditGoal)),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(strings.planDeleteGoal),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MetricTile extends StatelessWidget {
-  const _MetricTile({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => AppCard(
-    radius: AppSizes.scale(16),
-    backgroundColor: context.palette.surface,
-    borderColor: context.palette.outline,
-    padding: EdgeInsets.all(AppSizes.s10),
-    child: FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: context.palette.muted,
-              fontSize: AppSizes.scale(11),
-            ),
-          ),
-          AppSizes.gapH4,
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontSize: AppSizes.scale(18),
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _TaskTile extends StatelessWidget {
-  const _TaskTile({
-    required this.task,
-    required this.enabled,
-    required this.onChanged,
-    required this.onDelete,
-  });
-
-  final TaskModel task;
-  final bool enabled;
-  final ValueChanged<bool> onChanged;
-  final VoidCallback? onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final dateLabel = task.repeatDaily && task.seriesId != null
-        ? 'Daily'
-        : DateFormat('EEE, MMM d', 'en').format(DayKey.parse(task.dayKey));
-
-    return Semantics(
-      customSemanticsActions: onDelete == null
-          ? null
-          : <CustomSemanticsAction, VoidCallback>{
-              CustomSemanticsAction(label: AppStrings.instance.delete):
-                  onDelete!,
-            },
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onLongPress: onDelete,
-        child: AppCard(
-          radius: AppSizes.scale(16),
-          backgroundColor: palette.surface,
-          borderColor: palette.outline,
-          padding: EdgeInsetsDirectional.fromSTEB(
-            AppSizes.s8,
-            AppSizes.s4,
-            AppSizes.s12,
-            AppSizes.s4,
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: AppSizes.minimumInteractiveDimension,
-                height: AppSizes.minimumInteractiveDimension,
-                child: IconButton(
-                  tooltip: task.done ? 'Mark incomplete' : 'Mark complete',
-                  onPressed: enabled ? () => onChanged(!task.done) : null,
-                  padding: EdgeInsets.zero,
-                  icon: Container(
-                    width: AppSizes.scale(24),
-                    height: AppSizes.scale(24),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: task.done ? palette.gold : Colors.transparent,
-                      border: Border.all(
-                        color: task.done ? palette.gold : palette.muted,
-                        width: AppSizes.scale(1.5),
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: task.done
-                        ? Icon(
-                            Icons.check,
-                            size: AppSizes.scale(15),
-                            color: palette.onPrimary,
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-              AppSizes.gapW8,
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSizes.s8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        task.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          decoration:
-                              task.done ? TextDecoration.lineThrough : null,
-                          color: task.done ? palette.muted : palette.onSurface,
-                        ),
-                      ),
-                      SizedBox(height: AppSizes.scale(2)),
-                      Text(
-                        dateLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: palette.muted,
-                          fontSize: AppSizes.scale(11),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ],

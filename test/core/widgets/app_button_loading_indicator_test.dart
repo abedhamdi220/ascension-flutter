@@ -13,10 +13,7 @@ void main() {
       const MaterialApp(
         home: Scaffold(
           body: Center(
-            child: AppButtonLoadingIndicator(
-              color: color,
-              size: 18,
-            ),
+            child: AppButtonLoadingIndicator(color: color, size: 18),
           ),
         ),
       ),

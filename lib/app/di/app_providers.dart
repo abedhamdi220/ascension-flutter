@@ -9,6 +9,7 @@ import 'package:life_game/core/data/repositories/goal_repository.dart';
 import 'package:life_game/core/data/repositories/task_repository.dart';
 import 'package:life_game/core/data/repositories/achievement_repository.dart';
 import 'package:life_game/core/data/repositories/inventory_repository.dart';
+import 'package:life_game/core/data/repositories/daily_rank_snapshot_repository.dart';
 import 'package:life_game/core/data/repositories/characteristic_repository.dart';
 import 'package:life_game/core/data/repositories/points_repository.dart';
 import 'package:life_game/core/data/repositories/profession_repository.dart';
@@ -23,6 +24,9 @@ import 'package:life_game/core/id_generator.dart';
 import 'package:life_game/core/services/attention_service.dart';
 import 'package:life_game/core/services/points_service.dart';
 import 'package:life_game/core/services/session_service.dart';
+import 'package:life_game/core/services/eye_break_notification_service.dart';
+import 'package:life_game/core/services/session_notification_service.dart';
+import 'package:life_game/core/services/home_widget_service.dart';
 import 'package:life_game/core/services/screen_time_tracker.dart';
 import 'package:life_game/core/services/overlay_queue.dart';
 import 'package:life_game/core/theme/app_theme_controller.dart';
@@ -38,7 +42,6 @@ import 'package:life_game/features/report/presentation/controllers/report_contro
 import 'package:life_game/features/profile/presentation/controllers/achievement_controller.dart';
 import 'package:life_game/features/profile/presentation/controllers/inventory_controller.dart';
 import 'package:life_game/features/profile/presentation/controllers/statistics_controller.dart';
-
 
 class AppProviders extends StatelessWidget {
   const AppProviders({
@@ -82,18 +85,34 @@ class AppProviders extends StatelessWidget {
           value: deps.achievementRepository,
         ),
         Provider<InventoryRepository>.value(value: deps.inventoryRepository),
+        Provider<DailyRankSnapshotRepository>.value(
+          value: deps.dailyRankSnapshotRepository,
+        ),
 
         Provider<PointsService>.value(value: deps.pointsService),
         Provider<AttentionService>.value(value: deps.attentionService),
-        Provider<SessionService>.value(value: deps.sessionService),
+        ChangeNotifierProvider<SessionService>.value(
+          value: deps.sessionService,
+        ),
         Provider<OverlayQueue>(
           create: (_) => OverlayQueue(),
           dispose: (_, queue) => queue.dispose(),
+        ),
+        Provider<EyeBreakNotificationService>(
+          create: (_) => const EyeBreakNotificationService(),
+        ),
+        Provider<SessionNotificationService>(
+          create: (_) => const SessionNotificationService(),
+        ),
+        Provider<HomeWidgetService>(
+          create: (_) => HomeWidgetService(),
+          dispose: (_, service) => service.dispose(),
         ),
         Provider<ScreenTimeTracker>(
           create: (context) => ScreenTimeTracker(
             preferences: deps.preferences,
             overlayVisibility: context.read<OverlayQueue>().visibility,
+            notificationService: context.read<EyeBreakNotificationService>(),
           ),
           dispose: (_, tracker) => tracker.dispose(),
         ),
@@ -106,6 +125,7 @@ class AppProviders extends StatelessWidget {
             preferences: context.read<PreferencesManager>(),
             clock: context.read<GuardedClock>(),
             idGenerator: context.read<IdGenerator>(),
+            sessionNotifications: context.read<SessionNotificationService>(),
           ),
         ),
 
@@ -121,6 +141,13 @@ class AppProviders extends StatelessWidget {
             spendRepository: context.read<SpendItemRepository>(),
             skillRepository: context.read<SkillRepository>(),
             idGenerator: context.read<IdGenerator>(),
+            dailyRankSnapshotRepository: context
+                .read<DailyRankSnapshotRepository>(),
+            clock: context.read<GuardedClock>(),
+            notificationService: context.read<EyeBreakNotificationService>(),
+            screenTimeTracker: context.read<ScreenTimeTracker>(),
+            sessionNotificationService: context
+                .read<SessionNotificationService>(),
           ),
         ),
         ChangeNotifierProvider<HomeController>(
@@ -132,6 +159,10 @@ class AppProviders extends StatelessWidget {
             characteristicRepository: context.read<CharacteristicRepository>(),
             goalRepository: context.read<GoalRepository>(),
             taskRepository: context.read<TaskRepository>(),
+            projectTxnRepository: context.read<ProjectTxnRepository>(),
+            preferences: context.read<PreferencesManager>(),
+            dailyRankSnapshotRepository: context
+                .read<DailyRankSnapshotRepository>(),
             clock: context.read<GuardedClock>(),
           ),
         ),
@@ -157,7 +188,6 @@ class AppProviders extends StatelessWidget {
           ),
         ),
         ChangeNotifierProvider<PlanController>(
-
           lazy: false,
           create: (context) => PlanController(
             goalRepository: context.read<GoalRepository>(),
@@ -184,6 +214,7 @@ class AppProviders extends StatelessWidget {
             skillRepository: context.read<SkillRepository>(),
             preferences: context.read<PreferencesManager>(),
             clock: context.read<GuardedClock>(),
+            snapshotRepository: context.read<DailyRankSnapshotRepository>(),
           ),
         ),
         ChangeNotifierProvider<AchievementController>(

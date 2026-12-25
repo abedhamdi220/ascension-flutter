@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 
-
 class AppButtonLoadingIndicator extends StatelessWidget {
   const AppButtonLoadingIndicator({
     required this.color,

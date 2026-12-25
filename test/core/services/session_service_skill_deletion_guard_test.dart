@@ -76,14 +76,18 @@ void main() {
       pointsRepository: pointsRepository,
       clock: clock,
     );
+    final preferences = PreferencesManager(
+      await SharedPreferences.getInstance(),
+    );
     final attentionService = AttentionService(
       progressRepository: progressRepository,
       attentionRepository: attentionRepository,
+      preferences: preferences,
       clock: clock,
       idGenerator: idGenerator,
     );
     sessionService = SessionService(
-      preferences: PreferencesManager(await SharedPreferences.getInstance()),
+      preferences: preferences,
       skillRepository: skillRepository,
       sessionRepository: SessionRepository(sessionBox),
       pointsRepository: pointsRepository,

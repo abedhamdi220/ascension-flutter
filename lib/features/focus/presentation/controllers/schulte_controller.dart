@@ -49,10 +49,8 @@ class SchulteController extends ChangeNotifier with SafeNotifyMixin {
   bool get isComplete => _isFinishing;
 
   void _generateBoard() {
-    _numbers = List<int>.generate(
-      cellCount,
-      (index) => index + 1,
-    )..shuffle(_random);
+    _numbers = List<int>.generate(cellCount, (index) => index + 1)
+      ..shuffle(_random);
     _numbersView = List<int>.unmodifiable(_numbers);
   }
 
@@ -98,10 +96,7 @@ class SchulteController extends ChangeNotifier with SafeNotifyMixin {
 
   /// Returns true only when the final valid number has been selected.
   bool selectNumber(int number) {
-    if (_isFinishing ||
-        !_isAppResumed ||
-        isComplete ||
-        number != _nextNumber) {
+    if (_isFinishing || !_isAppResumed || isComplete || number != _nextNumber) {
       return false;
     }
 

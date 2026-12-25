@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-
 class AppTextEntryDialog extends StatefulWidget {
   const AppTextEntryDialog({
     required this.title,

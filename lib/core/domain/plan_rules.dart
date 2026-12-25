@@ -26,7 +26,6 @@ class GoalProgress {
   final double progress;
   final int level;
 
-
   int get remainingTasks => totalTasks - completedTasks - cancelledTasks;
   bool get isComplete => totalTasks > 0 && completedTasks == totalTasks;
 }
@@ -82,7 +81,6 @@ abstract final class PlanRules {
     }
   }
 
-
   static List<String> dailyTaskDays({
     required String firstDay,
     required String endDay,
@@ -107,7 +105,6 @@ abstract final class PlanRules {
     );
   }
 
-
   static Iterable<TaskModel> tasksWithinGoal(
     GoalModel goal,
     Iterable<TaskModel> tasks,
@@ -125,7 +122,6 @@ abstract final class PlanRules {
     var completed = 0;
     var cancelled = 0;
     for (final task in tasks) {
-
       total++;
       if (task.cancelled) {
         cancelled++;
@@ -143,7 +139,6 @@ abstract final class PlanRules {
     );
   }
 
-
   static int goalLevel({required int completed, required int total}) {
     if (total <= 0) return 1;
     final safeCompleted = completed.clamp(0, total);
@@ -159,7 +154,6 @@ abstract final class PlanRules {
     final difference = DayKey.daysBetween(todayDay, endDay);
     return difference < 0 ? 0 : difference;
   }
-
 
   static List<GoalModel> sortGoals(Iterable<GoalModel> goals) {
     final result = goals.toList();
@@ -178,7 +172,6 @@ abstract final class PlanRules {
     });
     return List.unmodifiable(result);
   }
-
 
   static PlanOverview overview({
     required Iterable<GoalModel> goals,

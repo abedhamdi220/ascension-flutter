@@ -29,14 +29,8 @@ void main() {
     const largestPositiveInt = 0x7fffffffffffffff;
     final level = SkillCurve.levelFor(largestPositiveInt);
 
-    expect(
-      SkillCurve.totalFor(level),
-      lessThanOrEqualTo(largestPositiveInt),
-    );
-    expect(
-      SkillCurve.xpRequiredForNextLevel(largestPositiveInt),
-      100 * level,
-    );
+    expect(SkillCurve.totalFor(level), lessThanOrEqualTo(largestPositiveInt));
+    expect(SkillCurve.xpRequiredForNextLevel(largestPositiveInt), 100 * level);
   });
 
   test('supports high levels and exposes current-level point counts', () {

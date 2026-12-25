@@ -19,7 +19,6 @@ abstract final class StreakRules {
       try {
         DayKey.parse(dayKey);
       } on FormatException {
-
         continue;
       }
       if (dayKey.compareTo(todayDayKey) <= 0) activeDays.add(dayKey);

@@ -27,7 +27,10 @@ class BusinessPrimaryButton extends StatelessWidget {
       end: Alignment.bottomRight,
       colors: isDark
           ? const [AppColors.businessCtaDarkStart, AppColors.businessCtaDarkEnd]
-          : const [AppColors.businessCtaLightStart, AppColors.businessCtaLightEnd],
+          : const [
+              AppColors.businessCtaLightStart,
+              AppColors.businessCtaLightEnd,
+            ],
     );
     final borderColor = isDark
         ? AppColors.businessCtaDarkBorder
@@ -76,9 +79,7 @@ class BusinessPrimaryButton extends StatelessWidget {
                         : Text(
                             label,
                             textAlign: TextAlign.center,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelLarge
+                            style: Theme.of(context).textTheme.labelLarge
                                 ?.copyWith(
                                   color: palette.onPrimary,
                                   fontWeight: FontWeight.w700,

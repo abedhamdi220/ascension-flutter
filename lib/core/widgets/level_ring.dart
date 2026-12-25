@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 
-
 class LevelRing extends StatelessWidget {
   const LevelRing({
     required this.value,

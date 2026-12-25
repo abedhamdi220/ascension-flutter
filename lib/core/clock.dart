@@ -1,4 +1,3 @@
-
 abstract class Clock {
   DateTime now();
 }
@@ -77,7 +76,6 @@ abstract final class DayKey {
     }
     return parsed;
   }
-
 
   static String shift(String key, int days) {
     final base = parse(key);

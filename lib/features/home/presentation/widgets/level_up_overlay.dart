@@ -5,17 +5,19 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:life_game/core/assets/app_assets.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
+import 'package:life_game/core/constants/app_label_mappers.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/constants/economy_config.dart';
 import 'package:life_game/core/domain/character_curve.dart';
-import 'package:life_game/core/enums/chess_piece_enum.dart';
 import 'package:life_game/core/services/overlay_queue.dart';
 import 'package:life_game/core/services/points_service.dart';
 import 'package:life_game/core/theme/app_colors.dart';
+import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
 import 'package:life_game/core/widgets/app_card.dart';
 import 'package:life_game/core/widgets/app_content_width.dart';
 import 'package:life_game/core/widgets/chess_piece_widget.dart';
+import 'package:life_game/features/home/presentation/widgets/level_up_overlay_widgets.dart';
 import 'package:life_game/features/profile/presentation/controllers/inventory_controller.dart';
 
 /// Unified overlay for level-up and new-piece evolution celebrations,
@@ -134,42 +136,28 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
     final result = widget.result;
 
     // V11.4 Editorial Palette Tokens
-    final baseBg = isDark ? const Color(0xFF101114) : const Color(0xFFF4EFE6);
-    final cardBg = isDark
-        ? AppColors.editorialCardDarkBackground
-        : AppColors.editorialCardLightBackground;
-    final cardBorder = isDark
-        ? AppColors.editorialCardDarkBorder
-        : AppColors.editorialCardLightBorder;
+    final baseBg = isDark
+        ? AppColors.colorFF101114
+        : AppColors.lightPageBackgroundStart;
+    final cardBg = context.palette.cardBackground;
+    final cardBorder = context.palette.cardBorder;
     final primaryText = isDark
-        ? const Color(0xFFF0E8DA)
-        : const Color(0xFF2E2922);
+        ? AppColors.colorFFF0E8DA
+        : AppColors.focusSchulteStatLightForeground;
     final mutedText = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+        ? AppColors.focusMutedDark
+        : AppColors.focusMutedLight;
     final goldText = isDark
-        ? const Color(0xFFC5A36D)
-        : const Color(0xFF936D38);
-    final chipOnBg = isDark
-        ? AppColors.darkChipSelectedBackground
-        : AppColors.lightChipSelectedBackground;
-    final chipOnBorder = isDark
-        ? AppColors.darkChipSelectedBorder
-        : AppColors.lightChipSelectedBorder;
-    final chipOnText = isDark
-        ? AppColors.darkChipSelectedText
-        : AppColors.lightChipSelectedText;
-    final chipOffBg = isDark
-        ? AppColors.darkChipBackground
-        : AppColors.lightChipBackground;
-    final chipOffBorder = isDark
-        ? AppColors.darkChipBorder
-        : AppColors.lightChipBorder;
-    final chipOffText = isDark
-        ? AppColors.darkChipText
-        : AppColors.lightChipText;
+        ? AppColors.onboardingLightCycleSelectedBorder
+        : AppColors.focusSchulteStatLightAccent;
+    final chipOnBg = context.palette.chipSelectedBackground;
+    final chipOnBorder = context.palette.chipSelectedBorder;
+    final chipOnText = context.palette.chipSelectedText;
+    final chipOffBg = context.palette.chipBackground;
+    final chipOffBorder = context.palette.chipBorder;
+    final chipOffText = context.palette.chipText;
 
-    final stageName = _pieceName(strings, result.afterPiece);
+    final stageName = AppLabelMappers.pieceName(strings, result.afterPiece);
     final nextMilestoneLevel = _nextPieceLevel(result.afterLevel);
 
     // Filter out title unlocks so only appearance/non-title unlocks are shown.
@@ -183,12 +171,10 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
           )
         : strings.levelUpXpProgress(
             NumberFormat.decimalPattern('en').format(result.afterXp),
-            NumberFormat.decimalPattern('en').format(
-              CharacterCurve.pointsInLevel(result.afterXp),
-            ),
-            NumberFormat.decimalPattern('en').format(
-              EconomyConfig.xpPerCharacterLevel,
-            ),
+            NumberFormat.decimalPattern('en')
+                .format(CharacterCurve.pointsInLevel(result.afterXp)),
+            NumberFormat.decimalPattern('en')
+                .format(EconomyConfig.xpPerCharacterLevel),
           );
 
     return PopScope<void>(
@@ -215,14 +201,20 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
                   end: Alignment.bottomCenter,
                   colors: isDark
                       ? [
-                          const Color(0xFF101114).withValues(alpha: 0.72),
-                          const Color(0xFF101114).withValues(alpha: 0.56),
-                          const Color(0xFF0B0C0E).withValues(alpha: 0.94),
+                          AppColors.colorFF101114.withValues(alpha: 0.72),
+                          AppColors.colorFF101114.withValues(alpha: 0.56),
+                          AppColors.colorFF0B0C0E.withValues(alpha: 0.94),
                         ]
                       : [
-                          const Color(0xFFF4EFE6).withValues(alpha: 0.86),
-                          const Color(0xFFF4EFE6).withValues(alpha: 0.76),
-                          const Color(0xFFF4EFE6).withValues(alpha: 0.96),
+                          AppColors.lightPageBackgroundStart.withValues(
+                            alpha: 0.86,
+                          ),
+                          AppColors.lightPageBackgroundStart.withValues(
+                            alpha: 0.76,
+                          ),
+                          AppColors.lightPageBackgroundStart.withValues(
+                            alpha: 0.96,
+                          ),
                         ],
                 ),
               ),
@@ -234,8 +226,12 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
                       .clamp(84.0, 100.0)
                       .toDouble();
                   final newPieceSize = result.didChangePiece
-                      ? (viewport.maxWidth * 0.35).clamp(112.0, 132.0).toDouble()
-                      : (viewport.maxWidth * 0.40).clamp(124.0, 152.0).toDouble();
+                      ? (viewport.maxWidth * 0.35)
+                            .clamp(112.0, 132.0)
+                            .toDouble()
+                      : (viewport.maxWidth * 0.40)
+                            .clamp(124.0, 152.0)
+                            .toDouble();
                   final contentMinHeight = math
                       .max(
                         0.0,
@@ -308,8 +304,9 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
                                                   : _raysOpacity.value,
                                               child: CustomPaint(
                                                 size: const Size(340, 340),
-                                                painter: _ConicRaysPainter(
-                                                  color: const Color(0xFFD4AF37)
+                                                painter: LevelUpConicRaysPainter(
+                                                  color: AppColors
+                                                      .skillTreeRingDarkColor
                                                       .withValues(
                                                         alpha: isDark
                                                             ? 0.20
@@ -355,7 +352,7 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
                                                 i < visibleUnlocks.length;
                                                 i++
                                               )
-                                                _EditorialChip(
+                                                LevelUpEditorialChip(
                                                   label: _unlockLabel(
                                                     strings,
                                                     visibleUnlocks[i].labelKey,
@@ -442,7 +439,7 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
                         ),
                         child: AppContentWidth(
                           maxWidth: 440,
-                          child: _EditorialPrimaryButton(
+                          child: LevelUpEditorialPrimaryButton(
                             label: strings.continueLabel,
                             isDark: isDark,
                             onPressed: widget.onContinue,
@@ -483,21 +480,24 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
             piece: result.beforePiece,
             bandFill: 1,
             skinKey: widget.skinKey,
-            semanticLabel: _pieceName(strings, result.beforePiece),
+            semanticLabel: AppLabelMappers.pieceName(
+              strings,
+              result.beforePiece,
+            ),
             size: oldPieceSize,
           ),
           Padding(
             padding: EdgeInsets.symmetric(vertical: AppSizes.scale(2)),
             child: Text(
               '↓',
-              style: TextStyle(
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontSize: AppSizes.scale(26),
                 color: goldText,
                 height: 1.0,
               ),
             ),
           ),
-          _GlowingPiece(
+          LevelUpGlowingPiece(
             size: newPieceSize,
             isDark: isDark,
             child: ChessPieceWidget(
@@ -509,7 +509,7 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
             ),
           ),
           AppSizes.gapH10,
-          _EditorialChip(
+          LevelUpEditorialChip(
             label: strings.levelUpNewPiece,
             backgroundColor: chipOnBg,
             borderColor: chipOnBorder,
@@ -530,9 +530,8 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
           Text(
             strings.levelUpAt(result.afterLevel),
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: mutedText,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: mutedText),
           ),
         ],
       );
@@ -541,7 +540,7 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _GlowingPiece(
+        LevelUpGlowingPiece(
           size: newPieceSize,
           isDark: isDark,
           child: ChessPieceWidget(
@@ -553,7 +552,7 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
           ),
         ),
         AppSizes.gapH12,
-        _EditorialChip(
+        LevelUpEditorialChip(
           label: strings.levelUpTitle,
           backgroundColor: chipOnBg,
           borderColor: chipOnBorder,
@@ -574,24 +573,12 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
         Text(
           stageName,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: goldText,
-            fontWeight: FontWeight.w700,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: goldText, fontWeight: FontWeight.w700),
         ),
       ],
     );
   }
-
-  static String _pieceName(AppStrings strings, ChessPieceEnum piece) =>
-      switch (piece) {
-        ChessPieceEnum.pawn => strings.piecePawn,
-        ChessPieceEnum.knight => strings.pieceKnight,
-        ChessPieceEnum.bishop => strings.pieceBishop,
-        ChessPieceEnum.rook => strings.pieceRook,
-        ChessPieceEnum.queen => strings.pieceQueen,
-        ChessPieceEnum.king => strings.pieceKing,
-      };
 
   static String _unlockLabel(AppStrings strings, String key) => switch (key) {
     'unlockAppearancePlatinum' => strings.unlockAppearancePlatinum,
@@ -604,177 +591,4 @@ class _LevelUpDialogState extends State<_LevelUpDialog>
     'unlockTitleGrandmaster' => strings.unlockTitleGrandmaster,
     _ => key,
   };
-}
-
-class _GlowingPiece extends StatelessWidget {
-  const _GlowingPiece({
-    required this.size,
-    required this.isDark,
-    required this.child,
-  });
-
-  final double size;
-  final bool isDark;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [
-            const Color(0xFFD8B66A).withValues(alpha: isDark ? 0.16 : 0.18),
-            Colors.transparent,
-          ],
-          stops: const [0.0, 0.72],
-        ),
-      ),
-      child: Center(child: child),
-    );
-  }
-}
-
-class _EditorialChip extends StatelessWidget {
-  const _EditorialChip({
-    required this.label,
-    required this.backgroundColor,
-    required this.borderColor,
-    required this.textColor,
-  });
-
-  final String label;
-  final Color backgroundColor;
-  final Color borderColor;
-  final Color textColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: AppSizes.scale(14),
-        vertical: AppSizes.scale(5),
-      ),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-        border: Border.all(color: borderColor),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: textColor,
-          fontSize: AppSizes.font(11, min: 10, max: 12),
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
-        ),
-      ),
-    );
-  }
-}
-
-class _EditorialPrimaryButton extends StatelessWidget {
-  const _EditorialPrimaryButton({
-    required this.label,
-    required this.isDark,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool isDark;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final gradientColors = isDark
-        ? const [Color(0xFFE0BE73), Color(0xFFA77B37)]
-        : const [Color(0xFFE2C27D), Color(0xFFB98741)];
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(AppSizes.scale(14)),
-        child: Ink(
-          width: double.infinity,
-          padding: EdgeInsets.symmetric(vertical: AppSizes.scale(14)),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSizes.scale(14)),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: gradientColors,
-            ),
-            border: Border.all(
-              color: isDark
-                  ? const Color(0xFFE9CE8D).withValues(alpha: 0.55)
-                  : const Color(0xFFC39B5C),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFC5A36D).withValues(alpha: 0.22),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: const Color(0xFF21190D),
-              fontSize: AppSizes.font(15, min: 14, max: 16),
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Renders the V11.4 `.lu::before` repeating conic sunburst rays
-/// masked by a radial gradient fading softly from center to edge.
-class _ConicRaysPainter extends CustomPainter {
-  const _ConicRaysPainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * 0.42);
-    final radius = size.width * 0.5;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-
-    final shader = RadialGradient(
-      center: Alignment.center,
-      radius: 0.95,
-      colors: [
-        color,
-        color.withValues(alpha: color.a * 0.55),
-        Colors.transparent,
-      ],
-      stops: const [0.0, 0.36, 1.0],
-    ).createShader(rect);
-
-    final paint = Paint()
-      ..shader = shader
-      ..style = PaintingStyle.fill;
-
-    // 24 rays of 5° each spaced every 15° (matching CSS 5deg / 15deg)
-    const rayCount = 24;
-    const stepRad = (15 * math.pi) / 180;
-    const sweepRad = (5 * math.pi) / 180;
-
-    for (var i = 0; i < rayCount; i++) {
-      canvas.drawArc(rect, i * stepRad, sweepRad, true, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ConicRaysPainter oldDelegate) =>
-      oldDelegate.color != color;
 }

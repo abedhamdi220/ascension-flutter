@@ -1,4 +1,3 @@
-
 class ScreenTimeAccumulator {
   int _completedMilliseconds = 0;
   Duration? _segmentStartedAt;

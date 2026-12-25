@@ -26,9 +26,7 @@ void main() {
       // HTML reference. Check every segment rather than a short identifying
       // substring so a future asset change cannot silently alter its glyph.
       final expectedShapes = <String, List<String>>{
-        AppAssets.navHome: [
-          'd="M4 11l8-7 8 7v9H4z"',
-        ],
+        AppAssets.navHome: ['d="M4 11l8-7 8 7v9H4z"'],
         AppAssets.navFoundation: [
           'd="M9 4a3 3 0 00-5 2 3 3 0 00-1 5 3 3 0 001 5 3 3 0 005 2',
           'M15 4a3 3 0 015 2 3 3 0 011 5 3 3 0 01-1 5 3 3 0 01-5 2M9 4v16M15 4v16M9 9H6M15 9h3M9 15H6M15 15h3"',

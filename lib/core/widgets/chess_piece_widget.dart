@@ -51,10 +51,9 @@ class ChessPieceWidget extends StatelessWidget {
         child: RepaintBoundary(
           child: Stack(
             fit: StackFit.expand,
-            clipBehavior:
-                (enableOnboardingEffects || showAmbientGlow)
-                    ? Clip.none
-                    : Clip.hardEdge,
+            clipBehavior: (enableOnboardingEffects || showAmbientGlow)
+                ? Clip.none
+                : Clip.hardEdge,
             children: [
               if (showAmbientGlow)
                 Positioned.fill(
@@ -65,8 +64,8 @@ class ChessPieceWidget extends StatelessWidget {
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            Color(0x18C4A16A), // #C4A16A18
-                            Color(0x00C4A16A),
+                            AppColors.color18C4A16A, // #C4A16A18
+                            AppColors.color00C4A16A,
                           ],
                           stops: [0.0, 0.68],
                         ),
@@ -79,10 +78,7 @@ class ChessPieceWidget extends StatelessWidget {
                   child: Transform.translate(
                     offset: Offset(0, AppSizes.scale(8)),
                     child: ImageFiltered(
-                      imageFilter: ui.ImageFilter.blur(
-                        sigmaX: 5,
-                        sigmaY: 5,
-                      ),
+                      imageFilter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5),
                       child: ColorFiltered(
                         colorFilter: const ColorFilter.mode(
                           AppColors.chessPieceShadow,
@@ -114,10 +110,7 @@ class ChessPieceWidget extends StatelessWidget {
                   ClipRect(
                     clipper: _BottomFillClipper(fill),
                     child: ImageFiltered(
-                      imageFilter: ui.ImageFilter.blur(
-                        sigmaX: 4,
-                        sigmaY: 4,
-                      ),
+                      imageFilter: ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4),
                       child: ColorFiltered(
                         colorFilter: const ColorFilter.mode(
                           AppColors.chessPieceGoldHighlight,

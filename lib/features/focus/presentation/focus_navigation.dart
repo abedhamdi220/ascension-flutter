@@ -7,14 +7,17 @@ import 'package:life_game/features/focus/presentation/screens/spend_session_scre
 import 'package:life_game/features/focus/presentation/screens/spend_sheet.dart';
 
 abstract final class FocusNavigation {
-  static Future<void> openSpend(BuildContext context) async {
+  static Future<void> openSpend(
+    BuildContext context, {
+    VoidCallback? onPresented,
+  }) async {
     final controller = context.read<FocusController>();
     if (controller.activeSpendSession != null) {
-      await _openSpendSession(context);
+      await _openSpendSession(context, onPresented: onPresented);
       return;
     }
 
-    final started = await showModalBottomSheet<bool>(
+    final sheet = showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -23,19 +26,28 @@ abstract final class FocusNavigation {
       backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (_) => const AppBottomSheetSafeArea(child: SpendSheet()),
     );
+    onPresented?.call();
+    final started = await sheet;
     if (!context.mounted || started != true) return;
     await _openSpendSession(context);
   }
 
-  static Future<void> _openSpendSession(BuildContext context) async {
-    await Navigator.of(context).push<void>(
+  static Future<void> _openSpendSession(
+    BuildContext context, {
+    VoidCallback? onPresented,
+  }) async {
+    final route = Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/spend-session'),
         builder: (_) => const SpendSessionScreen(),
       ),
     );
+    onPresented?.call();
+    await route;
   }
 
-  static Future<void> openRecover(BuildContext context) =>
-      RecoverNavigation.open(context);
+  static Future<void> openRecover(
+    BuildContext context, {
+    VoidCallback? onPresented,
+  }) => RecoverNavigation.open(context, onPresented: onPresented);
 }

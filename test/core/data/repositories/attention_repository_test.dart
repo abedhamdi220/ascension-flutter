@@ -33,10 +33,7 @@ void main() {
     await tempDirectory.delete(recursive: true);
   });
 
-  AttentionRecordModel record({
-    required String id,
-    required int at,
-  }) {
+  AttentionRecordModel record({required String id, required int at}) {
     return AttentionRecordModel(
       id: id,
       at: at,

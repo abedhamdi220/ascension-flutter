@@ -1,12 +1,20 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 
+import '../../test_helpers/screen_util_test_harness.dart';
+
 void main() {
   group('V11.4 date picker theme', () {
-    test('dark picker uses the dark surface and gold selection', () {
+    testWidgets('dark picker uses the dark surface and gold selection', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        withScreenUtil((context) => const MaterialApp(home: SizedBox.shrink())),
+      );
+
       final theme = AppTheme.dark.datePickerTheme;
       final palette = AppColors.dark;
 
@@ -36,7 +44,13 @@ void main() {
       );
     });
 
-    test('light picker uses the light surface and readable day text', () {
+    testWidgets('light picker uses the light surface and readable day text', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        withScreenUtil((context) => const MaterialApp(home: SizedBox.shrink())),
+      );
+
       final theme = AppTheme.light.datePickerTheme;
       final palette = AppColors.light;
 
@@ -46,10 +60,7 @@ void main() {
         theme.dayForegroundColor!.resolve(<WidgetState>{}),
         palette.onSurface,
       );
-      expect(
-        theme.dayBackgroundColor!.resolve(<WidgetState>{}),
-        isNull,
-      );
+      expect(theme.dayBackgroundColor!.resolve(<WidgetState>{}), isNull);
       expect(
         theme.yearBackgroundColor!.resolve({WidgetState.selected}),
         palette.gold,
@@ -66,17 +77,20 @@ void main() {
         AppTheme.light.snackBarTheme.actionTextColor,
         AppColors.light.primary,
       );
-      expect(
-        AppTheme.dark.dialogTheme.backgroundColor,
-        AppColors.dark.surface,
-      );
+      expect(AppTheme.dark.dialogTheme.backgroundColor, AppColors.dark.surface);
       expect(
         AppTheme.light.dialogTheme.backgroundColor,
         AppColors.light.surface,
       );
     });
 
-    test('custom onboarding palettes keep selected-date contrast', () {
+    testWidgets('custom onboarding palettes keep selected-date contrast', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        withScreenUtil((context) => const MaterialApp(home: SizedBox.shrink())),
+      );
+
       final darkPalette = AppColors.onboardingDark;
       final darkTheme = AppTheme.buildDatePickerTheme(
         darkPalette,

@@ -1,7 +1,6 @@
 import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
 
-
 class SchemaMigrationService {
   const SchemaMigrationService(this._preferences);
 
@@ -46,6 +45,11 @@ class SchemaMigrationService {
           // retain historical Foundation/Profession classification after a skill
           // is deleted. Old rows read null and use a safe repository fallback.
           // The append is backward-compatible; no records need rewriting.
+          break;
+        case 6:
+          // Daily rank snapshots open in reserved dailyRankSnapshotBox
+          // (typeId 15) to freeze Epic/Legendary requirements per day.
+          // No existing records are rewritten.
           break;
         default:
           throw StateError(

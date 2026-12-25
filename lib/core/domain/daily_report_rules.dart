@@ -10,8 +10,49 @@ import 'package:life_game/core/models/goal_model.dart';
 import 'package:life_game/core/models/points_entry_model.dart';
 import 'package:life_game/core/models/project_txn_model.dart';
 
-
 abstract final class DailyReportRules {
+  /// Computes the validated day-scoped inputs used to evaluate a daily rank.
+  /// Shared by HomeController and DailyReportRules so both surfaces always
+  /// apply identical validation rules to points and sales transactions.
+  static ({int dailyCharacterXp, int salesCents, int heartSkillXp})
+  collectRankInputs({
+    required String dayKey,
+    required Iterable<PointsEntryModel> points,
+    required Iterable<ProjectTxnModel> businessTransactions,
+    Set<String> heartRootSkillIds = const {},
+  }) {
+    DayKey.parse(dayKey);
+    var totalCharacterXp = 0;
+    var heartSkillXp = 0;
+    for (final entry in points) {
+      if (!_isValidPointEntry(entry) || entry.dayKey != dayKey) continue;
+      totalCharacterXp += entry.characterXp;
+      final skillId = entry.skillId;
+      if (skillId != null &&
+          heartRootSkillIds.contains(skillId) &&
+          entry.skillXp > 0) {
+        heartSkillXp += entry.skillXp;
+      }
+    }
+    var salesCents = 0;
+    for (final transaction in businessTransactions) {
+      if (!_isValidBusinessTransaction(transaction) ||
+          transaction.dayKey != dayKey) {
+        continue;
+      }
+      if (transaction.typeOrNull == ProjectTxnTypeEnum.sell &&
+          transaction.amountCents > 0 &&
+          transaction.amountCents <= EconomyConfig.maxMoneyCents) {
+        salesCents += transaction.amountCents;
+      }
+    }
+    return (
+      dailyCharacterXp: totalCharacterXp,
+      salesCents: salesCents,
+      heartSkillXp: heartSkillXp,
+    );
+  }
+
   static DailyReportData calculate({
     required String dayKey,
     required Iterable<PointsEntryModel> points,
@@ -19,15 +60,21 @@ abstract final class DailyReportRules {
     required Iterable<ProjectTxnModel> businessTransactions,
     required Iterable<GoalModel> goals,
     required Map<String, SkillKindEnum> skillKindsById,
+    Set<String> heartRootSkillIds = const {},
+    DailyTierRequirements tierRequirements =
+        const DailyTierRequirements.defaults(),
   }) {
-    DayKey.parse(dayKey);
+    final rankInputs = collectRankInputs(
+      dayKey: dayKey,
+      points: points,
+      businessTransactions: businessTransactions,
+      heartRootSkillIds: heartRootSkillIds,
+    );
 
-    var totalCharacterXp = 0;
     var foundationXp = 0;
     var professionXp = 0;
     for (final entry in points) {
       if (!_isValidPointEntry(entry) || entry.dayKey != dayKey) continue;
-      totalCharacterXp += entry.characterXp;
       final skillId = entry.skillId;
       if (skillId == null) continue;
       final skillKind = entry.skillKindOrNull ?? skillKindsById[skillId];
@@ -39,11 +86,9 @@ abstract final class DailyReportRules {
           professionXp += entry.characterXp;
           break;
         case null:
-
           break;
       }
     }
-
 
     final validAttentionEntries =
         <({int index, AttentionRecordModel record})>[];
@@ -70,26 +115,14 @@ abstract final class DailyReportRules {
     }
 
     var newCustomers = 0;
-    var salesCents = 0;
     for (final transaction in businessTransactions) {
       if (!_isValidBusinessTransaction(transaction) ||
           transaction.dayKey != dayKey) {
         continue;
       }
-      final type = transaction.typeOrNull!;
-      switch (type) {
-        case ProjectTxnTypeEnum.newCustomer:
-          if (transaction.amountCents == 0) newCustomers++;
-          break;
-        case ProjectTxnTypeEnum.sell:
-          if (transaction.amountCents > 0 &&
-              transaction.amountCents <= EconomyConfig.maxMoneyCents) {
-            salesCents += transaction.amountCents;
-          }
-          break;
-        case ProjectTxnTypeEnum.promote:
-        case ProjectTxnTypeEnum.purchase:
-          break;
+      if (transaction.typeOrNull == ProjectTxnTypeEnum.newCustomer &&
+          transaction.amountCents == 0) {
+        newCustomers++;
       }
     }
 
@@ -106,25 +139,30 @@ abstract final class DailyReportRules {
         );
         if (completedDay == dayKey) completedGoalNames.add(goal.name);
       } on RangeError {
-
+        // Ignore malformed persisted timestamps; this report skips that record.
       }
     }
     completedGoalNames.sort();
 
     return DailyReportData(
       dayKey: dayKey,
-      totalCharacterXp: totalCharacterXp,
-      rank: DayTierRules.evaluate(totalCharacterXp),
+      totalCharacterXp: rankInputs.dailyCharacterXp,
+      rank: DayTierRules.evaluate(
+        rankInputs.dailyCharacterXp,
+        salesCents: rankInputs.salesCents,
+        heartSkillXp: rankInputs.heartSkillXp,
+        requirements: tierRequirements,
+      ),
       attention: attention,
       attentionZone: AttentionRules.zoneFor(attention),
       foundationCharacterXp: foundationXp,
       professionCharacterXp: professionXp,
       newCustomers: newCustomers,
-      salesCents: salesCents,
+      salesCents: rankInputs.salesCents,
       completedGoalNames: List.unmodifiable(completedGoalNames),
+      heartSkillXp: rankInputs.heartSkillXp,
     );
   }
-
 
   static List<String> availableDayKeys({
     required Iterable<PointsEntryModel> points,
@@ -145,7 +183,7 @@ abstract final class DailyReportRules {
     final count = DayKey.daysBetween(firstDay, todayDayKey) + 1;
     if (count <= 0) return const [];
     return List.unmodifiable([
-      for (var offset = count - 1; offset >= 0; offset--)
+      for (var offset = 0; offset < count; offset++)
         DayKey.shift(todayDayKey, -offset),
     ]);
   }
@@ -159,7 +197,6 @@ abstract final class DailyReportRules {
       (entry) => _isValidPointEntry(entry) && entry.dayKey == dayKey,
     );
   }
-
 
   static String? yesterdayToPresent({
     required Iterable<PointsEntryModel> points,

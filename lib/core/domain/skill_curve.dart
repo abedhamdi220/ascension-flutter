@@ -1,6 +1,5 @@
 import 'package:life_game/core/constants/economy_config.dart';
 
-
 abstract final class SkillCurve {
   static int totalFor(int level) {
     final safeLevel = level < 1 ? 1 : level;
@@ -46,9 +45,7 @@ abstract final class SkillCurve {
   static int xpRequiredForNextLevel(int totalSkillXp) {
     final level = levelFor(totalSkillXp);
 
-    return _toIntExact(
-      _totalForBigInt(level + 1) - _totalForBigInt(level),
-    );
+    return _toIntExact(_totalForBigInt(level + 1) - _totalForBigInt(level));
   }
 
   static int _toIntExact(BigInt value) {

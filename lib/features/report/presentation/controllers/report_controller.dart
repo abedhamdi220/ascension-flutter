@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
 import 'package:life_game/core/data/repositories/attention_repository.dart';
+import 'package:life_game/core/data/repositories/daily_rank_snapshot_repository.dart';
+import 'package:life_game/core/domain/day_tier_rules.dart';
+import 'package:life_game/core/models/daily_rank_snapshot_model.dart';
 import 'package:life_game/core/data/repositories/goal_repository.dart';
 import 'package:life_game/core/data/repositories/points_repository.dart';
 import 'package:life_game/core/data/repositories/project_txn_repository.dart';
@@ -24,14 +27,19 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
     required this._skillRepository,
     required this._preferences,
     required this._clock,
-  }) {
+    this._snapshotRepository,
+    Future<void> Function(String dayKey)? persistLastReportDay,
+  }) : _persistLastReportDayOverride = persistLastReportDay {
     _subscriptions = [
       _pointsRepository.watchChanges().listen((_) => _notifyChanged()),
       _attentionRepository.watchChanges().listen((_) => _notifyChanged()),
       _projectTxnRepository.watchChanges().listen((_) => _notifyChanged()),
       _goalRepository.watchChanges().listen((_) => _notifyChanged()),
       _skillRepository.watchChanges().listen((_) => _notifyChanged()),
+      if (_snapshotRepository != null)
+        _snapshotRepository.watchChanges().listen((_) => _notifyChanged()),
     ];
+    _preferences.dailyTierRequirementsListenable.addListener(_notifyChanged);
   }
 
   final PointsRepository _pointsRepository;
@@ -41,6 +49,8 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
   final SkillRepository _skillRepository;
   final PreferencesManager _preferences;
   final GuardedClock _clock;
+  final DailyRankSnapshotRepository? _snapshotRepository;
+  final Future<void> Function(String dayKey)? _persistLastReportDayOverride;
   late final List<StreamSubscription<void>> _subscriptions;
   Future<String?>? _dayCheck;
   String? _lastReportCheckedInMemory;
@@ -48,11 +58,61 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
 
   String get todayDayKey => DayKey.of(_clock.now());
 
+  DailyRankSnapshotModel _resolveRequirementsSnapshot(String dayKey) {
+    final repo = _snapshotRepository;
+    if (repo == null) {
+      final current = _preferences.dailyTierRequirements;
+      return DailyRankSnapshotModel(
+        dayKey: dayKey,
+        epicMinSalesCents: current.epicMinSalesCents,
+        legendaryMinHeartSkillXp: current.legendaryMinHeartSkillXp,
+        recordedAt: _clock.now().millisecondsSinceEpoch,
+      );
+    }
+
+    final existing = repo.getByDay(dayKey);
+    if (existing != null) return existing;
+
+    // Freeze each day on its first report calculation. Today's first snapshot
+    // uses the user's current settings; a missing historical snapshot uses the
+    // documented launch defaults. Settings changes later in the current day
+    // explicitly replace today's snapshot through SettingsController.
+    final requirements = dayKey == todayDayKey
+        ? _preferences.dailyTierRequirements
+        : const DailyTierRequirements.defaults();
+    final created = DailyRankSnapshotModel(
+      dayKey: dayKey,
+      epicMinSalesCents: requirements.epicMinSalesCents,
+      legendaryMinHeartSkillXp: requirements.legendaryMinHeartSkillXp,
+      recordedAt: _clock.now().millisecondsSinceEpoch,
+    );
+    unawaited(
+      repo.saveIfAbsent(created).then<void>((_) {}).catchError((
+        Object error,
+        StackTrace stack,
+      ) {
+        debugPrint('Could not persist daily rank snapshot for $dayKey: $error');
+      }),
+    );
+    return created;
+  }
+
   DailyReportData reportForDay(String dayKey) =>
       _reportCache.putIfAbsent(dayKey, () {
+        final allSkills = _skillRepository.getAll();
         final skillKinds = <String, SkillKindEnum>{
-          for (final skill in _skillRepository.getAll()) skill.id: skill.kind,
+          for (final skill in allSkills) skill.id: skill.kind,
         };
+        final heartRootSkillIds = <String>{
+          for (final skill in allSkills)
+            if (skill.systemKey == 'heart' && skill.parentSkillId == null)
+              skill.id,
+        };
+        final snapshot = _resolveRequirementsSnapshot(dayKey);
+        final requirements = DailyTierRequirements(
+          epicMinSalesCents: snapshot.epicMinSalesCents,
+          legendaryMinHeartSkillXp: snapshot.legendaryMinHeartSkillXp,
+        );
         return DailyReportRules.calculate(
           dayKey: dayKey,
           points: _pointsRepository.entries,
@@ -60,6 +120,8 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
           businessTransactions: _projectTxnRepository.getAll(),
           goals: _goalRepository.getAll(),
           skillKindsById: skillKinds,
+          heartRootSkillIds: heartRootSkillIds,
+          tierRequirements: requirements,
         );
       });
 
@@ -97,8 +159,8 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
       );
       if (yesterday == null) {
         // Days without XP-ledger entries are checked once without showing a
-        // report. Keep this marker in memory if preferences temporarily fails,
-        // avoiding repeated resume callbacks in the same process.
+        // report. The marker advances only after durable persistence succeeds;
+        // a failed write is allowed to retry on the next resume.
         await _persistLastReportDay(today);
         if (todayDayKey != today) continue;
         return null;
@@ -136,8 +198,12 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
     final value = current != null && current.compareTo(candidate) > 0
         ? current
         : candidate;
+    final persist =
+        _persistLastReportDayOverride ?? _preferences.setLastReportDay;
+    await persist(value);
+    // Only advance the in-memory marker after durable persistence succeeds.
+    // A failed write must leave yesterday eligible for the next resume.
     _lastReportCheckedInMemory = value;
-    await _preferences.setLastReportDay(value);
   }
 
   void _notifyChanged() {
@@ -152,6 +218,7 @@ class ReportController extends ChangeNotifier with SafeNotifyMixin {
 
   @override
   void dispose() {
+    _preferences.dailyTierRequirementsListenable.removeListener(_notifyChanged);
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
     }

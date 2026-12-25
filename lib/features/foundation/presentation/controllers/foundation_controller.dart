@@ -39,6 +39,7 @@ class FoundationController extends ChangeNotifier with SafeNotifyMixin {
   late final StreamSubscription<void> _skillsSubscription;
   late final StreamSubscription<void> _pointsSubscription;
   Future<void> _mutationTail = Future<void>.value();
+  final Map<String, Future<PointsAwardResult>> _pointAwardsInFlight = {};
 
   Future<T> _serialize<T>(Future<T> Function() operation) {
     final completer = Completer<T>();
@@ -72,23 +73,38 @@ class FoundationController extends ChangeNotifier with SafeNotifyMixin {
   int skillXp(String skillId) => _pointsRepository.sumSkillXpForSkill(skillId);
 
   /// Awards +1 skill XP and +1 character XP directly without a session timer.
-  Future<PointsAwardResult> addSkillPoint(String skillId) => _serialize(() async {
-    final skill = _skillRepository.getById(skillId);
-    if (skill == null || skill.kind != SkillKindEnum.foundation) {
-      throw StateError('Foundation skill not found.');
-    }
-    final result = await _pointsService.award(
-      skillXp: 1,
-      characterXp: 1,
-      source: PointsSourceEnum.skillSession,
-      weight: EconomyConfig.weightTimeOnly,
-      idempotencyKey: 'foundation_point:${skill.id}:${_idGenerator.next()}',
-      skillId: skill.id,
-      skillKindKey: skill.kindKey,
-    );
-    notifyListeners();
-    return result;
-  });
+  /// Concurrent taps for the same skill share the same in-flight operation;
+  /// once it completes, a later intentional tap can award another point.
+  Future<PointsAwardResult> addSkillPoint(String skillId) {
+    final pending = _pointAwardsInFlight[skillId];
+    if (pending != null) return pending;
+
+    final operation = _serialize(() async {
+      final skill = _skillRepository.getById(skillId);
+      if (skill == null || skill.kind != SkillKindEnum.foundation) {
+        throw StateError('Foundation skill not found.');
+      }
+      final result = await _pointsService.award(
+        skillXp: 1,
+        characterXp: 1,
+        source: PointsSourceEnum.skillSession,
+        weight: EconomyConfig.weightTimeOnly,
+        idempotencyKey: 'foundation_point:${skill.id}:${_idGenerator.next()}',
+        skillId: skill.id,
+        skillKindKey: skill.kindKey,
+      );
+      notifyListeners();
+      return result;
+    });
+    late final Future<PointsAwardResult> sharedOperation;
+    sharedOperation = operation.whenComplete(() {
+      if (identical(_pointAwardsInFlight[skillId], sharedOperation)) {
+        _pointAwardsInFlight.remove(skillId);
+      }
+    });
+    _pointAwardsInFlight[skillId] = sharedOperation;
+    return sharedOperation;
+  }
 
   Future<SkillModel> addSubskill({
     required String rootSkillId,

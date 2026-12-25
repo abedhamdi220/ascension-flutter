@@ -7,7 +7,8 @@ import 'package:life_game/core/widgets/app_button_loading_indicator.dart';
 import 'package:life_game/core/widgets/app_card.dart';
 
 class StartupFailureScreen extends StatelessWidget {
-  const StartupFailureScreen({super.key, 
+  const StartupFailureScreen({
+    super.key,
     required this.error,
     required this.isRetrying,
     required this.onRetry,
@@ -146,7 +147,8 @@ class StartupFailureScreen extends StatelessWidget {
                                                     .labelLarge
                                                     ?.copyWith(
                                                       color: palette.onPrimary,
-                                                      fontWeight: FontWeight.w700,
+                                                      fontWeight:
+                                                          FontWeight.w700,
                                                     ),
                                               ),
                                             ],

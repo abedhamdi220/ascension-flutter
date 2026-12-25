@@ -45,6 +45,31 @@ void main() {
     expect(tracker.isTracking, isTrue);
   });
 
+  testWidgets('timer-triggered breaks advance the break generation', (
+    tester,
+  ) async {
+    final preferences = await PreferencesManager.create();
+    await preferences.setEyeBreakEveryMinutes(15);
+    var monotonicNow = Duration.zero;
+    final tracker = ScreenTimeTracker(
+      preferences: preferences,
+      monotonicNow: () => monotonicNow,
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final scope = tracker.watch(onBreakDue: () {});
+    addTearDown(() {
+      scope.dispose();
+      tracker.dispose();
+    });
+
+    final previousGeneration = tracker.breakGeneration;
+    monotonicNow = const Duration(minutes: 15);
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(tracker.isBreakPending, isTrue);
+    expect(tracker.breakGeneration, greaterThan(previousGeneration));
+  });
+
   testWidgets('inactive screens do not accrue time before becoming active', (
     tester,
   ) async {
@@ -89,6 +114,7 @@ void main() {
     final tracker = ScreenTimeTracker(
       preferences: preferences,
       monotonicNow: () => monotonicNow,
+      restResetThreshold: const Duration(hours: 4),
     );
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final scope = tracker.watch(onBreakDue: () => breakCount++);
@@ -127,6 +153,7 @@ void main() {
     final tracker = ScreenTimeTracker(
       preferences: preferences,
       monotonicNow: () => monotonicNow,
+      restResetThreshold: const Duration(hours: 4),
     );
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final scope = tracker.watch(onBreakDue: () => breakCount++);
@@ -204,6 +231,7 @@ void main() {
     final tracker = ScreenTimeTracker(
       preferences: preferences,
       monotonicNow: () => monotonicNow,
+      restResetThreshold: const Duration(minutes: 10),
     );
     final scope = tracker.watch(onBreakDue: () => breakCount++);
     addTearDown(() {
@@ -225,19 +253,72 @@ void main() {
     expect(tracker.isBreakPending, isTrue);
   });
 
+  testWidgets(
+    'disabled eye-break reminders do not fire and re-enable starts a fresh interval',
+    (tester) async {
+      final preferences = await PreferencesManager.create();
+      await preferences.setEyeBreakEveryMinutes(15);
+      await preferences.setEyeBreakEnabled(false);
+      var monotonicNow = Duration.zero;
+      var breakCount = 0;
+      final tracker = ScreenTimeTracker(
+        preferences: preferences,
+        monotonicNow: () => monotonicNow,
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final scope = tracker.watch(onBreakDue: () => breakCount++);
+      addTearDown(() {
+        scope.dispose();
+        tracker.dispose();
+      });
 
-  testWidgets('disabled eye-break reminders do not fire and re-enable starts a fresh interval', (
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(tracker.isTracking, isFalse);
+      monotonicNow = const Duration(minutes: 20);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(breakCount, 0);
+
+      await preferences.setEyeBreakEnabled(true);
+      expect(tracker.isTracking, isTrue);
+      monotonicNow = const Duration(minutes: 34, seconds: 59);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(breakCount, 0);
+
+      monotonicNow = const Duration(minutes: 35);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(breakCount, 1);
+    },
+  );
+
+  testWidgets(
+    'explicit recovery can still present an interrupted break when reminders are disabled',
+    (tester) async {
+      final preferences = await PreferencesManager.create();
+      await preferences.setEyeBreakEnabled(false);
+      var breakCount = 0;
+      final tracker = ScreenTimeTracker(preferences: preferences);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final scope = tracker.watch(onBreakDue: () => breakCount++);
+      addTearDown(() {
+        scope.dispose();
+        tracker.dispose();
+      });
+
+      tracker.requestBreak(
+        origin: EyeBreakRequestOrigin.interruptedSessionRecovery,
+      );
+
+      expect(breakCount, 1);
+      expect(tracker.isBreakPending, isTrue);
+    },
+  );
+
+  testWidgets('disabling an automatic break invalidates its async generation', (
     tester,
   ) async {
     final preferences = await PreferencesManager.create();
-    await preferences.setEyeBreakEveryMinutes(15);
-    await preferences.setEyeBreakEnabled(false);
-    var monotonicNow = Duration.zero;
     var breakCount = 0;
-    final tracker = ScreenTimeTracker(
-      preferences: preferences,
-      monotonicNow: () => monotonicNow,
-    );
+    final tracker = ScreenTimeTracker(preferences: preferences);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final scope = tracker.watch(onBreakDue: () => breakCount++);
     addTearDown(() {
@@ -245,24 +326,19 @@ void main() {
       tracker.dispose();
     });
 
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(tracker.isTracking, isFalse);
-    monotonicNow = const Duration(minutes: 20);
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(breakCount, 0);
-
-    await preferences.setEyeBreakEnabled(true);
-    expect(tracker.isTracking, isTrue);
-    monotonicNow = const Duration(minutes: 34, seconds: 59);
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(breakCount, 0);
-
-    monotonicNow = const Duration(minutes: 35);
-    await tester.pump(const Duration(milliseconds: 250));
+    tracker.requestBreak();
+    final generation = tracker.breakGeneration;
+    expect(tracker.isBreakCurrent(generation), isTrue);
     expect(breakCount, 1);
+
+    await preferences.setEyeBreakEnabled(false);
+    tracker.onEyeBreakEnabledChanged(false);
+
+    expect(tracker.isBreakPending, isFalse);
+    expect(tracker.isBreakCurrent(generation), isFalse);
   });
 
-  testWidgets('explicit recovery can still present an interrupted break when reminders are disabled', (
+  testWidgets('automatic reminders are ignored when reminders are disabled', (
     tester,
   ) async {
     final preferences = await PreferencesManager.create();
@@ -278,21 +354,16 @@ void main() {
 
     tracker.requestBreak();
 
-    expect(breakCount, 1);
-    expect(tracker.isBreakPending, isTrue);
+    expect(breakCount, 0);
+    expect(tracker.isBreakPending, isFalse);
   });
 
-  testWidgets('changing the eye-break interval applies to the running interval', (
+  testWidgets('disabling reminders clears automatic pending breaks', (
     tester,
   ) async {
     final preferences = await PreferencesManager.create();
-    await preferences.setEyeBreakEveryMinutes(30);
-    var monotonicNow = Duration.zero;
     var breakCount = 0;
-    final tracker = ScreenTimeTracker(
-      preferences: preferences,
-      monotonicNow: () => monotonicNow,
-    );
+    final tracker = ScreenTimeTracker(preferences: preferences);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     final scope = tracker.watch(onBreakDue: () => breakCount++);
     addTearDown(() {
@@ -300,19 +371,103 @@ void main() {
       tracker.dispose();
     });
 
-    monotonicNow = const Duration(minutes: 14, seconds: 59);
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(breakCount, 0);
+    tracker.requestBreak();
+    expect(breakCount, 1);
+    expect(tracker.isBreakPending, isTrue);
 
-    // Settings are read on each tracker tick, so the new interval is effective
-    // for the interval already in progress rather than the next one only.
-    await preferences.setEyeBreakEveryMinutes(15);
-    monotonicNow = const Duration(minutes: 15);
-    await tester.pump(const Duration(milliseconds: 250));
+    await preferences.setEyeBreakEnabled(false);
+    tracker.onEyeBreakEnabledChanged(false);
+
+    expect(tracker.isBreakPending, isFalse);
+  });
+
+  testWidgets('disabling reminders preserves interrupted-session recovery', (
+    tester,
+  ) async {
+    final preferences = await PreferencesManager.create();
+    await preferences.setEyeBreakEnabled(false);
+    var breakCount = 0;
+    final tracker = ScreenTimeTracker(preferences: preferences);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final scope = tracker.watch(onBreakDue: () => breakCount++);
+    addTearDown(() {
+      scope.dispose();
+      tracker.dispose();
+    });
+
+    tracker.requestBreak(
+      origin: EyeBreakRequestOrigin.interruptedSessionRecovery,
+    );
+    final recoveryGeneration = tracker.breakGeneration;
+    // A later generic request must not downgrade the recovery obligation.
+    tracker.requestBreak();
+    tracker.onEyeBreakEnabledChanged(false);
 
     expect(breakCount, 1);
     expect(tracker.isBreakPending, isTrue);
+    expect(tracker.isBreakCurrent(recoveryGeneration), isTrue);
+
+    tracker.completeBreak();
+    expect(tracker.isBreakCurrent(recoveryGeneration), isFalse);
   });
+
+  testWidgets(
+    'an automatic break is retained after its owner persists a pause',
+    (tester) async {
+      final preferences = await PreferencesManager.create();
+      var breakCount = 0;
+      final tracker = ScreenTimeTracker(preferences: preferences);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final scope = tracker.watch(onBreakDue: () => breakCount++);
+      addTearDown(() {
+        scope.dispose();
+        tracker.dispose();
+      });
+
+      tracker.requestBreak();
+      expect(breakCount, 1);
+      await tracker.markPendingBreakAsInterruptedSessionRecovery();
+
+      await preferences.setEyeBreakEnabled(false);
+      tracker.onEyeBreakEnabledChanged(false);
+
+      expect(tracker.isBreakPending, isTrue);
+      expect(breakCount, 1);
+    },
+  );
+
+  testWidgets(
+    'changing the eye-break interval applies to the running interval',
+    (tester) async {
+      final preferences = await PreferencesManager.create();
+      await preferences.setEyeBreakEveryMinutes(30);
+      var monotonicNow = Duration.zero;
+      var breakCount = 0;
+      final tracker = ScreenTimeTracker(
+        preferences: preferences,
+        monotonicNow: () => monotonicNow,
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final scope = tracker.watch(onBreakDue: () => breakCount++);
+      addTearDown(() {
+        scope.dispose();
+        tracker.dispose();
+      });
+
+      monotonicNow = const Duration(minutes: 14, seconds: 59);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(breakCount, 0);
+
+      // Settings are read on each tracker tick, so the new interval is effective
+      // for the interval already in progress rather than the next one only.
+      await preferences.setEyeBreakEveryMinutes(15);
+      monotonicNow = const Duration(minutes: 15);
+      await tester.pump(const Duration(milliseconds: 250));
+
+      expect(breakCount, 1);
+      expect(tracker.isBreakPending, isTrue);
+    },
+  );
 
   testWidgets(
     'a pending break can be deferred and claimed after a modal closes',
@@ -357,9 +512,7 @@ void main() {
       onBreakDue: () => firstOwnerBreaks++,
     );
     firstOwner.dispose();
-    final secondOwner = tracker.watch(
-      onBreakDue: () => secondOwnerBreaks++,
-    );
+    final secondOwner = tracker.watch(onBreakDue: () => secondOwnerBreaks++);
     addTearDown(() {
       secondOwner.dispose();
       tracker.dispose();
@@ -374,42 +527,74 @@ void main() {
     expect(tracker.isBreakPending, isTrue);
   });
 
-  testWidgets('modal interaction pauses and resumes the same screen-time interval', (
-    tester,
-  ) async {
-    final preferences = await PreferencesManager.create();
-    var monotonicNow = Duration.zero;
-    var breakCount = 0;
-    final tracker = ScreenTimeTracker(
-      preferences: preferences,
-      monotonicNow: () => monotonicNow,
-    );
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    final scope = tracker.watch(onBreakDue: () => breakCount++);
-    addTearDown(() {
-      scope.dispose();
-      tracker.dispose();
-    });
+  testWidgets(
+    'an initially inactive scope can safely deactivate in its restored callback',
+    (tester) async {
+      final preferences = await PreferencesManager.create();
+      final tracker = ScreenTimeTracker(preferences: preferences);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
 
-    monotonicNow = const Duration(minutes: 10);
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(tracker.activeSeconds, 600);
+      tracker.requestBreak();
+      var callbackCount = 0;
+      late ScreenTimeScope scope;
+      scope = tracker.watch(
+        isActive: false,
+        onBreakDue: () {
+          callbackCount++;
+          scope.setActive(false);
+        },
+      );
+      addTearDown(() {
+        scope.dispose();
+        tracker.dispose();
+      });
 
-    // Mirrors ProjectScreen while TransactionSheet is open.
-    scope.setActive(false);
-    monotonicNow += const Duration(minutes: 30);
-    await tester.pump(const Duration(seconds: 1));
-    expect(tracker.activeSeconds, 600);
-    expect(breakCount, 0);
+      // Activation dispatches synchronously, but only after assignment above.
+      scope.setActive(true);
 
-    scope.setActive(true);
-    monotonicNow += const Duration(minutes: 9, seconds: 59);
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(breakCount, 0);
+      expect(callbackCount, 1);
+      expect(tracker.isBreakPending, isTrue);
+      expect(tracker.isTracking, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-    monotonicNow += const Duration(seconds: 1);
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(breakCount, 1);
-  });
+  testWidgets(
+    'modal interaction pauses and resumes the same screen-time interval',
+    (tester) async {
+      final preferences = await PreferencesManager.create();
+      var monotonicNow = Duration.zero;
+      var breakCount = 0;
+      final tracker = ScreenTimeTracker(
+        preferences: preferences,
+        monotonicNow: () => monotonicNow,
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final scope = tracker.watch(onBreakDue: () => breakCount++);
+      addTearDown(() {
+        scope.dispose();
+        tracker.dispose();
+      });
 
+      monotonicNow = const Duration(minutes: 10);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(tracker.activeSeconds, 600);
+
+      // Mirrors ProjectScreen while TransactionSheet is open.
+      scope.setActive(false);
+      monotonicNow += const Duration(minutes: 30);
+      await tester.pump(const Duration(seconds: 1));
+      expect(tracker.activeSeconds, 600);
+      expect(breakCount, 0);
+
+      scope.setActive(true);
+      monotonicNow += const Duration(minutes: 9, seconds: 59);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(breakCount, 0);
+
+      monotonicNow += const Duration(seconds: 1);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(breakCount, 1);
+    },
+  );
 }

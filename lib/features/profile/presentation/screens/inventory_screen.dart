@@ -4,13 +4,13 @@ import 'package:life_game/core/assets/app_assets.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/domain/inventory_catalog.dart';
-import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/widgets/app_card.dart';
 import 'package:life_game/core/widgets/app_content_width.dart';
 import 'package:life_game/core/widgets/app_svg_icon.dart';
 import 'package:life_game/features/profile/presentation/controllers/inventory_controller.dart';
+import 'package:life_game/features/profile/presentation/widgets/inventory_widgets.dart';
 
 class InventoryScreen extends StatefulWidget {
   const InventoryScreen({super.key});
@@ -20,10 +20,6 @@ class InventoryScreen extends StatefulWidget {
 }
 
 class _InventoryScreenState extends State<InventoryScreen> {
-  static const Color _darkScaffoldBg = Color(0xFF101114);
-  static const Color _darkTitleText = Color(0xFFF0ECE4);
-  static const Color _lightTitleText = Color(0xFF2E2922);
-
   int _tab = 0;
 
   String _skinArtwork(InventoryCatalogItem item) => switch (item.key) {
@@ -60,32 +56,21 @@ class _InventoryScreenState extends State<InventoryScreen> {
     final strings = AppStrings.instance;
     final controller = context.watch<InventoryController>();
     final palette = context.palette;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark ? _darkScaffoldBg : palette.background;
-    final panelBackground = isDark
-        ? AppColors.editorialCardDarkBackground
-        : AppColors.editorialCardLightBackground;
-    final panelBorder = isDark
-        ? AppColors.editorialCardDarkBorder
-        : AppColors.editorialCardLightBorder;
-    final selectedBorder = isDark
-        ? AppColors.darkChipSelectedBorder
-        : AppColors.lightChipSelectedBorder;
-    final accentGold = isDark
-        ? AppColors.businessMoneyDark
-        : AppColors.businessMoneyLight;
-    final textPrimary = isDark
-        ? const Color(0xFFEEEAE2)
-        : const Color(0xFF332E27);
-    final textMuted = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
+    final scaffoldBg = palette.background;
+    final panelBackground = context.palette.cardBackground;
+    final panelBorder = context.palette.cardBorder;
+    final selectedBorder = context.palette.chipSelectedBorder;
+    final accentGold = context.palette.moneyAccent;
+    final textPrimary = palette.textPrimary;
+    final textMuted = palette.textMuted;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final compactViewport = MediaQuery.sizeOf(context).width < 380;
-    final baseAspectRatio = compactViewport ? 0.92 : 1.08;
-    final inventoryAspectRatio =
-    (baseAspectRatio / textScale.clamp(1.0, 1.5))
-        .clamp(0.76, 1.08)
+    // Grid childAspectRatio is width / height. Inventory cards contain a
+    // visual, two independently wrapping text blocks, and AppCard padding;
+    // reserve a taller baseline so accessibility text has room to lay out.
+    final baseAspectRatio = compactViewport ? 0.70 : 0.96;
+    final inventoryAspectRatio = (baseAspectRatio / textScale.clamp(1.0, 1.5))
+        .clamp(0.48, 1.08)
         .toDouble();
     final items = switch (_tab) {
       0 => controller.skinItems,
@@ -106,7 +91,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             fontFamily: AppFontFamilies.brand,
             fontWeight: FontWeight.w700,
             fontSize: AppSizes.font(21, min: 19, max: 22),
-            color: isDark ? _darkTitleText : _lightTitleText,
+            color: palette.appBarTitle,
           ),
         ),
       ),
@@ -127,17 +112,17 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 runSpacing: AppSizes.s8,
                 alignment: WrapAlignment.start,
                 children: [
-                  _TabButton(
+                  InventoryTabButton(
                     label: strings.inventoryPieces,
                     selected: _tab == 0,
                     onTap: () => setState(() => _tab = 0),
                   ),
-                  _TabButton(
+                  InventoryTabButton(
                     label: strings.inventoryTitles,
                     selected: _tab == 1,
                     onTap: () => setState(() => _tab = 1),
                   ),
-                  _TabButton(
+                  InventoryTabButton(
                     label: strings.inventoryBadges,
                     selected: _tab == 2,
                     onTap: () => setState(() => _tab = 2),
@@ -151,11 +136,11 @@ class _InventoryScreenState extends State<InventoryScreen> {
               runSpacing: AppSizes.s6,
               alignment: WrapAlignment.start,
               children: [
-                _DeferredInventoryTab(
+                DeferredInventoryTab(
                   label: strings.inventoryBackgrounds,
                   status: strings.inventoryComingSoon,
                 ),
-                _DeferredInventoryTab(
+                DeferredInventoryTab(
                   label: strings.inventoryEffects,
                   status: strings.inventoryComingSoon,
                 ),
@@ -211,20 +196,20 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     radius: AppSizes.scale(16),
                     onTap: state.canSelect
                         ? () async {
-                      try {
-                        if (_tab == 0) {
-                          await controller.selectSkin(item.key);
-                        } else {
-                          await controller.selectTitle(item.key);
-                        }
-                      } catch (_) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(strings.saveFailed)),
-                          );
-                        }
-                      }
-                    }
+                            try {
+                              if (_tab == 0) {
+                                await controller.selectSkin(item.key);
+                              } else {
+                                await controller.selectTitle(item.key);
+                              }
+                            } catch (_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(strings.saveFailed)),
+                                );
+                              }
+                            }
+                          }
                         : null,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -239,28 +224,28 @@ class _InventoryScreenState extends State<InventoryScreen> {
                             ),
                           )
                         else
-                          _InventoryEmblem(
+                          InventoryEmblem(
                             selected: state.isSelected,
                             unlocked: state.isUnlocked,
                             child: Icon(
                               Icons.workspace_premium_outlined,
                               size: AppSizes.scale(30),
-                              color: state.isUnlocked
-                                  ? accentGold
-                                  : textMuted,
+                              color: state.isUnlocked ? accentGold : textMuted,
                             ),
                           ),
                         AppSizes.gapH10,
                         Text(
                           _name(strings, item),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(
-                            color: state.isUnlocked
-                                ? textPrimary
-                                : textMuted,
-                            fontWeight: FontWeight.w600,
-                          ),
+                                color: state.isUnlocked
+                                    ? textPrimary
+                                    : textMuted,
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
                         AppSizes.gapH4,
                         Text(
@@ -271,13 +256,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
                               : (_tab == 0 && !item.artworkReady)
                               ? strings.inventoryArtworkPending
                               : strings.inventoryChoose,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
-                            color: state.isUnlocked
-                                ? accentGold
-                                : textMuted,
-                          ),
+                                color: state.isUnlocked
+                                    ? accentGold
+                                    : textMuted,
+                              ),
                         ),
                       ],
                     ),
@@ -321,26 +308,31 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         AppSizes.gapH10,
                         Text(
                           _name(strings, item),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(
-                            color: state.isUnlocked
-                                ? textPrimary
-                                : textMuted,
-                            fontWeight: FontWeight.w600,
-                          ),
+                                color: state.isUnlocked
+                                    ? textPrimary
+                                    : textMuted,
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
                         AppSizes.gapH4,
                         Text(
                           state.isUnlocked
                               ? strings.achievementsUnlocked
                               : strings.inventoryLocked,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
-                            color: state.isUnlocked
-                                ? accentGold
-                                : textMuted,
-                          ),
+                                color: state.isUnlocked
+                                    ? accentGold
+                                    : textMuted,
+                              ),
                         ),
                       ],
                     ),
@@ -365,153 +357,6 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   ?.copyWith(color: textMuted),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _InventoryEmblem extends StatelessWidget {
-  const _InventoryEmblem({
-    required this.child,
-    required this.selected,
-    required this.unlocked,
-  });
-
-  final Widget child;
-  final bool selected;
-  final bool unlocked;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark
-        ? const Color(0xFF24251F)
-        : const Color(0xFFF0E9DD);
-    final selectedBorder = isDark
-        ? AppColors.darkChipSelectedBorder
-        : AppColors.lightChipSelectedBorder;
-    final idleBorder = isDark
-        ? const Color(0xFF303136)
-        : const Color(0xFFDED6CA);
-    return Container(
-      width: AppSizes.scale(62),
-      height: AppSizes.scale(62),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: bgColor,
-        border: Border.all(
-          color: selected ? selectedBorder : idleBorder,
-          width: selected ? AppSizes.borderWidthStrong : AppSizes.borderWidth,
-        ),
-      ),
-      alignment: Alignment.center,
-      child: Opacity(opacity: unlocked ? 1 : 0.30, child: child),
-    );
-  }
-}
-
-class _TabButton extends StatelessWidget {
-  const _TabButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  }) : enabled = true;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = selected
-        ? (isDark
-        ? AppColors.darkChipSelectedBackground
-        : AppColors.lightChipSelectedBackground)
-        : (isDark
-        ? AppColors.darkChipBackground
-        : AppColors.lightChipBackground);
-    final borderColor = selected
-        ? (isDark
-        ? AppColors.darkChipSelectedBorder
-        : AppColors.lightChipSelectedBorder)
-        : (isDark ? AppColors.darkChipBorder : AppColors.lightChipBorder);
-    final fgColor = selected
-        ? (isDark
-        ? AppColors.darkChipSelectedText
-        : AppColors.lightChipSelectedText)
-        : (isDark ? AppColors.darkChipText : AppColors.lightChipText);
-
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-          border: Border.all(color: borderColor, width: AppSizes.borderWidth),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-          onTap: enabled ? onTap : null,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppSizes.s14,
-              vertical: AppSizes.s8,
-            ),
-            child: Text(
-              label,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: enabled ? fgColor : AppColors.focusMutedDark,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DeferredInventoryTab extends StatelessWidget {
-  const _DeferredInventoryTab({required this.label, required this.status});
-
-  final String label;
-  final String status;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark
-        ? AppColors.editorialCardDarkBackground
-        : AppColors.editorialCardLightBackground;
-    final borderColor = isDark
-        ? AppColors.editorialCardDarkBorder
-        : AppColors.editorialCardLightBorder;
-    final mutedColor = isDark
-        ? const Color(0xFF969188)
-        : const Color(0xFF7F776B);
-    return Container(
-      padding: EdgeInsetsDirectional.fromSTEB(
-        AppSizes.s10,
-        AppSizes.s4,
-        AppSizes.s10,
-        AppSizes.s4,
-      ),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(AppSizes.radiusPill),
-        border: Border.all(color: borderColor),
-      ),
-      child: Text(
-        '$label · $status',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: mutedColor,
         ),
       ),
     );

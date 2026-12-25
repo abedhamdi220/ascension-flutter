@@ -21,6 +21,20 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.zoneFragmented,
     required this.zonePopcorn,
     required this.zoneCritical,
+    required this.cardBackground,
+    required this.cardBorder,
+    required this.moneyAccent,
+    required this.chipBackground,
+    required this.chipBorder,
+    required this.chipSelectedBackground,
+    required this.chipSelectedBorder,
+    required this.chipText,
+    required this.chipSelectedText,
+    required this.appBarTitle,
+    required this.textPrimary,
+    required this.textMuted,
+    required this.textMeta,
+    required this.textAccent,
   });
 
   final Color background;
@@ -43,6 +57,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color zoneFragmented;
   final Color zonePopcorn;
   final Color zoneCritical;
+
+  final Color cardBackground;
+  final Color cardBorder;
+  final Color moneyAccent;
+  final Color chipBackground;
+  final Color chipBorder;
+  final Color chipSelectedBackground;
+  final Color chipSelectedBorder;
+  final Color chipText;
+  final Color chipSelectedText;
+  final Color appBarTitle;
+  final Color textPrimary;
+  final Color textMuted;
+  final Color textMeta;
+  final Color textAccent;
 
   Color zoneColor(AttentionZoneEnum zone) => switch (zone) {
     AttentionZoneEnum.deepFocus => zoneDeepFocus,
@@ -71,6 +100,20 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? zoneFragmented,
     Color? zonePopcorn,
     Color? zoneCritical,
+    Color? cardBackground,
+    Color? cardBorder,
+    Color? moneyAccent,
+    Color? chipBackground,
+    Color? chipBorder,
+    Color? chipSelectedBackground,
+    Color? chipSelectedBorder,
+    Color? chipText,
+    Color? chipSelectedText,
+    Color? appBarTitle,
+    Color? textPrimary,
+    Color? textMuted,
+    Color? textMeta,
+    Color? textAccent,
   }) {
     return AppPalette(
       background: background ?? this.background,
@@ -90,6 +133,21 @@ class AppPalette extends ThemeExtension<AppPalette> {
       zoneFragmented: zoneFragmented ?? this.zoneFragmented,
       zonePopcorn: zonePopcorn ?? this.zonePopcorn,
       zoneCritical: zoneCritical ?? this.zoneCritical,
+      cardBackground: cardBackground ?? this.cardBackground,
+      cardBorder: cardBorder ?? this.cardBorder,
+      moneyAccent: moneyAccent ?? this.moneyAccent,
+      chipBackground: chipBackground ?? this.chipBackground,
+      chipBorder: chipBorder ?? this.chipBorder,
+      chipSelectedBackground:
+          chipSelectedBackground ?? this.chipSelectedBackground,
+      chipSelectedBorder: chipSelectedBorder ?? this.chipSelectedBorder,
+      chipText: chipText ?? this.chipText,
+      chipSelectedText: chipSelectedText ?? this.chipSelectedText,
+      appBarTitle: appBarTitle ?? this.appBarTitle,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textMuted: textMuted ?? this.textMuted,
+      textMeta: textMeta ?? this.textMeta,
+      textAccent: textAccent ?? this.textAccent,
     );
   }
 
@@ -100,77 +158,72 @@ class AppPalette extends ThemeExtension<AppPalette> {
   }
 }
 
-@immutable
-class AppProfessionPalette {
-  const AppProfessionPalette({
-    required this.heroGradient,
-    required this.heroBorder,
-    required this.emblemGradient,
-    required this.emblemBorder,
-    required this.accent,
-    required this.eyebrow,
-    required this.heroTitle,
-    required this.heroSubtitle,
-    required this.sectionTitle,
-    required this.muted,
-    required this.cardBackground,
-    required this.selectedCardBackground,
-    required this.cardBorder,
-    required this.selectedCardBorder,
-    required this.cardTitle,
-    required this.cardSubtitle,
-    required this.glyphBackground,
-    required this.glyphBorder,
-    required this.summaryBackground,
-    required this.summaryBorder,
-    required this.summaryText,
-    required this.selectedText,
-    required this.customBackground,
-    required this.customBorder,
-    required this.customText,
-    required this.actionBorder,
-    required this.actionShadow,
-    required this.selectionAccent,
-  });
-
-  final LinearGradient heroGradient;
-  final Color heroBorder;
-  final LinearGradient emblemGradient;
-  final Color emblemBorder;
-  final Color accent;
-  final Color eyebrow;
-  final Color heroTitle;
-  final Color heroSubtitle;
-  final Color sectionTitle;
-  final Color muted;
-  final Color cardBackground;
-  final Color selectedCardBackground;
-  final Color cardBorder;
-  final Color selectedCardBorder;
-  final Color cardTitle;
-  final Color cardSubtitle;
-  final Color glyphBackground;
-  final Color glyphBorder;
-  final Color summaryBackground;
-  final Color summaryBorder;
-  final Color summaryText;
-  final Color selectedText;
-  final Color customBackground;
-  final Color customBorder;
-  final Color customText;
-  final Color actionBorder;
-  final Color actionShadow;
-  final Color selectionAccent;
-}
-
 abstract final class AppColors {
   static const Color black = Color(0xFF000000);
   static const Color white = Color(0xFFFFFFFF);
+
+  // Centralized exact-value tokens migrated from existing screens.
+  static const Color color00000000 = Color(0x00000000);
+  static const Color color00C4A16A = Color(0x00c4a16a);
+  static const Color color08000000 = Color(0x08000000);
+  static const Color color08070A0D = Color(0x08070a0d);
+  static const Color color16070A0D = Color(0x16070a0d);
+  static const Color color18C4A16A = Color(0x18c4a16a);
+  static const Color color1AC69A4E = Color(0x1ac69a4e);
+  static const Color color22000000 = Color(0x22000000);
+  static const Color color22090A0B = Color(0x22090a0b);
+  static const Color color30070A0D = Color(0x30070a0d);
+  static const Color color44D4AF70 = Color(0x44d4af70);
+  static const Color color50070A0D = Color(0x50070a0d);
+  static const Color color55C69A4E = Color(0x55c69a4e);
+  static const Color color66000000 = Color(0x66000000);
+  static const Color color66D4AF70 = Color(0x66d4af70);
+  static const Color color70090A0B = Color(0x70090a0b);
+  static const Color colorAA000000 = Color(0xaa000000);
+  static const Color colorE608090B = Color(0xe608090b);
+  static const Color colorFF08090B = Color(0xff08090b);
+  static const Color colorFF0B0C0E = Color(0xff0b0c0e);
+  static const Color colorFF101114 = Color(0xff101114);
+  static const Color colorFF101216 = Color(0xff101216);
+  static const Color colorFF18191C = Color(0xff18191c);
+  static const Color colorFF1A1A1A = Color(0xff1a1a1a);
+  static const Color colorFF1D1E22 = Color(0xff1d1e22);
+  static const Color colorFF1E88E5 = Color(0xff1e88e5);
+  static const Color colorFF1F1F1F = Color(0xff1f1f1f);
+  static const Color colorFF201A0E = Color(0xff201a0e);
+  static const Color colorFF23262D = Color(0xff23262d);
+  static const Color colorFF39332A = Color(0xff39332a);
+  static const Color colorFF3C3325 = Color(0xff3c3325);
+  static const Color colorFF3FA34D = Color(0xff3fa34d);
+  static const Color colorFF4CAF50 = Color(0xff4caf50);
+  static const Color colorFF8A6837 = Color(0xff8a6837);
+  static const Color colorFF8E24AA = Color(0xff8e24aa);
+  static const Color colorFF9EA2AA = Color(0xff9ea2aa);
+  static const Color colorFFA98B59 = Color(0xffa98b59);
+  static const Color colorFFB08B52 = Color(0xffb08b52);
+  static const Color colorFFB8AA8D = Color(0xffb8aa8d);
+  static const Color colorFFB98741 = Color(0xffb98741);
+  static const Color colorFFC39B5C = Color(0xffc39b5c);
+  static const Color colorFFD2C5A9 = Color(0xffd2c5a9);
+  static const Color colorFFD4AF70 = Color(0xffd4af70);
+  static const Color colorFFDCD5C9 = Color(0xffdcd5c9);
+  static const Color colorFFDED3C0 = Color(0xffded3c0);
+  static const Color colorFFE2C27D = Color(0xffe2c27d);
+  static const Color colorFFE53935 = Color(0xffe53935);
+  static const Color colorFFE6DED2 = Color(0xffe6ded2);
+  static const Color colorFFE8D5AD = Color(0xffe8d5ad);
+  static const Color colorFFF0E8DA = Color(0xfff0e8da);
+  static const Color colorFFF2ECE2 = Color(0xfff2ece2);
+  static const Color colorFFF3F1EC = Color(0xfff3f1ec);
+  static const Color colorFFF5A623 = Color(0xfff5a623);
+  static const Color colorFFF6C930 = Color(0xfff6c930);
+  static const Color colorFFF6F0E6 = Color(0xfff6f0e6);
+  static const Color colorFFF7F3EC = Color(0xfff7f3ec);
+  static const Color colorFFFB8C00 = Color(0xfffb8c00);
   static const Color appBarDarkBorderHighlight = Color(0x08FFFFFF);
   static const Color chessPieceShadow = Color(0x99000000);
   static const Color chessPieceGoldHighlight = Color(0x73D6A94B);
   static const Color skillSessionScrim = Color(0x4D000000);
-  static const Color professionSelectionGlow = Color(0x18C7A46D);
   static const Color planDarkBorder = Color(0xFF2C2D34);
   static const Color planHeroDarkOverlayEnd = Color(0xFF20180B);
   static const Color planTaskDarkSurface = Color(0xFF242326);
@@ -179,8 +232,6 @@ abstract final class AppColors {
   static const Color planTaskLightBorder = Color(0xFFD8CDBB);
   static const Color planTaskDarkMuted = Color(0xFFAAA08E);
   static const Color planTaskLightMuted = Color(0xFF786F61);
-  static const Color splashShadow = Color(0x77000000);
-  static const Color splashAccent = Color(0xFFB8955B);
 
   static const Color navigationDarkBackground = Color(0xF2101114);
   static const Color navigationDarkBorder = Color(0xFF2E2F33);
@@ -208,7 +259,6 @@ abstract final class AppColors {
   static const Color homeHeroProgressTrack = Color(0x24FFFFFF);
   static const Color homeHeroProgressStart = Color(0xFFF5DB8A);
   static const Color homeHeroProgressEnd = Color(0xFFB8892B);
-
 
   static const Color editorialCardDarkBackground = Color(0xFF17181B);
   static const Color editorialCardDarkBorder = Color(0xFF2C2D31);
@@ -244,11 +294,6 @@ abstract final class AppColors {
   static const Color businessProgressLightTrack = Color(0xFFE4DAC6);
   static const Color businessProgressStart = Color(0xFF927145);
   static const Color businessProgressEnd = Color(0xFFD1B277);
-
-  static const Color foundationIntroAccentDark = Color(0xFFB99A67);
-  static const Color foundationIntroAccentLight = Color(0xFFB99A67);
-  static const Color foundationIntroTitleDark = Color(0xFFEFE4D0);
-  static const Color foundationIntroTitleLight = Color(0xFF30291F);
   static const Color foundationIntroMetaDark = Color(0xFF928D84);
   static const Color foundationIntroMetaLight = Color(0xFF7C7160);
   static const Color foundationSectionTitleDark = Color(0xFFEEE9DF);
@@ -265,53 +310,7 @@ abstract final class AppColors {
   static const Color foundationBannerEyebrow = Color(0xFFD2B47D);
   static const Color foundationBannerTitle = Color(0xFFF4EFE5);
   static const Color foundationBannerSubtitle = Color(0xFFC2B8A7);
-
-  static const Color foundationSummaryDarkStart = Color(0xFF111316);
-  static const Color foundationSummaryDarkMiddle = Color(0xFF1A1A1C);
-  static const Color foundationSummaryDarkEnd = Color(0xFF282219);
-  static const Color foundationSummaryDarkBorder = Color(0xFF3B3A35);
-  static const Color foundationSummaryDarkMarkBackground = Color(0xFF24251F);
-  static const Color foundationSummaryDarkMarkBorder = Color(0xFF665638);
-  static const Color foundationSummaryDarkMarkColor = Color(0xFFD7B779);
-  static const Color foundationSummaryDarkEyebrow = Color(0xFFB99A67);
-  static const Color foundationSummaryDarkLevel = Color(0xFFE6D5B3);
-  static const Color foundationSummaryDarkProgressText = Color(0xFFDCCB9E);
-  static const Color foundationSummaryProgressTrack = Color(0x24FFFFFF);
-  static const Color foundationSummaryProgressStart = Color(0xFFB8892B);
-  static const Color foundationSummaryProgressEnd = Color(0xFFF1D889);
-
-  static const Color foundationSummaryLightStart = Color(0xFF38342D);
-  static const Color foundationSummaryLightMiddle = Color(0xFF514638);
-  static const Color foundationSummaryLightEnd = Color(0xFF6A5738);
-  static const Color foundationSummaryLightBorder = Color(0xFF88724E);
-  static const Color foundationSummaryLightMarkBackground = Color(0xFF504536);
-  static const Color foundationSummaryLightMarkBorder = Color(0xFF9B8052);
-  static const Color foundationSummaryLightMarkColor = Color(0xFFE8D09E);
-  static const Color foundationSummaryLightEyebrow = Color(0xFFE5CC97);
-  static const Color foundationSummaryLightLevel = Color(0xFFF0DCA9);
-  static const Color foundationSummaryLightProgressText = Color(0xFFDCCB9E);
-
-  static const Color foundationSkillDarkBackground = Color(0xFF17181B);
-  static const Color foundationSkillDarkBorder = Color(0xFF2E2F33);
-  static const Color foundationSkillDarkTitle = Color(0xFFEDE8DF);
-  static const Color foundationSkillDarkMeta = Color(0xFF8E897F);
-  static const Color foundationSkillDarkPoints = Color(0xFFCDAF78);
-  static const Color foundationSkillDarkIconBackground = Color(0xFF24251F);
-  static const Color foundationSkillDarkIconBorder = Color(0xFF514735);
   static const Color foundationSkillDarkIcon = Color(0xFFC9A86D);
-  static const Color foundationSkillDarkTrack = Color(0xFF303136);
-  static const Color foundationSkillDarkProgressStart = Color(0xFF927145);
-  static const Color foundationSkillDarkProgressEnd = Color(0xFFD1B277);
-
-  static const Color foundationSkillLightBackground = Color(0xFFFBF8F2);
-  static const Color foundationSkillLightBorder = Color(0xFFDED6CA);
-  static const Color foundationSkillLightTitle = Color(0xFF332D25);
-  static const Color foundationSkillLightMeta = Color(0xFF80776B);
-  static const Color foundationSkillLightPoints = Color(0xFFC69A4E);
-  static const Color foundationSkillLightIconBackground = Color(0xFFF0E9DD);
-  static const Color foundationSkillLightIconBorder = Color(0xFFD7C9B6);
-  static const Color foundationSkillLightIcon = Color(0xFF8F6C3B);
-  static const Color foundationSkillLightTrack = Color(0xFFDED7CB);
   static const Color foundationSkillLightProgressStart = Color(0xFF9A7441);
   static const Color foundationSkillLightProgressEnd = Color(0xFFC6A36B);
 
@@ -385,12 +384,6 @@ abstract final class AppColors {
   static const Color skillDetailActionLightText = Color(0xFF241B0F);
 
   static const Color foundationAddDarkBackground = Color(0xFF17191A);
-  static const Color foundationAddDarkBorder = Color(0xFF63533A);
-  static const Color foundationAddDarkText = Color(0xFFC5A36D);
-  static const Color foundationAddLightBackground = Color(0xFFF7F1E7);
-  static const Color foundationAddLightBorder = Color(0xFFCDBA9B);
-  static const Color foundationAddLightText = Color(0xFF8C693A);
-
   static const Color homeFocusDarkStart = Color(0xFF151B19);
   static const Color homeFocusDarkEnd = Color(0xFF171A19);
   static const Color homeFocusDarkBorder = Color(0xFF315746);
@@ -419,19 +412,26 @@ abstract final class AppColors {
   static const Color homeStatsLightRing = Color(0xFFAA8249);
   static const Color homeStatsLightRingTrack = Color(0xFFDED7CB);
 
-
-  static const Color focusPanelDarkBackground = Color(0xFF17181B);
-  static const Color focusPanelDarkBorder = Color(0xFF2C2D31);
-  static const Color focusPanelDarkForeground = Color(0xFFEEEAE2);
-  static const Color focusPanelLightBackground = Color(0xFFFBF8F2);
-  static const Color focusPanelLightBorder = Color(0xFFDED6CA);
-  static const Color focusPanelLightForeground = Color(0xFF2E2922);
-  static const Color focusMutedDark = Color(0xFF969188);
-  static const Color focusMutedLight = Color(0xFF7F776B);
+  // Shared semantic surface tokens. Legacy focus-prefixed aliases below
+  // remain temporarily to keep older call sites and downstream consumers compatible.
+  static const Color surfacePanelDarkBackground = Color(0xFF17181B);
+  static const Color focusPanelDarkBackground = surfacePanelDarkBackground;
+  static const Color surfacePanelDarkBorder = Color(0xFF2C2D31);
+  static const Color focusPanelDarkBorder = surfacePanelDarkBorder;
+  static const Color surfacePanelDarkForeground = Color(0xFFEEEAE2);
+  static const Color focusPanelDarkForeground = surfacePanelDarkForeground;
+  static const Color surfacePanelLightBackground = Color(0xFFFBF8F2);
+  static const Color focusPanelLightBackground = surfacePanelLightBackground;
+  static const Color surfacePanelLightBorder = Color(0xFFDED6CA);
+  static const Color focusPanelLightBorder = surfacePanelLightBorder;
+  static const Color surfacePanelLightForeground = Color(0xFF2E2922);
+  static const Color focusPanelLightForeground = surfacePanelLightForeground;
+  static const Color textMutedDark = Color(0xFF969188);
+  static const Color focusMutedDark = textMutedDark;
+  static const Color textMutedLight = Color(0xFF7F776B);
+  static const Color focusMutedLight = textMutedLight;
   static const Color focusDangerDark = Color(0xFFD36B61);
   static const Color focusDangerLight = Color(0xFFB5473A);
-  static const Color focusAccentDark = Color(0xFFC5A36D);
-  static const Color focusAccentLight = Color(0xFF936D38);
   static const Color focusSpendRingProgressDark = Color(0xFFD4AF37);
   static const Color focusSpendRingBorderDark = Color(0xFF80643B);
   static const Color focusSpendRingBorderLight = Color(0xFFA58757);
@@ -496,25 +496,17 @@ abstract final class AppColors {
   static const Color focusSchulteHeaderLightForeground = Color(0xFF2E2922);
   static const Color focusSchulteHeaderLightBorder = Color(0xFFD9D0C3);
   static const Color focusSchulteHeaderArrow = Color(0xFFC7A46D);
-  static const Color focusSchulteCellDarkBackground = Color(0xFF18191D);
-  static const Color focusSchulteCellDarkBorder = Color(0xFF303137);
   static const Color focusSchulteCellDarkForeground = Color(0xFFE8E2D8);
-  static const Color focusSchulteCellDarkActive = Color(0xFFC4A16A);
-  static const Color focusSchulteCellDarkActiveHalo = Color(0x1DC4A16A);
-  static const Color focusSchulteCellLightBackground = Color(0xFFFBF8F2);
-  static const Color focusSchulteCellLightBorder = Color(0xFFD9D0C3);
-  static const Color focusSchulteCellLightForeground = Color(0xFF40382D);
-  static const Color focusSchulteCellLightActive = Color(0xFFB98A43);
-  static const Color focusSchulteCellLightActiveHalo = Color(0x20B98A43);
-  static const Color focusSchulteStatDarkForeground = Color(0xFFEEEAE2);
-  static const Color focusSchulteStatLightForeground = Color(0xFF2E2922);
-  static const Color focusSchulteStatDarkHighlight = Color(0xFFC4A16A);
-  static const Color focusSchulteStatLightHighlight = Color(0xFFB98A43);
-  static const Color focusSchulteStatDarkAccent = Color(0xFFC5A36D);
-  static const Color focusSchulteStatLightAccent = Color(0xFF936D38);
-  static const Color focusSchulteStatDarkShadow = Color(0x33000000);
-  static const Color focusSchulteStatLightShadow = Color(0x0B40321D);
-
+  static const Color textPrimaryDark = Color(0xFFEEEAE2);
+  static const Color focusSchulteStatDarkForeground = textPrimaryDark;
+  static const Color textPrimaryLight = Color(0xFF2E2922);
+  static const Color focusSchulteStatLightForeground = textPrimaryLight;
+  static const Color textAccentLight = Color(0xFF936D38);
+  static const Color focusSchulteStatLightAccent = textAccentLight;
+  static const Color cardShadowDark = Color(0x33000000);
+  static const Color focusSchulteStatDarkShadow = cardShadowDark;
+  static const Color cardShadowLight = Color(0x0B40321D);
+  static const Color focusSchulteStatLightShadow = cardShadowLight;
 
   static final AppPalette onboardingLight = light.copyWith(
     background: const Color(0xFFF3EDE2),
@@ -562,67 +554,26 @@ abstract final class AppColors {
         colors: [Color(0xFFF4EFE6), Color(0xFFE9E2D7)],
       );
 
-  static const Color onboardingLightCycleSelectedBackground =
-      Color(0xFFE7D7B9);
-  static const Color onboardingDarkCycleSelectedBackground =
-      Color(0xFF332B1D);
+  static const Color onboardingLightCycleSelectedBackground = Color(0xFFE7D7B9);
+  static const Color onboardingDarkCycleSelectedBackground = Color(0xFF332B1D);
   static const Color onboardingLightCycleBackground = Color(0xFFEEE8DE);
   static const Color onboardingDarkCycleBackground = Color(0xFF222328);
   static const Color onboardingLightCycleSelectedBorder = Color(0xFFC5A36D);
   static const Color onboardingDarkCycleSelectedBorder = Color(0xFF866B42);
   static const Color onboardingLightCycleBorder = Color(0xFFDDD3C5);
   static const Color onboardingDarkCycleBorder = Color(0xFF37383D);
-  static const Color onboardingLightCycleSelectedForeground =
-      Color(0xFF4E3A1D);
-  static const Color onboardingDarkCycleSelectedForeground =
-      Color(0xFFE5C88F);
+  static const Color onboardingLightCycleSelectedForeground = Color(0xFF4E3A1D);
+  static const Color onboardingDarkCycleSelectedForeground = Color(0xFFE5C88F);
   static const Color onboardingLightCycleForeground = Color(0xFF5F5548);
   static const Color onboardingDarkCycleForeground = Color(0xFFBDB7AC);
 
-
   static const Color skillDetailXpText = Color(0xFFD5C5A4);
+  static const Color profileCoverTopScrim = Color(0x88090A0B);
   static const Color lightPageBackgroundStart = Color(0xFFF4EFE6);
   static const Color lightPageBackgroundEnd = Color(0xFFE9E2D7);
-  static const Color foundationSummaryOverlay = Color(0x6608090B);
 
-  static const Color professionOverviewHeroDarkTitle = Color(0xFFF0E7D8);
-  static const Color professionOverviewHeroLightTitle = Color(0xFF30291F);
-  static const Color professionOverviewHeroDarkBorder = Color(0xFF36363A);
-  static const Color professionOverviewHeroLightBorder = Color(0xFFCFC1AA);
-  static const Color professionOverviewHeroLightBackground = Color(0xFFF3EDE2);
-  static const LinearGradient professionOverviewHeroDarkGradient =
-      LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Color(0xFF101114),
-          Color(0xFF1B1B1C),
-          Color(0xFF2A241A),
-        ],
-      );
-  static const Color professionOverviewHeroIconBackground = Color(0xFF24251F);
-  static const Color professionOverviewHeroIconBorder = Color(0xFF4D4637);
-  static const Color professionOverviewHeroIconColor = Color(0xFFC9A56B);
   // Dark and light text variants preserve contrast on both hero surfaces.
   static const Color professionOverviewHeroEyebrow = Color(0xFFD8B66A);
-  static const Color professionOverviewHeroLightEyebrow = Color(0xFF765B35);
-  static const Color professionOverviewHeroSubtitle = Color(0xFFC6B994);
-  static const Color professionOverviewHeroLightSubtitle = Color(0xFF6F6558);
-  static const Color professionOverviewRingBorder = Color(0xFF514735);
-  static const Color professionOverviewRingHalo = Color(0x20C9A56B);
-  static const Color professionOverviewRingColor = Color(0xFFC9A56B);
-  static const Color professionOverviewRingTrack = Color(0xFF303136);
-  static const Color professionOverviewRingCenter = Color(0xFF191A1C);
-  static const Color professionOverviewRingText = Color(0xFFE6D5B3);
-
-  static const Color professionGroupDarkBackground = Color(0xFF17181B);
-  static const Color professionGroupLightBackground = Color(0xFFFBF8F2);
-  static const Color professionGroupDarkBorder = Color(0xFF2E2F33);
-  static const Color professionGroupLightBorder = Color(0xFFDED6CA);
-  static const Color professionGroupDarkTitle = Color(0xFFEDE8DF);
-  static const Color professionGroupLightTitle = Color(0xFF332D25);
-  static const Color professionGroupDarkMeta = Color(0xFF918B81);
-  static const Color professionGroupLightMeta = Color(0xFF6F6558);
 
   static const Color professionSkillDarkBackground = Color(0xFF17181B);
   static const Color professionSkillLightBackground = Color(0xFFFBF8F2);
@@ -650,11 +601,7 @@ abstract final class AppColors {
   static const LinearGradient skillTreeHeroDarkGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF111316),
-      Color(0xFF1A1A1C),
-      Color(0xFF282219),
-    ],
+    colors: [Color(0xFF111316), Color(0xFF1A1A1C), Color(0xFF282219)],
   );
   static const Color skillTreeHeroLightBackground = Color(0xFFFBF8F2);
   static const Color skillTreeHeroDarkBorder = Color(0xFF3B3A35);
@@ -692,93 +639,6 @@ abstract final class AppColors {
   static const Color skillTreeNodeDarkSubtitle = Color(0xFF918B81);
   static const Color skillTreeNodeLightSubtitle = Color(0xFF6F6558);
 
-  static const AppProfessionPalette professionDark = AppProfessionPalette(
-    heroGradient: LinearGradient(
-      begin: Alignment.centerLeft,
-      end: Alignment.centerRight,
-      colors: [
-        Color(0xFF101114),
-        Color(0xFF1B1B1C),
-        Color(0xFF2A241A),
-      ],
-    ),
-    heroBorder: Color(0xFF36363A),
-    emblemGradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xFF2A261E), Color(0xFF191A1B)],
-    ),
-    emblemBorder: Color(0xFF8B7046),
-    accent: Color(0xFFC9A56B),
-    eyebrow: Color(0xFFD8B66A),
-    heroTitle: Color(0xFFF0E7D8),
-    heroSubtitle: Color(0xFFC6B994),
-    sectionTitle: Color(0xFFEDE8DF),
-    muted: Color(0xFF918B81),
-    cardBackground: Color(0xFF17181B),
-    selectedCardBackground: Color(0xFF1F1D19),
-    cardBorder: Color(0xFF2F3034),
-    selectedCardBorder: Color(0xFFB8955B),
-    cardTitle: Color(0xFFECE7DE),
-    cardSubtitle: Color(0xFF918B81),
-    glyphBackground: Color(0xFF24251F),
-    glyphBorder: Color(0xFF4D4637),
-    summaryBackground: Color(0xFF191A1C),
-    summaryBorder: Color(0xFF34353A),
-    summaryText: Color(0xFFAFA89C),
-    selectedText: Color(0xFFD2B47C),
-    customBackground: Color(0xFF17191A),
-    customBorder: Color(0xFF63533A),
-    customText: Color(0xFFC5A36D),
-    actionBorder: Color(0xFFE4C98E),
-    actionShadow: Color(0x55000000),
-    selectionAccent: Color(0xFFD8B66A),
-  );
-
-  static const AppProfessionPalette professionLight = AppProfessionPalette(
-    // The picker Hero intentionally remains cinematic in both app themes.
-    heroGradient: LinearGradient(
-      begin: Alignment.centerLeft,
-      end: Alignment.centerRight,
-      colors: [
-        Color(0xFF464038),
-        Color(0xFF5C5143),
-        Color(0xFF756044),
-      ],
-    ),
-    heroBorder: Color(0xFF9C8660),
-    emblemGradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xFF2A261E), Color(0xFF191A1B)],
-    ),
-    emblemBorder: Color(0xFF8B7046),
-    accent: Color(0xFFC9A56B),
-    eyebrow: Color(0xFFD8B66A),
-    heroTitle: Color(0xFFF0E7D8),
-    heroSubtitle: Color(0xFFC6B994),
-    sectionTitle: Color(0xFF30291F),
-    muted: Color(0xFF80776B),
-    cardBackground: Color(0xFFFBF8F2),
-    selectedCardBackground: Color(0xFFF1E9DC),
-    cardBorder: Color(0xFFDED6CA),
-    selectedCardBorder: Color(0xFFB98A43),
-    cardTitle: Color(0xFF332D25),
-    cardSubtitle: Color(0xFF80776B),
-    glyphBackground: Color(0xFFF0E9DD),
-    glyphBorder: Color(0xFFD7C9B6),
-    summaryBackground: Color(0xFFF1E9DC),
-    summaryBorder: Color(0xFFD8C9B4),
-    summaryText: Color(0xFF655744),
-    selectedText: Color(0xFF8C693A),
-    customBackground: Color(0xFFF7F1E7),
-    customBorder: Color(0xFFCDBA9B),
-    customText: Color(0xFF8C693A),
-    actionBorder: Color(0xFFC5A36D),
-    actionShadow: Color(0x1A40321D),
-    selectionAccent: Color(0xFF8A6837),
-  );
-
   static const AppPalette dark = AppPalette(
     background: Color(0xFF101114),
     surface: Color(0xFF1C1D22),
@@ -801,6 +661,20 @@ abstract final class AppColors {
     zoneFragmented: Color(0xFFE8943F),
     zonePopcorn: Color(0xFFD9534F),
     zoneCritical: Color(0xFF8E2B2B),
+    cardBackground: AppColors.editorialCardDarkBackground,
+    cardBorder: AppColors.editorialCardDarkBorder,
+    moneyAccent: AppColors.businessMoneyDark,
+    chipBackground: AppColors.darkChipBackground,
+    chipBorder: AppColors.darkChipBorder,
+    chipSelectedBackground: AppColors.darkChipSelectedBackground,
+    chipSelectedBorder: AppColors.darkChipSelectedBorder,
+    chipText: AppColors.darkChipText,
+    chipSelectedText: AppColors.darkChipSelectedText,
+    appBarTitle: AppColors.focusSchulteHeaderDarkForeground,
+    textPrimary: AppColors.textPrimaryDark,
+    textMuted: AppColors.textMutedDark,
+    textMeta: AppColors.foundationIntroMetaDark,
+    textAccent: AppColors.onboardingLightCycleSelectedBorder,
   );
 
   static const AppPalette light = AppPalette(
@@ -825,17 +699,19 @@ abstract final class AppColors {
     zoneFragmented: Color(0xFFD9822B),
     zonePopcorn: Color(0xFFB5473A),
     zoneCritical: Color(0xFF7A2020),
+    cardBackground: AppColors.editorialCardLightBackground,
+    cardBorder: AppColors.editorialCardLightBorder,
+    moneyAccent: AppColors.businessMoneyLight,
+    chipBackground: AppColors.lightChipBackground,
+    chipBorder: AppColors.lightChipBorder,
+    chipSelectedBackground: AppColors.lightChipSelectedBackground,
+    chipSelectedBorder: AppColors.lightChipSelectedBorder,
+    chipText: AppColors.lightChipText,
+    chipSelectedText: AppColors.lightChipSelectedText,
+    appBarTitle: AppColors.textPrimaryLight,
+    textPrimary: AppColors.skillTreeHeroLightTitle,
+    textMuted: AppColors.textMutedLight,
+    textMeta: AppColors.foundationIntroMetaLight,
+    textAccent: AppColors.textAccentLight,
   );
-
-  static const Color strobeRed = Color(0xFFD9534F);
-  static const Color strobeBlue = Color(0xFF6C9BF2);
-  static const Color strobeGreen = Color(0xFF36B879);
-  static const Color strobeYellow = Color(0xFFF2D14B);
-
-  static const List<Color> strobeInks = [
-    strobeRed,
-    strobeBlue,
-    strobeGreen,
-    strobeYellow,
-  ];
 }

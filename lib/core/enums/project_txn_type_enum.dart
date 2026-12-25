@@ -1,4 +1,3 @@
-
 enum ProjectTxnTypeEnum {
   promote,
   purchase,

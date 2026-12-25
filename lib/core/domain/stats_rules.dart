@@ -203,7 +203,7 @@ abstract final class StatsRules {
           completedGoals++;
         }
       } on RangeError {
-
+        // Ignore malformed persisted timestamps; this report skips that record.
       }
     }
 

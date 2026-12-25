@@ -1,7 +1,6 @@
 import 'package:hive_ce/hive.dart';
 import 'package:life_game/core/models/project_model.dart';
 
-
 class ProjectRepository {
   ProjectRepository(this._box);
 
@@ -17,7 +16,6 @@ class ProjectRepository {
   }
 
   ProjectModel? getById(String id) => _box.get(id);
-
 
   Future<void> save(ProjectModel project) {
     if (project.id.trim().isEmpty) {
@@ -46,7 +44,6 @@ class ProjectRepository {
     }
     return _box.put(project.id, project);
   }
-
 
   Stream<void> watchChanges() => _box.watch().map<void>((_) {});
 }

@@ -4,7 +4,6 @@ import 'package:life_game/core/constants/economy_config.dart';
 import 'package:life_game/core/domain/attention_rules.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 
-
 class AttentionBar extends StatelessWidget {
   const AttentionBar({
     required this.value,
@@ -52,8 +51,8 @@ class AttentionBar extends StatelessWidget {
               .toDouble();
           final resolvedMarkerHeight = markerHeight ?? constraints.maxHeight;
           final resolvedMarkerWidth = markerWidth ?? AppSizes.s4;
-          final resolvedMarkerTop = markerTop ??
-              (constraints.maxHeight - resolvedMarkerHeight) / 2;
+          final resolvedMarkerTop =
+              markerTop ?? (constraints.maxHeight - resolvedMarkerHeight) / 2;
           final segments = Row(
             textDirection: TextDirection.rtl,
             crossAxisAlignment: CrossAxisAlignment.stretch,

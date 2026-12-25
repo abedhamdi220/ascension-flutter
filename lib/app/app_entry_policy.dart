@@ -1,7 +1,6 @@
 import 'package:life_game/core/domain/age_calculator.dart';
 import 'package:life_game/core/models/profile_model.dart';
 
-
 enum AppEntryDestination { splash, onboarding, main }
 
 abstract final class AppEntryPolicy {

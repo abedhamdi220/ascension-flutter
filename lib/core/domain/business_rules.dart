@@ -101,14 +101,12 @@ abstract final class BusinessRules {
     ProjectModel project,
     Iterable<ProjectTxnModel> transactions,
   ) {
-
     final projectTransactions = transactions.where(
       (transaction) => transaction.projectId == project.id,
     );
     final metrics = metricsForProjects([project], projectTransactions);
     return metrics[project.id]!;
   }
-
 
   static Map<String, BusinessProjectMetrics> metricsForProjects(
     Iterable<ProjectModel> projects,
@@ -187,7 +185,6 @@ abstract final class BusinessRules {
           break;
       }
     }
-
 
     final runningBalances = <String, int>{
       for (final project in projectList) project.id: project.initialBudgetCents,
@@ -364,6 +361,8 @@ abstract final class BusinessRules {
     final currentThreshold = customersRequiredForLevelIndex(levelIndex);
     final bandSize = customersForLevelBand(levelIndex);
     if (bandSize <= 0) return 1.0;
-    return ((customers - currentThreshold) / bandSize).clamp(0.0, 1.0).toDouble();
+    return ((customers - currentThreshold) / bandSize)
+        .clamp(0.0, 1.0)
+        .toDouble();
   }
 }

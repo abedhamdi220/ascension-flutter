@@ -110,15 +110,41 @@ Celebration overlays (`LevelUpOverlay`, `GoalCompleteOverlay`) and time-sensitiv
 
 - **Dark Palette:** Deep obsidian surfaces (`#0B0C0E`, `#101114`, `#17181B`) with restrained warm gold accents (`#C5A36D`, `#E5C88F`).
 - **Light Palette:** Warm ivory surfaces (`#F4EFE6`, `#FBF8F2`) with bronze-gold accents (`#936D38`).
-- **Typography:** `IBM Plex Sans Arabic` for UI copy and `Playfair Display` for editorial headlines.
+- **Typography:** `IBM Plex Sans` for UI copy and `Playfair Display` for editorial headlines.
 
 ---
 
-## 8. Testing
+## 8. Foundation Feature Boundaries
+
+Foundation presentation is organized under `lib/features/foundation/presentation/`:
+
+- `screens/` composes the page and coordinates user actions.
+- `widgets/` contains the Foundation header, summary card, skill card, and add-skill surfaces.
+- `theme/foundation_palette.dart` owns colors used only by Foundation presentation.
+- `controllers/foundation_controller.dart` owns Foundation mutations and observes the shared skill/points repositories.
+
+The shared `FoundationSkills` preset catalog remains in Core because seeding, session handling, Settings, and Skills also depend on its stable keys. Shared visual tokens stay in `AppColors` while they are consumed by multiple features; moving a token into a feature palette must not make another feature depend on that feature's presentation layer.
+
+## 9. Profession Feature Boundaries
+
+Profession is organized under `lib/features/profession/`:
+
+- `domain/profession_presets.dart` owns Profession-only preset definitions and stable preset keys.
+- `application/services/profession_preset_tree_service.dart` creates or recovers the preset tree. The caller (`ProfessionController`) serializes mutations so recovery cannot race with user edits.
+- `presentation/controllers/profession_controller.dart` remains the public state/mutation facade used by Profession and other features. Its public API and deletion guards remain stable.
+- `presentation/screens/` contains the picker, Profession overview, and skill-tree route composition.
+- `presentation/widgets/` contains the picker, overview, characteristic, skill, and tree UI components.
+- `presentation/theme/` contains Profession-owned palettes. Tokens consumed by other features remain in `AppColors`.
+
+`CharacteristicRules` and `SkillTreeRules` remain in Core because they are shared by more than one feature. Profession presentation must not become a dependency of another feature merely to reuse colors or widgets.
+
+---
+
+## 10. Testing
 
 The repository includes an automated test suite under `test/`:
 - **`test/architecture_test.dart`** — verifies architectural boundaries.
 - **`test/core/domain/`** — unit tests for progression curves and business rules.
 - **`test/core/services/`** — concurrency, session recovery, migration, and overlay queue tests.
 - **`test/core/theme/` & `test/core/widgets/`** — accessibility, lifecycle, and widget tests.
-- **`test/features/`** — controller and feature behavior tests (Eye Break, Focus, Plan, Profile, Report, Skills, Business).
+- **`test/features/`** — controller and feature behavior tests (Foundation, Profession, Eye Break, Focus, Plan, Profile, Report, Skills, Business).

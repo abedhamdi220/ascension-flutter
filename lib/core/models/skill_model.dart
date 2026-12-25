@@ -4,7 +4,6 @@ import 'package:life_game/core/enums/skill_kind_enum.dart';
 
 part 'skill_model.g.dart';
 
-
 @HiveType(typeId: HiveTypeIds.skill)
 class SkillModel {
   const SkillModel({

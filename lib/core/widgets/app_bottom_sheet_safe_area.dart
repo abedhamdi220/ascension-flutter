@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 
-
 class AppBottomSheetSafeArea extends StatelessWidget {
   const AppBottomSheetSafeArea({required this.child, super.key});
 

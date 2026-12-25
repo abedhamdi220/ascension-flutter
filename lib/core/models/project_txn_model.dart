@@ -1,6 +1,5 @@
 import 'package:life_game/core/enums/project_txn_type_enum.dart';
 
-
 class ProjectTxnModel {
   const ProjectTxnModel({
     required this.id,

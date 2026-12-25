@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:life_game/core/domain/focus_rules.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
+import 'package:life_game/core/id_generator.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/focus/presentation/controllers/focus_controller.dart';
 import 'package:life_game/features/focus/presentation/controllers/schulte_controller.dart';
 import 'package:life_game/features/focus/presentation/screens/recover_result_screen.dart';
 import 'package:life_game/features/focus/presentation/widgets/recover_replay_dialog.dart';
+import 'package:life_game/features/focus/presentation/widgets/schulte_game_widgets.dart';
 
 class SchulteScreen extends StatefulWidget {
   const SchulteScreen({super.key});
@@ -21,8 +23,6 @@ class SchulteScreen extends StatefulWidget {
 
 class _SchulteScreenState extends State<SchulteScreen>
     with WidgetsBindingObserver {
-  static const List<int> _gridOptions = [5, 6, 7, 8, 9, 10];
-
   late final SchulteController _game;
   late final FocusController _focusController;
   late final PreferencesManager _preferences;
@@ -30,6 +30,7 @@ class _SchulteScreenState extends State<SchulteScreen>
   Timer? _displayTicker;
   int? _bestTimeMs;
   bool _isFinishingFlow = false;
+  late String _completionOperationKey;
 
   bool get _isAppCurrentlyResumed {
     final lifecycle = WidgetsBinding.instance.lifecycleState;
@@ -40,12 +41,12 @@ class _SchulteScreenState extends State<SchulteScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _game = SchulteController(
-      initiallyResumed: _isAppCurrentlyResumed,
-    );
+    _game = SchulteController(initiallyResumed: _isAppCurrentlyResumed);
     _focusController = context.read<FocusController>();
     _preferences = context.read<PreferencesManager>();
     _bestTimeMs = _preferences.schulteBestMs;
+    _completionOperationKey =
+        'recover:schulte:${context.read<IdGenerator>().next()}';
     _startDisplayTicker();
   }
 
@@ -65,6 +66,8 @@ class _SchulteScreenState extends State<SchulteScreen>
   void _changeGridSize(int size) {
     if (_isFinishingFlow) return;
     _game.setGridSize(size);
+    _completionOperationKey =
+        'recover:schulte:${context.read<IdGenerator>().next()}';
     _displayMs.value = 0;
     if (_game.isAppResumed) {
       _startDisplayTicker();
@@ -76,6 +79,8 @@ class _SchulteScreenState extends State<SchulteScreen>
     _game.restart(isAppResumed: resumed);
     _displayMs.value = 0;
     _isFinishingFlow = false;
+    _completionOperationKey =
+        'recover:schulte:${context.read<IdGenerator>().next()}';
     if (resumed) {
       _startDisplayTicker();
     } else {
@@ -112,6 +117,7 @@ class _SchulteScreenState extends State<SchulteScreen>
     try {
       final outcome = await _focusController.finishSchulte(
         elapsedSeconds: elapsedSeconds,
+        operationKey: _completionOperationKey,
       );
 
       // Personal-best storage is for the standard 5x5 grid so larger grids
@@ -168,10 +174,19 @@ class _SchulteScreenState extends State<SchulteScreen>
     } catch (error) {
       _isFinishingFlow = false;
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
-      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Could not finish this result. Your round is still available; retry. $error',
+            ),
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: () => unawaited(_finishGame()),
+            ),
+          ),
+        );
     }
   }
 
@@ -204,14 +219,12 @@ class _SchulteScreenState extends State<SchulteScreen>
     final isLightTheme = Theme.of(context).brightness == Brightness.light;
     final backgroundColor = p.background;
     final cellBackground = isLightTheme ? Colors.white : p.surface;
-    final gridBorderColor = isLightTheme
-        ? const Color(0xFF1F1F1F)
-        : p.outline;
+    final gridBorderColor = isLightTheme ? AppColors.colorFF1F1F1F : p.outline;
     final numberColor = isLightTheme
-        ? const Color(0xFF1A1A1A)
+        ? AppColors.colorFF1A1A1A
         : AppColors.focusSchulteCellDarkForeground;
-    final timerColor = isLightTheme ? const Color(0xFF1A1A1A) : p.onSurface;
-    final targetColor = isLightTheme ? const Color(0xFF1A1A1A) : p.onSurface;
+    final timerColor = isLightTheme ? AppColors.colorFF1A1A1A : p.onSurface;
+    final targetColor = isLightTheme ? AppColors.colorFF1A1A1A : p.onSurface;
 
     return AnimatedBuilder(
       animation: _game,
@@ -222,26 +235,22 @@ class _SchulteScreenState extends State<SchulteScreen>
 
         return Scaffold(
           backgroundColor: backgroundColor,
-          appBar: AppBar(
+          appBar: SchulteGameAppBar(
             backgroundColor: backgroundColor,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            centerTitle: true,
-            leading: IconButton(
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: Icon(
-                Icons.arrow_back,
-                color: timerColor,
-              ),
-            ),
+            menuColor: isLightTheme ? Colors.white : p.surface,
+            timerColor: timerColor,
+            outlineColor: isLightTheme
+                ? AppColors.colorFF1F1F1F.withValues(alpha: 0.35)
+                : p.outline,
+            gridSize: gridSize,
+            onBack: () => Navigator.of(context).maybePop(),
+            onGridSizeSelected: _changeGridSize,
             title: ValueListenableBuilder<int>(
               valueListenable: _displayMs,
               builder: (context, ms, _) => Text(
                 _formatSecondsDecimal(ms),
                 textDirection: TextDirection.ltr,
-                style: TextStyle(
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: timerColor,
                   fontSize: 22,
                   fontWeight: FontWeight.w500,
@@ -249,76 +258,23 @@ class _SchulteScreenState extends State<SchulteScreen>
                 ),
               ),
             ),
-            actions: [
-              PopupMenuButton<int>(
-                tooltip: 'Grid size',
-                color: isLightTheme ? Colors.white : p.surface,
-                onSelected: _changeGridSize,
-                itemBuilder: (context) => _gridOptions
-                    .map(
-                      (size) => PopupMenuItem<int>(
-                        value: size,
-                        child: Text(
-                          '$size×$size  (1–${size * size})',
-                          textDirection: TextDirection.ltr,
-                          style: TextStyle(
-                            color: timerColor,
-                            fontWeight: size == gridSize
-                                ? FontWeight.w700
-                                : FontWeight.w400,
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: isLightTheme
-                            ? const Color(0xFF1F1F1F).withValues(alpha: 0.35)
-                            : p.outline,
-                      ),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '$gridSize×$gridSize',
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(
-                        color: timerColor,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ),
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 const horizontalPadding = 8.0;
-                final maxBoardWidth =
-                    max(0.0, constraints.maxWidth - horizontalPadding * 2)
-                        .toDouble();
-                final maxBoardHeight =
-                    max(0.0, constraints.maxHeight - 130.0).toDouble();
-                final boardSize =
-                    min(min(maxBoardWidth, maxBoardHeight), 520.0).toDouble();
-                final cellSize = boardSize / gridSize;
-                final numberFontSize =
-                    (cellSize * 0.34).clamp(11.0, 25.0).toDouble();
-
+                final maxBoardWidth = max(
+                  0.0,
+                  constraints.maxWidth - horizontalPadding * 2,
+                ).toDouble();
+                final maxBoardHeight = max(
+                  0.0,
+                  constraints.maxHeight - 130.0,
+                ).toDouble();
+                final boardSize = min(
+                  min(maxBoardWidth, maxBoardHeight),
+                  520.0,
+                ).toDouble();
                 return Column(
                   children: [
                     const Spacer(flex: 3),
@@ -326,7 +282,7 @@ class _SchulteScreenState extends State<SchulteScreen>
                       Text(
                         'Round ${_game.cycle}',
                         textDirection: TextDirection.ltr,
-                        style: TextStyle(
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: p.muted,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -338,7 +294,7 @@ class _SchulteScreenState extends State<SchulteScreen>
                     Text(
                       '$targetNumber',
                       textDirection: TextDirection.ltr,
-                      style: TextStyle(
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: targetColor,
                         fontSize: 30,
                         fontWeight: FontWeight.w400,
@@ -347,70 +303,22 @@ class _SchulteScreenState extends State<SchulteScreen>
                     ),
                     const SizedBox(height: 28),
                     Center(
-                      child: SizedBox(
-                        width: boardSize,
-                        height: boardSize,
-                        child: Table(
-                          border: TableBorder.all(
-                            color: gridBorderColor,
-                            width: 1.0,
-                          ),
-                          children: List<TableRow>.generate(
-                            gridSize,
-                            (row) => TableRow(
-                              children: List<Widget>.generate(
-                                gridSize,
-                                (col) {
-                                  final index = row * gridSize + col;
-                                  final number = numbers[index];
-                                  return SizedBox(
-                                    width: cellSize,
-                                    height: cellSize,
-                                    child: Material(
-                                      color: cellBackground,
-                                      child: InkWell(
-                                        onTap: !_game.isAppResumed ||
-                                                _game.isFinishing ||
-                                                _isFinishingFlow
-                                            ? null
-                                            : () {
-                                                if (_game.selectNumber(
-                                                  number,
-                                                )) {
-                                                  unawaited(_finishGame());
-                                                }
-                                              },
-                                        child: Center(
-                                          child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Padding(
-                                              padding: EdgeInsets.all(
-                                                gridSize >= 8 ? 2 : 6,
-                                              ),
-                                              child: Text(
-                                                '$number',
-                                                textDirection:
-                                                    TextDirection.ltr,
-                                                style: TextStyle(
-                                                  color: numberColor,
-                                                  fontSize: numberFontSize,
-                                                  fontWeight: FontWeight.w400,
-                                                  fontFeatures: const [
-                                                    FontFeature.tabularFigures(),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                        ),
+                      child: SchulteBoard(
+                        gridSize: gridSize,
+                        numbers: numbers,
+                        size: boardSize,
+                        cellBackgroundColor: cellBackground,
+                        borderColor: gridBorderColor,
+                        numberColor: numberColor,
+                        enabled:
+                            _game.isAppResumed &&
+                            !_game.isFinishing &&
+                            !_isFinishingFlow,
+                        onNumberSelected: (number) {
+                          if (_game.selectNumber(number)) {
+                            unawaited(_finishGame());
+                          }
+                        },
                       ),
                     ),
                     const Spacer(flex: 1),

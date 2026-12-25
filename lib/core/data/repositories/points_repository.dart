@@ -2,7 +2,6 @@ import 'package:hive_ce/hive.dart';
 import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/models/points_entry_model.dart';
 
-
 class PointsRepository {
   PointsRepository(this._box);
 
@@ -32,7 +31,6 @@ class PointsRepository {
     await _box.put(idempotencyKey, entry);
     _invalidateIndex();
   }
-
 
   Future<void> saveAll(Map<String, PointsEntryModel> entries) async {
     if (entries.isEmpty) return;
@@ -81,7 +79,6 @@ class PointsRepository {
     return _latestAt;
   }
 
-
   int get quarantinedEntryCount {
     _ensureIndex();
     return _quarantinedEntryCount;
@@ -111,6 +108,10 @@ class PointsRepository {
   }
 
   void _ensureIndex() {
+    // Runtime writes must go through this repository so invalidation is
+    // synchronous. Direct Box writes are reserved for bootstrap/migrations;
+    // their Box.watch event invalidates this cache asynchronously, so code
+    // performing such a write must await that event before reading aggregates.
     final currentLength = _box.length;
     if (!_indexDirty && _indexedLength == currentLength) return;
     final rawEntries = _box.values.toList(growable: false);

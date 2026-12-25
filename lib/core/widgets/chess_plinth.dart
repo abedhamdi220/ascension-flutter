@@ -2,14 +2,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
+import 'package:life_game/core/theme/app_colors.dart';
 
 class ChessPlinth extends StatelessWidget {
-  const ChessPlinth({
-    this.width,
-    this.height,
-    this.opacity = 0.72,
-    super.key,
-  });
+  const ChessPlinth({this.width, this.height, this.opacity = 0.72, super.key});
 
   final double? width;
   final double? height;
@@ -35,9 +31,9 @@ class _ChessPlinthPainter extends CustomPainter {
   const _ChessPlinthPainter();
 
   // Exact V11.4 .plinth tokens.
-  static const Color _goldTile = Color(0x55C69A4E); // #C69A4E55
-  static const Color _darkTile = Color(0xFF3C3325); // #3C3325
-  static const Color _glowColor = Color(0x1AC69A4E); // #C69A4E1A
+  static const Color _goldTile = AppColors.color55C69A4E; // #C69A4E55
+  static const Color _darkTile = AppColors.colorFF3C3325; // #3C3325
+  static const Color _glowColor = AppColors.color1AC69A4E; // #C69A4E1A
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -98,9 +94,9 @@ class _ChessPlinthPainter extends CustomPainter {
         ..blendMode = BlendMode.dstIn
         ..shader = RadialGradient(
           colors: const [
-            Color(0xFF000000),
-            Color(0xFF000000),
-            Color(0x00000000),
+            AppColors.black,
+            AppColors.black,
+            AppColors.color00000000,
           ],
           stops: const [0.0, 0.55, 1.0],
         ).createShader(Rect.fromCircle(center: center, radius: rx)),

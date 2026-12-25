@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:life_game/core/assets/app_assets.dart';
@@ -9,6 +10,7 @@ import 'package:life_game/core/constants/economy_config.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/services/overlay_queue.dart';
+import 'package:life_game/core/services/wakelock_service.dart';
 import 'package:life_game/core/widgets/app_focus_action_buttons.dart';
 import 'package:life_game/features/eye_break/presentation/timing/eye_break_countdown.dart';
 
@@ -16,13 +18,25 @@ import 'package:life_game/features/eye_break/presentation/timing/eye_break_count
 /// The user may skip after ten seconds; otherwise Continue is enabled after
 /// the complete thirty-second rest period.
 class EyeBreakOverlay extends StatefulWidget {
-  const EyeBreakOverlay({required this.returnLabel, super.key});
+  const EyeBreakOverlay({
+    required this.returnLabel,
+    this.onPresented,
+    this.wakelockService,
+    super.key,
+  });
 
   final String returnLabel;
+  final VoidCallback? onPresented;
+
+  /// Optional override used by lifecycle tests. Production routes use the
+  /// process-wide coordinator so all session screens share the same owners.
+  final WakelockService? wakelockService;
 
   static Future<bool?> show(
     BuildContext context, {
     required String returnLabel,
+    VoidCallback? onPresented,
+    WakelockService? wakelockService,
   }) {
     final queue = context.read<OverlayQueue>();
     return queue.enqueue<bool>(() {
@@ -35,7 +49,11 @@ class EyeBreakOverlay extends StatefulWidget {
         barrierColor: AppColors.black,
         transitionDuration: const Duration(milliseconds: 180),
         pageBuilder: (dialogContext, animation, secondaryAnimation) =>
-            EyeBreakOverlay(returnLabel: returnLabel),
+            EyeBreakOverlay(
+              returnLabel: returnLabel,
+              onPresented: onPresented,
+              wakelockService: wakelockService,
+            ),
         transitionBuilder: (context, animation, secondaryAnimation, child) {
           final curved = CurvedAnimation(
             parent: animation,
@@ -63,12 +81,29 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
   Timer? _timer;
   int _elapsedSeconds = 0;
   bool _allowPop = false;
+  bool _completionFeedbackPlayed = false;
+  final Object _wakelockOwnerToken = Object();
+
+  WakelockService get _wakelockService =>
+      widget.wakelockService ?? WakelockService.instance;
+
+  bool get _isAppResumed {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return lifecycle == null || lifecycle == AppLifecycleState.resumed;
+  }
+
+  Future<void> _setWakelockEnabled(bool enabled) => _wakelockService
+      .setOwnerEnabled(_wakelockOwnerToken, enabled: enabled && !_allowPop);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _countdown = EyeBreakCountdown();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onPresented?.call();
+    });
+    unawaited(_setWakelockEnabled(_isAppResumed));
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     if (lifecycle == null || lifecycle == AppLifecycleState.resumed) {
       _countdown.resume();
@@ -90,6 +125,7 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    unawaited(_setWakelockEnabled(state == AppLifecycleState.resumed));
     if (state == AppLifecycleState.resumed && !_allowPop) {
       _syncElapsed();
       if (_elapsedSeconds < EconomyConfig.eyeBreakDurationSeconds) {
@@ -107,6 +143,8 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
     _countdown.pause();
     _stopCountdownTimer();
     setState(() => _allowPop = true);
+
+    unawaited(_setWakelockEnabled(false));
 
     // PopScope must rebuild with canPop=true before the route is popped.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -129,6 +167,11 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
     if (elapsed >= EconomyConfig.eyeBreakDurationSeconds) {
       _countdown.pause();
       _stopCountdownTimer();
+      if (!_completionFeedbackPlayed) {
+        _completionFeedbackPlayed = true;
+        unawaited(HapticFeedback.mediumImpact());
+        unawaited(SystemSound.play(SystemSoundType.click));
+      }
     }
   }
 
@@ -137,6 +180,7 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
     WidgetsBinding.instance.removeObserver(this);
     _stopCountdownTimer();
     _countdown.dispose();
+    unawaited(_setWakelockEnabled(false));
     super.dispose();
   }
 
@@ -162,9 +206,6 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
     final statusForeground = isLight
         ? AppColors.lightChipSelectedText
         : AppColors.darkChipSelectedText;
-    final statusBorder = isLight
-        ? AppColors.lightChipSelectedBorder
-        : AppColors.darkChipSelectedBorder;
     final ringTrack = isLight
         ? AppColors.eyeBreakRingTrackLight
         : AppColors.skillSessionRingTrack;
@@ -222,14 +263,19 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
               child: LayoutBuilder(
                 builder: (context, viewport) {
                   final horizontalPadding = AppSizes.s16;
-                  final availableRingWidth = math.max(
-                    0.0,
-                    viewport.maxWidth - (horizontalPadding * 2),
-                  ).toDouble();
-                  final ringSize = math.min(
-                    AppSizes.scale(200),
-                    availableRingWidth,
-                  ).toDouble();
+                  final availableRingWidth = math
+                      .max(0.0, viewport.maxWidth - (horizontalPadding * 2))
+                      .toDouble();
+                  final textScale = MediaQuery.textScalerOf(context).scale(1);
+                  final compactViewport = viewport.maxHeight < 700;
+                  final preferredRingSize = textScale >= 1.8
+                      ? AppSizes.scale(132)
+                      : textScale >= 1.5 || compactViewport
+                      ? AppSizes.scale(156)
+                      : AppSizes.scale(200);
+                  final ringSize = math
+                      .min(preferredRingSize, availableRingWidth)
+                      .toDouble();
                   final ringStroke = AppSizes.scale(10);
 
                   final headerHeight = AppSizes.scale(23);
@@ -312,52 +358,57 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
                                         color: accent,
                                       ),
                                       Center(
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              '$remaining',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .displaySmall
-                                                  ?.copyWith(
-                                                    color: panelForeground,
-                                                    fontSize: AppSizes.font(
-                                                      48,
-                                                      min: 44,
-                                                      max: 52,
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                '$remaining',
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .displaySmall
+                                                    ?.copyWith(
+                                                      color: panelForeground,
+                                                      fontSize: AppSizes.font(
+                                                        48,
+                                                        min: 44,
+                                                        max: 52,
+                                                      ),
+                                                      fontWeight: FontWeight.w700,
+                                                      height: 1,
                                                     ),
-                                                    fontWeight: FontWeight.w700,
-                                                    height: 1,
-                                                  ),
-                                            ),
-                                            Text(
-                                              'seconds',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodySmall
-                                                  ?.copyWith(
-                                                    color: mutedForeground,
-                                                    fontSize: AppSizes.font(
-                                                      13,
-                                                      min: 12,
-                                                      max: 14,
+                                              ),
+                                              Text(
+                                                'seconds',
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodySmall
+                                                    ?.copyWith(
+                                                      color: mutedForeground,
+                                                      fontSize: AppSizes.font(
+                                                        13,
+                                                        min: 12,
+                                                        max: 14,
+                                                      ),
                                                     ),
-                                                  ),
-                                            ),
-                                          ],
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                AppSizes.gapH24,
+                                SizedBox(
+                                  height: textScale >= 1.5 || compactViewport
+                                      ? AppSizes.s12
+                                      : AppSizes.s24,
+                                ),
                                 Text(
                                   'Eye Rest Time!',
                                   textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyLarge
+                                  style: Theme.of(context).textTheme.bodyLarge
                                       ?.copyWith(
                                         color: panelForeground,
                                         fontSize: AppSizes.font(
@@ -372,9 +423,7 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
                                 Text(
                                   'Take a break. Look at something 20 feet away for 30 seconds.',
                                   textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
+                                  style: Theme.of(context).textTheme.bodyMedium
                                       ?.copyWith(
                                         color: mutedForeground,
                                         fontSize: AppSizes.font(
@@ -385,7 +434,11 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
                                         height: 1.35,
                                       ),
                                 ),
-                                AppSizes.gapH16,
+                                SizedBox(
+                                  height: textScale >= 1.5 || compactViewport
+                                      ? AppSizes.s8
+                                      : AppSizes.s16,
+                                ),
                                 Center(
                                   child: ConstrainedBox(
                                     constraints: BoxConstraints(
@@ -450,7 +503,9 @@ class _EyeBreakOverlayState extends State<EyeBreakOverlay>
                                   label: canSkip
                                       ? 'Skip break'
                                       : 'Skip available after ${EconomyConfig.eyeBreakSkipAfterSeconds} seconds',
-                                  onPressed: canSkip ? () => _close(false) : null,
+                                  onPressed: canSkip
+                                      ? () => _close(false)
+                                      : null,
                                 ),
                         ),
                       ),

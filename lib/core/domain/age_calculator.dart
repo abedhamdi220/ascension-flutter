@@ -39,7 +39,6 @@ abstract final class AgeCalculator {
     return date;
   }
 
-
   static DateTime? tryFromDayKey(String value) {
     try {
       return fromDayKey(value);

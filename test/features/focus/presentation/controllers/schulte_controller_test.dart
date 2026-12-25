@@ -16,7 +16,9 @@ void main() {
       expect(controller.numbers, hasLength(FocusRules.schulteCellCount));
       expect(
         controller.numbers.toSet(),
-        Set<int>.from(List<int>.generate(FocusRules.schulteCellCount, (i) => i + 1)),
+        Set<int>.from(
+          List<int>.generate(FocusRules.schulteCellCount, (i) => i + 1),
+        ),
       );
     });
 

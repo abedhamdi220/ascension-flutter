@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:life_game/core/widgets/app_bottom_sheet_safe_area.dart';
 
+import '../../test_helpers/screen_util_test_harness.dart';
+
 void main() {
   testWidgets('keeps sheet actions above Android system navigation inset', (
     tester,
@@ -11,20 +13,22 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: MediaQuery(
-          data: const MediaQueryData(
-            size: size,
-            padding: EdgeInsets.only(bottom: 24),
-            viewPadding: EdgeInsets.only(bottom: 24),
-          ),
-          child: const Scaffold(
-            body: Align(
-              alignment: Alignment.bottomCenter,
-              child: AppBottomSheetSafeArea(
-                child: SafeArea(
-                  top: false,
-                  child: SizedBox(key: ValueKey('sheet-action'), height: 48),
+      withScreenUtil(
+        (context) => MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: size,
+              padding: EdgeInsets.only(bottom: 24),
+              viewPadding: EdgeInsets.only(bottom: 24),
+            ),
+            child: const Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: AppBottomSheetSafeArea(
+                  child: SafeArea(
+                    top: false,
+                    child: SizedBox(key: ValueKey('sheet-action'), height: 48),
+                  ),
                 ),
               ),
             ),
@@ -33,7 +37,9 @@ void main() {
       ),
     );
 
-    final actionRect = tester.getRect(find.byKey(const ValueKey('sheet-action')));
+    final actionRect = tester.getRect(
+      find.byKey(const ValueKey('sheet-action')),
+    );
     expect(actionRect.bottom, lessThanOrEqualTo(size.height - 24));
     expect(tester.takeException(), isNull);
   });
@@ -46,16 +52,18 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: MediaQuery(
-          data: const MediaQueryData(size: size),
-          child: const Scaffold(
-            body: Align(
-              alignment: Alignment.bottomCenter,
-              child: AppBottomSheetSafeArea(
-                child: SafeArea(
-                  top: false,
-                  child: SizedBox(key: ValueKey('sheet-action'), height: 48),
+      withScreenUtil(
+        (context) => MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(size: size),
+            child: const Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: AppBottomSheetSafeArea(
+                  child: SafeArea(
+                    top: false,
+                    child: SizedBox(key: ValueKey('sheet-action'), height: 48),
+                  ),
                 ),
               ),
             ),
@@ -64,7 +72,9 @@ void main() {
       ),
     );
 
-    final actionRect = tester.getRect(find.byKey(const ValueKey('sheet-action')));
+    final actionRect = tester.getRect(
+      find.byKey(const ValueKey('sheet-action')),
+    );
     expect(actionRect.bottom, lessThanOrEqualTo(size.height - 12));
     expect(tester.takeException(), isNull);
   });
