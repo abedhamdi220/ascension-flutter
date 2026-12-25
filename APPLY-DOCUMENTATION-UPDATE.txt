@@ -1,0 +1,17 @@
+# Applying the Ascension documentation update
+
+1. Back up the current `README.md` and `docs/` folder.
+2. Copy the contents of this pack into the project root, preserving the included relative paths.
+3. This pack adds `docs/assets/screenshots/overview/ascension-overview.webp` and updates the documentation files shown in the archive. It does not include or replace `docs/ARCHITECTURE.md` or `android/README_RELEASE_SIGNING.md`; preserve the project's existing versions of both files.
+4. The two public screenshot copies containing profile information (`home-dashboard.webp` and `onboarding-02-profile.webp`) have their personal values blurred. These are documentation copies; the app source and app data are not modified.
+5. Review links and staged changes before committing:
+
+```bash
+git status --short
+git diff --check
+git diff -- README.md docs/USAGE.md docs/SCREENSHOTS.md docs/README.md
+```
+
+6. Confirm that `docs/ARCHITECTURE.md` and `android/README_RELEASE_SIGNING.md` still exist and have no unintended changes.
+
+No application source code, dependencies, generated adapters, Android signing files, or runtime data are changed by this documentation pack.
