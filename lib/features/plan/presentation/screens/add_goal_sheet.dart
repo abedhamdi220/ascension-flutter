@@ -232,19 +232,20 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
                   },
                 ),
                 AppSizes.gapH12,
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        strings.planCategory,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: palette.muted,
-                          fontSize: AppSizes.font(13, min: 12, max: 13),
-                          fontWeight: FontWeight.w600,
-                        ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final textScale = MediaQuery.textScalerOf(context).scale(1);
+                    final compact =
+                        constraints.maxWidth < 360 || textScale >= 1.5;
+                    final categoryLabel = Text(
+                      strings.planCategory,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: palette.muted,
+                        fontSize: AppSizes.font(13, min: 12, max: 13),
+                        fontWeight: FontWeight.w600,
                       ),
-                    ),
-                    TextButton(
+                    );
+                    final customAction = TextButton(
                       onPressed: () => _selectCategory('custom'),
                       style: TextButton.styleFrom(
                         visualDensity: VisualDensity.compact,
@@ -254,14 +255,35 @@ class _AddGoalSheetState extends State<AddGoalSheet> {
                       ),
                       child: Text(
                         strings.planCustomCategory,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: palette.gold,
                           fontSize: AppSizes.font(12, min: 11, max: 12),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ),
-                  ],
+                    );
+
+                    if (compact) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          categoryLabel,
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: customAction,
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: categoryLabel),
+                        customAction,
+                      ],
+                    );
+                  },
                 ),
                 AppSizes.gapH8,
                 Wrap(

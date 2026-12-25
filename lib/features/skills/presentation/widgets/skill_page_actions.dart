@@ -4,10 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:life_game/core/assets/app_assets.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
-import 'package:life_game/core/theme/app_colors.dart';
+import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/widgets/app_button_loading_indicator.dart';
 import 'package:life_game/core/widgets/app_svg_icon.dart';
-import 'package:life_game/features/skills/presentation/theme/skills_palette.dart';
 
 class SkillActivityPill extends StatelessWidget {
   const SkillActivityPill({
@@ -25,24 +24,12 @@ class SkillActivityPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final background = isDark
-        ? SkillsPalette.skillDetailPillDark
-        : SkillsPalette.skillDetailPillLight;
-    final text = isDark
-        ? (selected
-              ? AppColors.onboardingDarkCycleSelectedForeground
-              : SkillsPalette.skillDetailPillDarkText)
-        : (selected
-              ? AppColors.onboardingLightCycleSelectedForeground
-              : SkillsPalette.skillDetailPillLightText);
-    final border = isDark
-        ? (selected
-              ? AppColors.onboardingDarkCycleSelectedBorder
-              : SkillsPalette.skillDetailPillDarkBorder)
-        : (selected
-              ? AppColors.onboardingLightCycleSelectedBorder
-              : SkillsPalette.skillDetailPillLightBorder);
+    final palette = context.palette;
+    final background = selected
+        ? palette.chipSelectedBackground
+        : palette.chipBackground;
+    final text = selected ? palette.chipSelectedText : palette.chipText;
+    final border = selected ? palette.chipSelectedBorder : palette.chipBorder;
 
     return Semantics(
       button: true,
@@ -61,11 +48,7 @@ class SkillActivityPill extends StatelessWidget {
             child: Center(
               child: Ink(
                 decoration: BoxDecoration(
-                  color: selected
-                      ? (isDark
-                            ? AppColors.onboardingDarkCycleSelectedBackground
-                            : AppColors.onboardingLightCycleSelectedBackground)
-                      : background,
+                  color: background,
                   border: Border.all(color: border, width: selected ? 1.2 : 1),
                   borderRadius: BorderRadius.circular(99),
                 ),
@@ -105,16 +88,14 @@ class SkillSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = context.palette;
     return Row(
       children: [
         Expanded(
           child: Text(
             title,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: isDark
-                  ? AppColors.foundationSectionTitleDark
-                  : AppColors.foundationSectionTitleLight,
+              color: palette.textPrimary,
               fontSize: AppSizes.font(12, min: 11, max: 12.5),
               fontWeight: FontWeight.w700,
               letterSpacing: 0.1,
@@ -136,10 +117,7 @@ class _DashedActionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = isDark
-        ? SkillsPalette.skillDetailHistoryGoldDark
-        : SkillsPalette.skillDetailHistoryGoldLight;
+    final accent = context.palette.gold;
     return Semantics(
       button: true,
       label: label,
@@ -238,85 +216,33 @@ class SkillStartButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final radius = BorderRadius.circular(AppSizes.scale(12));
+    final palette = context.palette;
     final enabled = onPressed != null && !loading;
 
     return Semantics(
       button: true,
       enabled: enabled,
       label: label,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: enabled ? onPressed : null,
-          borderRadius: radius,
-          child: SizedBox(
-            height: AppSizes.minimumInteractiveDimension,
-            child: Center(
-              child: Ink(
-                height: AppSizes.scale(38),
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: isDark
-                        ? [
-                            AppColors.skillDetailActionDarkStart,
-                            AppColors.skillDetailActionDarkEnd,
-                          ]
-                        : [
-                            SkillsPalette.skillDetailActionLightStart,
-                            SkillsPalette.skillDetailActionLightEnd,
-                          ],
+      child: SizedBox(
+        height: AppSizes.minimumInteractiveDimension,
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: enabled ? onPressed : null,
+          child: loading
+              ? AppButtonLoadingIndicator(
+                  color: palette.onPrimary,
+                  size: AppSizes.scale(17),
+                )
+              : Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontSize: AppSizes.font(12, min: 11.5, max: 12.5),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0,
                   ),
-                  border: Border.all(
-                    color: isDark
-                        ? AppColors.skillDetailActionDarkBorder
-                        : SkillsPalette.skillDetailActionLightBorder,
-                  ),
-                  borderRadius: radius,
-                  boxShadow: [
-                    BoxShadow(
-                      color: isDark
-                          ? AppColors.focusButtonDarkShadow
-                          : AppColors.focusButtonLightShadow,
-                      offset: const Offset(0, 5),
-                      blurRadius: 14,
-                    ),
-                  ],
                 ),
-                child: Center(
-                  child: loading
-                      ? AppButtonLoadingIndicator(
-                          color: isDark
-                              ? AppColors.skillDetailActionDarkText
-                              : SkillsPalette.skillDetailActionLightText,
-                          size: AppSizes.scale(17),
-                        )
-                      : Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: isDark
-                                    ? AppColors.skillDetailActionDarkText
-                                    : SkillsPalette.skillDetailActionLightText,
-                                fontSize: AppSizes.font(
-                                  12,
-                                  min: 11.5,
-                                  max: 12.5,
-                                ),
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0,
-                              ),
-                        ),
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

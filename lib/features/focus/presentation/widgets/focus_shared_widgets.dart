@@ -162,6 +162,7 @@ class FocusHeroBanner extends StatelessWidget {
     final imageCover = AppAssetCover(
       assetPath: AppAssets.artworkBrain,
       height: height,
+      expandToFitChild: editorial,
       alignment: editorial ? const Alignment(-0.32, 0) : Alignment.center,
       imageOpacity: editorial ? 0.86 : 1,
       imageColorFilter: editorial

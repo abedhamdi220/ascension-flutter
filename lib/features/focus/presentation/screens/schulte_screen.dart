@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:life_game/core/domain/focus_rules.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
+import 'package:life_game/core/id_generator.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/focus/presentation/controllers/focus_controller.dart';
@@ -29,6 +30,7 @@ class _SchulteScreenState extends State<SchulteScreen>
   Timer? _displayTicker;
   int? _bestTimeMs;
   bool _isFinishingFlow = false;
+  late String _completionOperationKey;
 
   bool get _isAppCurrentlyResumed {
     final lifecycle = WidgetsBinding.instance.lifecycleState;
@@ -43,6 +45,8 @@ class _SchulteScreenState extends State<SchulteScreen>
     _focusController = context.read<FocusController>();
     _preferences = context.read<PreferencesManager>();
     _bestTimeMs = _preferences.schulteBestMs;
+    _completionOperationKey =
+        'recover:schulte:${context.read<IdGenerator>().next()}';
     _startDisplayTicker();
   }
 
@@ -62,6 +66,8 @@ class _SchulteScreenState extends State<SchulteScreen>
   void _changeGridSize(int size) {
     if (_isFinishingFlow) return;
     _game.setGridSize(size);
+    _completionOperationKey =
+        'recover:schulte:${context.read<IdGenerator>().next()}';
     _displayMs.value = 0;
     if (_game.isAppResumed) {
       _startDisplayTicker();
@@ -73,6 +79,8 @@ class _SchulteScreenState extends State<SchulteScreen>
     _game.restart(isAppResumed: resumed);
     _displayMs.value = 0;
     _isFinishingFlow = false;
+    _completionOperationKey =
+        'recover:schulte:${context.read<IdGenerator>().next()}';
     if (resumed) {
       _startDisplayTicker();
     } else {
@@ -109,6 +117,7 @@ class _SchulteScreenState extends State<SchulteScreen>
     try {
       final outcome = await _focusController.finishSchulte(
         elapsedSeconds: elapsedSeconds,
+        operationKey: _completionOperationKey,
       );
 
       // Personal-best storage is for the standard 5x5 grid so larger grids
@@ -166,8 +175,18 @@ class _SchulteScreenState extends State<SchulteScreen>
       _isFinishingFlow = false;
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.toString())));
-      Navigator.of(context).pop();
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'Could not finish this result. Your round is still available; retry. $error',
+            ),
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: () => unawaited(_finishGame()),
+            ),
+          ),
+        );
     }
   }
 

@@ -98,17 +98,17 @@ class LifeDevelopment extends StatelessWidget {
                 .toDouble();
             final ringSize = math
                 .min(
-                  AppSizes.scale(47),
-                  (itemWidth - horizontalGap * 2).clamp(0.0, double.infinity),
-                )
+              AppSizes.scale(58),
+              (itemWidth - horizontalGap * 2).clamp(0.0, double.infinity),
+            )
                 .toDouble();
 
             return Container(
               padding: EdgeInsets.fromLTRB(
-                AppSizes.scale(5),
-                AppSizes.scale(8),
-                AppSizes.scale(5),
                 AppSizes.scale(6),
+                AppSizes.scale(12),
+                AppSizes.scale(6),
+                AppSizes.scale(10),
               ),
               decoration: BoxDecoration(
                 color: isLight
@@ -129,17 +129,17 @@ class LifeDevelopment extends StatelessWidget {
                 children: items
                     .map(
                       (item) => Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: horizontalGap,
-                          ),
-                          child: _DevelopmentItem(
-                            data: item,
-                            ringSize: ringSize,
-                          ),
-                        ),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalGap,
                       ),
-                    )
+                      child: _DevelopmentItem(
+                        data: item,
+                        ringSize: ringSize,
+                      ),
+                    ),
+                  ),
+                )
                     .toList(growable: false),
               ),
             );
@@ -152,13 +152,13 @@ class LifeDevelopment extends StatelessWidget {
 
 class _DevelopmentItemData {
   const _DevelopmentItemData(
-    this.name,
-    this.iconAssetPath,
-    this.color,
-    this.progress,
-    this.level, {
-    this.unavailable = false,
-  });
+      this.name,
+      this.iconAssetPath,
+      this.color,
+      this.progress,
+      this.level, {
+        this.unavailable = false,
+      });
 
   final String name;
   final String iconAssetPath;
@@ -185,7 +185,7 @@ class _DevelopmentItem extends StatelessWidget {
         LevelRing(
           value: data.progress,
           size: ringSize,
-          strokeWidth: AppSizes.scale(7),
+          strokeWidth: AppSizes.scale(5.5),
           color: isLight ? AppColors.homeStatsLightRing : data.color,
           trackColor: isLight
               ? AppColors.homeStatsLightRingTrack
@@ -193,30 +193,43 @@ class _DevelopmentItem extends StatelessWidget {
           innerColor: isLight
               ? AppColors.homeStatsLightBackground
               : AppColors.homeStatsDarkRingCenter,
-          innerInset: AppSizes.scale(7),
+          innerInset: AppSizes.scale(11),
           showGlow: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppSvgIcon(
-                data.iconAssetPath,
-                size: AppSizes.scale(18),
-                color: data.color,
-              ),
-              SizedBox(height: AppSizes.scale(1)),
-              Text(
-                data.unavailable ? '—' : '${(data.progress * 100).round()}%',
-                maxLines: 1,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  fontSize: AppSizes.font(13, min: 11, max: 13),
-                  height: 1.0,
-                  fontWeight: FontWeight.w700,
+          child: Padding(
+            padding: EdgeInsets.all(AppSizes.scale(4)),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AppSvgIcon(
+                      data.iconAssetPath,
+                      size: AppSizes.scale(16),
+                      color: data.color,
+                    ),
+                    SizedBox(height: AppSizes.scale(2)),
+                    Text(
+                      data.unavailable
+                          ? '—'
+                          : '${(data.progress * 100).round()}%',
+                      maxLines: 1,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: AppSizes.font(11, min: 10, max: 12),
+                        height: 1.0,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
-        SizedBox(height: AppSizes.s4),
+        SizedBox(height: AppSizes.s6),
         Text(
           data.name,
           maxLines: 1,

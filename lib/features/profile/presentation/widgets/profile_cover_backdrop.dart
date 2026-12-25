@@ -59,7 +59,7 @@ class ProfileCoverBackdrop extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    AppColors.color22090A0B, // #090A0B22
+                    AppColors.profileCoverTopScrim, // Protects light status icons and cover title.
                     AppColors.color70090A0B, // #090A0B70
                   ],
                 ),

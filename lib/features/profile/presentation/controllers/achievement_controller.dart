@@ -163,7 +163,7 @@ class AchievementController extends ChangeNotifier
             (total, session) =>
                 total + (session.activeSeconds > 0 ? session.activeSeconds : 0),
           ) >=
-          6000;
+          EconomyConfig.achievementFocusMasterSeconds;
       // Inspect the ledger IDs, not only currently existing skill rows.
       // A deleted skill may still have earned Level 10 historically.
       final skillXpById = <String, int>{};
@@ -180,7 +180,8 @@ class AchievementController extends ChangeNotifier
         (xp) => SkillCurve.levelFor(xp) >= 10,
       );
       final entrepreneur = _projectRepository.getAll().isNotEmpty;
-      final consistency = _streak.best >= 7;
+      final consistency =
+          _streak.best >= EconomyConfig.achievementConsistencyDays;
       final goalMaster = goals.any((goal) => goal.isCompleted);
 
       final criteria = <String, bool>{

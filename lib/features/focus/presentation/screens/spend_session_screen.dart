@@ -1,14 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:life_game/core/clock.dart';
 import 'package:life_game/core/constants/app_strings.dart';
 import 'package:life_game/core/domain/attention_rules.dart';
 import 'package:life_game/core/enums/attention_zone_enum.dart';
 import 'package:life_game/core/services/screen_time_tracker.dart';
+import 'package:life_game/core/services/wakelock_service.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/features/focus/presentation/controllers/focus_controller.dart';
@@ -25,8 +24,40 @@ enum _SpendTargetState {
   completed,
 }
 
+/// Boundary for presenting an Eye Break from a Spend session.
+///
+/// Production uses [EyeBreakOverlay.show]. Widget tests can inject a controlled
+/// presenter to verify Spend pause/resume and retry behavior independently from
+/// the root Navigator and the overlay queue implementation.
+typedef SpendEyeBreakPresenter = Future<bool?> Function(
+  BuildContext context, {
+  required String returnLabel,
+  required WakelockService wakelockService,
+});
+
 class SpendSessionScreen extends StatefulWidget {
-  const SpendSessionScreen({super.key});
+  const SpendSessionScreen({
+    this.wakelockService,
+    this.eyeBreakPresenter,
+    this.onEyeBreakError,
+    this.onEyeBreakStage,
+    super.key,
+  });
+
+  /// Optional coordinator override for deterministic tests. Production routes
+  /// use the process-wide [WakelockService.instance].
+  final WakelockService? wakelockService;
+
+  /// Optional presenter seam. When absent, the production overlay is shown.
+  final SpendEyeBreakPresenter? eyeBreakPresenter;
+
+  /// Optional diagnostic hook for callers that need to observe a handled
+  /// Eye Break flow failure (for example, telemetry or deterministic tests).
+  final void Function(Object error, StackTrace stackTrace)? onEyeBreakError;
+
+  /// Optional lifecycle trace hook used to diagnose an interrupted Eye Break
+  /// hand-off without coupling widget tests to platform channels.
+  final void Function(String stage)? onEyeBreakStage;
 
   @override
   State<SpendSessionScreen> createState() => _SpendSessionScreenState();
@@ -40,12 +71,16 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
   bool _ending = false;
   bool _eyeBreakVisible = false;
   bool _finishCommitted = false;
+  final Object _wakelockOwnerToken = Object();
   _SpendTargetState _targetState = _SpendTargetState.running;
   Timer? _targetRetryTimer;
   Timer? _breakResumeRetryTimer;
   ActiveSpendSession? _lastKnownSession;
   late final ScreenTimeTracker _screenTimeTracker;
   late final ScreenTimeScope _screenTimeScope;
+
+  WakelockService get _wakelockService =>
+      widget.wakelockService ?? WakelockService.instance;
 
   @override
   void initState() {
@@ -299,7 +334,12 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
     }
   }
 
+  void _reportEyeBreakStage(String stage) {
+    widget.onEyeBreakStage?.call(stage);
+  }
+
   Future<void> _runEyeBreak() async {
+    _reportEyeBreakStage('entered');
     if (!mounted || _ending || _eyeBreakVisible) {
       // A busy or disappearing route has not shown the break. Keep it pending
       // for the next eligible owner instead of acknowledging it as completed.
@@ -341,11 +381,15 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
       // Persist the due obligation before the asynchronous pause. If the
       // setting is disabled or the process is killed while pause is in flight,
       // the already-triggered break remains recoverable.
+      _reportEyeBreakStage('recovery_persist_started');
       final recoveryPersisted = await _screenTimeTracker
           .markPendingBreakAsInterruptedSessionRecovery(
             sessionId: sessionId,
             kind: 'spend',
           );
+      _reportEyeBreakStage(
+        recoveryPersisted ? 'recovery_persisted' : 'recovery_persist_failed',
+      );
       if (!recoveryPersisted) {
         pauseFailed = true;
         throw StateError(
@@ -356,8 +400,12 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
         breakCancelled = true;
         return;
       }
+      _reportEyeBreakStage('pause_started');
       pausedByBreak = await focus.pauseSpendSessionIfRunning(
         expectedSessionId: sessionId,
+      );
+      _reportEyeBreakStage(
+        pausedByBreak ? 'pause_completed' : 'pause_not_applied',
       );
       shouldResumeAfterBreak = shouldResumeAfterBreak || pausedByBreak;
       final latestBeforeOverlay = focus.activeSpendSession;
@@ -386,25 +434,46 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
         breakCancelled = true;
         return;
       }
-      await _setWakelockEnabled(false);
+      // Wakelock is best-effort and must never delay a user-facing recovery
+      // overlay. WakelockService serializes this release with the overlay's
+      // subsequent acquire, so the ownership transition remains ordered.
+      unawaited(_setWakelockEnabled(false));
+      _reportEyeBreakStage('wakelock_release_requested');
       if (mounted && _screenTimeTracker.isBreakCurrent(breakGeneration)) {
-        final overlayResult = await EyeBreakOverlay.show(
-          context,
-          returnLabel: sessionAtStart.itemName,
+        final presenter = widget.eyeBreakPresenter;
+        _reportEyeBreakStage('presenter_invoked');
+        final overlayResult = presenter == null
+            ? await EyeBreakOverlay.show(
+                context,
+                returnLabel: sessionAtStart.itemName,
+                wakelockService: _wakelockService,
+              )
+            : await presenter(
+                context,
+                returnLabel: sessionAtStart.itemName,
+                wakelockService: _wakelockService,
+              );
+        _reportEyeBreakStage(
+          overlayResult == null
+              ? 'presenter_returned_null'
+              : 'presenter_returned',
         );
         breakShown = overlayResult != null;
         presentationFailed = overlayResult == null;
       } else {
         breakCancelled = true;
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
+      _reportEyeBreakStage('flow_failed');
       presentationFailed = true;
+      widget.onEyeBreakError?.call(error, stackTrace);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not start the eye-rest break: $error')),
         );
       }
     } finally {
+      _reportEyeBreakStage('finally_entered');
       if (shouldResumeAfterBreak) {
         var needsResumeRetry = false;
         try {
@@ -692,20 +761,8 @@ class _SpendSessionScreenState extends State<SpendSessionScreen>
         appIsForeground;
   }
 
-  Future<void> _setWakelockEnabled(bool enabled) async {
-    try {
-      if (enabled) {
-        await WakelockPlus.enable();
-      } else {
-        await WakelockPlus.disable();
-      }
-    } catch (error) {
-      // Wakelock is an enhancement; platform failures must not break timing.
-      debugPrint(
-        'Spend wakelock ${enabled ? 'enable' : 'disable'} failed: $error',
-      );
-    }
-  }
+  Future<void> _setWakelockEnabled(bool enabled) =>
+      _wakelockService.setOwnerEnabled(_wakelockOwnerToken, enabled: enabled);
 
   @override
   void dispose() {

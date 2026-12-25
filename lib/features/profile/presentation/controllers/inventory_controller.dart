@@ -42,7 +42,25 @@ class InventoryController extends ChangeNotifier with SafeNotifyMixin {
       }),
       _pointsRepository.watchChanges().listen((_) {
         if (isDisposed) return;
-        unawaited(_serialize(_initializeDefaultsAndReload).catchError((_) {}));
+        unawaited(
+          _serialize(_initializeDefaultsAndReload)
+              .catchError((Object error, StackTrace stackTrace) {
+                if (!isDisposed) {
+                  _error = error;
+                  notifyListeners();
+                }
+                FlutterError.reportError(
+                  FlutterErrorDetails(
+                    exception: error,
+                    stack: stackTrace,
+                    library: 'life game inventory',
+                    context: ErrorDescription(
+                      'while reconciling inventory after points changed',
+                    ),
+                  ),
+                );
+              }),
+        );
       }),
     ];
     _ready = _initializeDefaultsAndReload();

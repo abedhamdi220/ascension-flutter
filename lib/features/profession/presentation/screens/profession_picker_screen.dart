@@ -199,14 +199,15 @@ class _ProfessionPickerScreenState extends State<ProfessionPickerScreen> {
         .clamp(1.0, 1.8)
         .toDouble();
     final cardExtent = (78 * textScale).clamp(78.0, 148.0).toDouble();
-    final isCompactLayout = MediaQuery.sizeOf(context).width <= 420;
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final isCompactLayout = viewportWidth <= 420;
+    final useSingleColumn = viewportWidth <= 340 || textScale >= 1.6;
 
     return Scaffold(
       backgroundColor: context.palette.background,
       appBar: AppBar(
         centerTitle: false,
         title: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
             AppSvgIcon(
               AppAssets.iconArrowRight,
@@ -214,13 +215,17 @@ class _ProfessionPickerScreenState extends State<ProfessionPickerScreen> {
               color: visuals.accent,
             ),
             const SizedBox(width: 8),
-            Text(
-              strings.professionTitle,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontFamily: AppFontFamilies.brand,
-                fontSize: 21,
-                letterSpacing: 0.05,
-                fontWeight: FontWeight.w700,
+            Expanded(
+              child: Text(
+                strings.professionTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontFamily: AppFontFamilies.brand,
+                  fontSize: 21,
+                  letterSpacing: 0.05,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -272,10 +277,12 @@ class _ProfessionPickerScreenState extends State<ProfessionPickerScreen> {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
+                          crossAxisCount: useSingleColumn ? 1 : 2,
                           crossAxisSpacing: AppSizes.s8,
                           mainAxisSpacing: AppSizes.s8,
-                          mainAxisExtent: cardExtent,
+                          mainAxisExtent: useSingleColumn
+                              ? (cardExtent + 12).clamp(90.0, 160.0)
+                              : cardExtent,
                         ),
                         itemBuilder: (context, index) {
                           final preset = presets[index];

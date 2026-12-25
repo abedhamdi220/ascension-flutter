@@ -95,10 +95,59 @@ class SpendActivityCard extends StatelessWidget {
           ),
           PopupMenuButton<String>(
             iconColor: textMuted,
+            position: PopupMenuPosition.under,
+            offset: Offset(0, AppSizes.s4),
             onSelected: (value) => value == 'edit' ? onEdit() : onArchive(),
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'edit', child: Text(strings.edit)),
-              PopupMenuItem(value: 'archive', child: Text(strings.archive)),
+              PopupMenuItem<String>(
+                value: 'edit',
+                height: AppSizes.scale(42),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.edit_outlined,
+                      size: AppSizes.scale(18),
+                      color: textPrimary,
+                    ),
+                    SizedBox(width: AppSizes.scale(10)),
+                    Flexible(
+                      child: Text(
+                        strings.edit,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: textPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuDivider(height: AppSizes.s8),
+              PopupMenuItem<String>(
+                value: 'archive',
+                height: AppSizes.scale(42),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.archive_outlined,
+                      size: AppSizes.scale(18),
+                      color: textMuted,
+                    ),
+                    SizedBox(width: AppSizes.scale(10)),
+                    Flexible(
+                      child: Text(
+                        strings.archive,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: textMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ],

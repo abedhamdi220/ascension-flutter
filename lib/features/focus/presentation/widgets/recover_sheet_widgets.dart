@@ -93,25 +93,44 @@ class RecoverProgressRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: p.muted, fontWeight: FontWeight.w600),
-              ),
-            ),
-            AppSizes.gapW8,
-            Text(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final textScale = MediaQuery.textScalerOf(context).scale(1);
+            final compact = constraints.maxWidth < 340 || textScale >= 1.5;
+            final labelText = Text(
+              label,
+              maxLines: compact ? 2 : 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: p.muted, fontWeight: FontWeight.w600),
+            );
+            final timeText = Text(
               '$curM:$curS / $totM:$totS',
               textDirection: TextDirection.ltr,
               style: Theme.of(context).textTheme.labelSmall
                   ?.copyWith(color: p.gold, fontWeight: FontWeight.w700),
-            ),
-          ],
+            );
+
+            if (compact) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  labelText,
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: timeText,
+                  ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: labelText),
+                AppSizes.gapW8,
+                timeText,
+              ],
+            );
+          },
         ),
         AppSizes.gapH4,
         ClipRRect(

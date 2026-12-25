@@ -8,6 +8,7 @@ import 'package:life_game/core/constants/constants.dart';
 import 'package:life_game/core/data/local/business_hive_adapters.dart';
 import 'package:life_game/core/data/repositories/project_repository.dart';
 import 'package:life_game/core/data/repositories/project_txn_repository.dart';
+import 'package:life_game/core/domain/business_rules.dart';
 import 'package:life_game/core/enums/project_txn_type_enum.dart';
 import 'package:life_game/core/enums/project_type_enum.dart';
 import 'package:life_game/core/id_generator.dart';
@@ -238,4 +239,190 @@ void main() {
       expect(controller.overallProgress, closeTo(0.15, 0.000001));
     },
   );
+
+  test('trims project fields and rejects invalid project input without persistence', () async {
+    await expectLater(
+      controller.createProject(
+        name: '   ',
+        type: ProjectTypeEnum.commercial,
+        initialBudgetCents: 1000,
+      ),
+      throwsA(
+        isA<BusinessRuleException>().having(
+          (error) => error.failure,
+          'failure',
+          BusinessRuleFailure.projectNameRequired,
+        ),
+      ),
+    );
+    await expectLater(
+      controller.createProject(
+        name: 'Budget Overflow',
+        type: ProjectTypeEnum.commercial,
+        initialBudgetCents: -1,
+      ),
+      throwsA(
+        isA<BusinessRuleException>().having(
+          (error) => error.failure,
+          'failure',
+          BusinessRuleFailure.invalidInitialBudget,
+        ),
+      ),
+    );
+
+    final project = await controller.createProject(
+      name: '  Studio  ',
+      type: ProjectTypeEnum.personalSkill,
+      initialBudgetCents: 2500,
+      description: '  Skill practice  ',
+    );
+
+    expect(project.name, 'Studio');
+    expect(project.description, 'Skill practice');
+    expect(project.type, ProjectTypeEnum.personalSkill);
+    expect(controller.projects, hasLength(1));
+  });
+
+  test(
+    'update cannot reduce the initial budget below the historical ledger',
+    () async {
+      final project = await controller.createProject(
+        name: 'Budget Update',
+        type: ProjectTypeEnum.commercial,
+        initialBudgetCents: 10000,
+      );
+      await controller.addTransaction(
+        projectId: project.id,
+        type: ProjectTxnTypeEnum.purchase,
+        amountCents: 6000,
+      );
+
+      await expectLater(
+        controller.updateProject(
+          projectId: project.id,
+          name: 'Invalid Budget',
+          type: ProjectTypeEnum.commercial,
+          initialBudgetCents: 5000,
+        ),
+        throwsA(
+          isA<BusinessRuleException>().having(
+            (error) => error.failure,
+            'failure',
+            BusinessRuleFailure.budgetBelowTransactions,
+          ),
+        ),
+      );
+      expect(controller.projectById(project.id)?.initialBudgetCents, 10000);
+
+      final updated = await controller.updateProject(
+        projectId: project.id,
+        name: '  Updated Budget  ',
+        type: ProjectTypeEnum.personalSkill,
+        initialBudgetCents: 8000,
+        description: '  Updated description  ',
+      );
+      expect(updated.name, 'Updated Budget');
+      expect(updated.description, 'Updated description');
+      expect(updated.type, ProjectTypeEnum.personalSkill);
+      expect(controller.metricsFor(project.id)?.balanceCents, 2000);
+    },
+  );
+
+  test(
+    'deleting a project also removes its complete transaction history',
+    () async {
+      final project = await controller.createProject(
+        name: 'Delete With Ledger',
+        type: ProjectTypeEnum.commercial,
+        initialBudgetCents: 5000,
+      );
+      await controller.addTransaction(
+        projectId: project.id,
+        type: ProjectTxnTypeEnum.sell,
+        amountCents: 2000,
+      );
+      await controller.addTransaction(
+        projectId: project.id,
+        type: ProjectTxnTypeEnum.newCustomer,
+        amountCents: 0,
+      );
+      expect(transactionRepository.getForProject(project.id), hasLength(2));
+
+      await controller.deleteProject(project.id);
+
+      expect(projectRepository.getById(project.id), isNull);
+      expect(transactionRepository.getForProject(project.id), isEmpty);
+      expect(controller.projects, isEmpty);
+      expect(controller.summary.totalBalanceCents, 0);
+    },
+  );
+
+  test('failed project deletion restores the project and its ledger', () async {
+    final project = await controller.createProject(
+      name: 'Rollback Project',
+      type: ProjectTypeEnum.commercial,
+      initialBudgetCents: 5000,
+    );
+    await controller.addTransaction(
+      projectId: project.id,
+      type: ProjectTxnTypeEnum.sell,
+      amountCents: 2000,
+    );
+    final savedTransactions = transactionRepository.getForProject(project.id);
+
+    controller.dispose();
+    final failingRepository = _FailOnceDeleteProjectRepository(projectBox);
+    projectRepository = failingRepository;
+    controller = BusinessController(
+      projectRepository: projectRepository,
+      transactionRepository: transactionRepository,
+      idGenerator: IdGenerator(clock: clock, random: Random(23)),
+      clock: clock,
+    );
+
+    await expectLater(
+      controller.deleteProject(project.id),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(projectRepository.getById(project.id)?.name, project.name);
+    expect(transactionRepository.getForProject(project.id), savedTransactions);
+    expect(controller.metricsFor(project.id)?.balanceCents, 7000);
+  });
+
+  test(
+    'transaction attempts against an unknown project are rejected',
+    () async {
+      await expectLater(
+        controller.addTransaction(
+          projectId: 'does-not-exist',
+          type: ProjectTxnTypeEnum.sell,
+          amountCents: 100,
+        ),
+        throwsA(
+          isA<BusinessRuleException>().having(
+            (error) => error.failure,
+            'failure',
+            BusinessRuleFailure.projectNotFound,
+          ),
+        ),
+      );
+      expect(transactionRepository.getAll(), isEmpty);
+    },
+  );
+}
+
+class _FailOnceDeleteProjectRepository extends ProjectRepository {
+  _FailOnceDeleteProjectRepository(Box<ProjectModel> box) : super(box);
+
+  bool _shouldFail = true;
+
+  @override
+  Future<void> delete(String id) async {
+    if (_shouldFail) {
+      _shouldFail = false;
+      throw StateError('Simulated project deletion failure.');
+    }
+    await super.delete(id);
+  }
 }

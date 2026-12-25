@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:life_game/core/assets/app_assets.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/widgets/app_bottom_sheet_safe_area.dart';
 import 'package:life_game/core/constants/app_strings.dart';
@@ -11,7 +10,6 @@ import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/widgets/app_content_width.dart';
 import 'package:life_game/core/widgets/app_card.dart';
 import 'package:life_game/core/widgets/app_progress_bar.dart';
-import 'package:life_game/core/widgets/app_svg_icon.dart';
 import 'package:life_game/core/widgets/empty_state.dart';
 import 'package:life_game/features/plan/presentation/controllers/plan_controller.dart';
 import 'package:life_game/features/plan/presentation/screens/add_goal_sheet.dart';
@@ -46,6 +44,9 @@ class PlanScreen extends StatelessWidget {
     final strings = AppStrings.instance;
     final p = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final compactCardLayout =
+        MediaQuery.sizeOf(context).width < 360 || textScale >= 1.5;
     final goalCardBackground = p.cardBackground;
     final goalCardBorder = p.cardBorder;
     final isEmpty = controller.status == RequestStatusEnum.empty;
@@ -55,18 +56,6 @@ class PlanScreen extends StatelessWidget {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: Text(strings.tabPlan),
-        actions: [
-          IconButton(
-            onPressed: () => _openAddGoal(context),
-            tooltip: strings.planAddGoal,
-            icon: AppSvgIcon(
-              AppAssets.iconPlus,
-              size: AppSizes.scale(24),
-              color: p.gold,
-              semanticsLabel: strings.planAddGoal,
-            ),
-          ),
-        ],
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
       floatingActionButton: isEmpty
@@ -183,35 +172,60 @@ class PlanScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        goal.name,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium
-                                            ?.copyWith(
-                                              fontSize: AppSizes.font(
-                                                15,
-                                                min: 14,
-                                                max: 16,
+                                if (compactCardLayout) ...[
+                                  Text(
+                                    goal.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          fontSize: AppSizes.font(
+                                            15,
+                                            min: 14,
+                                            max: 16,
+                                          ),
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                  SizedBox(height: AppSizes.scale(4)),
+                                  PlanPriorityBadge(
+                                    label: isCompleted
+                                        ? strings.planCompleted
+                                        : _priorityLabel(priority, strings),
+                                  ),
+                                ] else
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          goal.name,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium
+                                              ?.copyWith(
+                                                fontSize: AppSizes.font(
+                                                  15,
+                                                  min: 14,
+                                                  max: 16,
+                                                ),
+                                                fontWeight: FontWeight.w600,
                                               ),
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                        ),
                                       ),
-                                    ),
-                                    AppSizes.gapW8,
-                                    PlanPriorityBadge(
-                                      label: isCompleted
-                                          ? strings.planCompleted
-                                          : _priorityLabel(priority, strings),
-                                    ),
-                                  ],
-                                ),
+                                      AppSizes.gapW8,
+                                      PlanPriorityBadge(
+                                        label: isCompleted
+                                            ? strings.planCompleted
+                                            : _priorityLabel(priority, strings),
+                                      ),
+                                    ],
+                                  ),
                                 SizedBox(height: AppSizes.scale(5)),
                                 AppProgressBar(
                                   value: progress.progress,
@@ -229,55 +243,54 @@ class PlanScreen extends StatelessWidget {
                                   ),
                                 ),
                                 SizedBox(height: AppSizes.scale(6)),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        strings.planTaskCount(
-                                          progress.completedTasks,
-                                          progress.totalTasks,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              fontSize: AppSizes.font(
-                                                12,
-                                                min: 11,
-                                                max: 12,
-                                              ),
-                                              color: p.muted,
-                                            ),
+                                LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final stackMeta = compactCardLayout ||
+                                        constraints.maxWidth < 300;
+                                    final taskCount = Text(
+                                      strings.planTaskCount(
+                                        progress.completedTasks,
+                                        progress.totalTasks,
                                       ),
-                                    ),
-                                    Expanded(
-                                      child: Text(
-                                        strings.planDaysRemaining(
-                                          controller.timeLeftFor(goal),
-                                        ),
-                                        textAlign: TextAlign.center,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              fontSize: AppSizes.font(
-                                                12,
-                                                min: 11,
-                                                max: 12,
-                                              ),
-                                              color: p.muted,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            fontSize: AppSizes.font(
+                                              12,
+                                              min: 11,
+                                              max: 12,
                                             ),
+                                            color: p.muted,
+                                          ),
+                                    );
+                                    final daysRemaining = Text(
+                                      strings.planDaysRemaining(
+                                        controller.timeLeftFor(goal),
                                       ),
-                                    ),
-                                    Text(
+                                      textAlign: TextAlign.start,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            fontSize: AppSizes.font(
+                                              12,
+                                              min: 11,
+                                              max: 12,
+                                            ),
+                                            color: p.muted,
+                                          ),
+                                    );
+                                    final level = Text(
                                       strings.planGoalLevelShort(
                                         progress.level,
                                       ),
                                       maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: Theme.of(context)
                                           .textTheme
                                           .labelLarge
@@ -290,8 +303,35 @@ class PlanScreen extends StatelessWidget {
                                             color: p.gold,
                                             fontWeight: FontWeight.w700,
                                           ),
-                                    ),
-                                  ],
+                                    );
+
+                                    if (stackMeta) {
+                                      return Wrap(
+                                        spacing: AppSizes.s12,
+                                        runSpacing: AppSizes.s4,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          taskCount,
+                                          daysRemaining,
+                                          level,
+                                        ],
+                                      );
+                                    }
+
+                                    return Row(
+                                      children: [
+                                        Expanded(child: taskCount),
+                                        Expanded(
+                                          child: Align(
+                                            alignment: Alignment.center,
+                                            child: daysRemaining,
+                                          ),
+                                        ),
+                                        level,
+                                      ],
+                                    );
+                                  },
                                 ),
                               ],
                             ),

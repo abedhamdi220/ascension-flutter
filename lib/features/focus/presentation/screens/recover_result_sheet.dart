@@ -92,7 +92,11 @@ class RecoverResultSheet extends StatelessWidget {
               AppSizes.gapH16,
             ],
             Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              // The sheet body is inside a vertical scroll view, so its
+              // maximum height is intentionally unbounded. Stretching the
+              // row's children would pass an infinite height constraint to
+              // the metric cards. Let their content determine their height.
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: RecoverResultMetricCard(

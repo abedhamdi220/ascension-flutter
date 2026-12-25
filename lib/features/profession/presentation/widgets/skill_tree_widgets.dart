@@ -48,9 +48,11 @@ class SkillTreeOverviewHero extends StatelessWidget {
               : AppColors.skillTreeHeroLightBorder,
         ),
       ),
-      child: Row(
-        children: [
-          Container(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 300 ||
+              MediaQuery.textScalerOf(context).scale(1) >= 1.5;
+          final emblem = Container(
             width: AppSizes.scale(52),
             height: AppSizes.scale(52),
             alignment: Alignment.center,
@@ -64,60 +66,84 @@ class SkillTreeOverviewHero extends StatelessWidget {
               size: AppSizes.scale(22),
               color: AppColors.skillTreeHeroIconColor,
             ),
-          ),
-          AppSizes.gapW10,
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+          );
+          final textContent = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'SIGNATURE SKILL',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelSmall?.copyWith(
+                  color: isDark
+                      ? AppColors.skillTreeHeroEyebrow
+                      : AppColors.skillTreeHeroLightEyebrow,
+                  fontSize: 8,
+                  letterSpacing: 1.7,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
+              ),
+              AppSizes.gapH4,
+              Text(
+                skillName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleSmall?.copyWith(
+                  color: isDark
+                      ? AppColors.skillTreeHeroDarkTitle
+                      : AppColors.skillTreeHeroLightTitle,
+                  fontSize: 15,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              AppSizes.gapH4,
+              Text(
+                xpSummary,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textDirection: TextDirection.ltr,
+                style: textTheme.labelSmall?.copyWith(
+                  color: isDark
+                      ? AppColors.skillTreeHeroSubtitle
+                      : AppColors.skillTreeHeroLightSubtitle,
+                  fontSize: 10,
+                  height: 1.2,
+                ),
+              ),
+            ],
+          );
+          final progressRing = SkillTreeProgressRing(
+            level: level,
+            progress: progress,
+          );
+
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'SIGNATURE SKILL',
-                  maxLines: 1,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: isDark
-                        ? AppColors.skillTreeHeroEyebrow
-                        : AppColors.skillTreeHeroLightEyebrow,
-                    fontSize: 8,
-                    letterSpacing: 1.7,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [emblem, progressRing],
                 ),
-                AppSizes.gapH4,
-                Text(
-                  skillName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(
-                    color: isDark
-                        ? AppColors.skillTreeHeroDarkTitle
-                        : AppColors.skillTreeHeroLightTitle,
-                    fontSize: 15,
-                    height: 1.2,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                AppSizes.gapH4,
-                Text(
-                  xpSummary,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.ltr,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: isDark
-                        ? AppColors.skillTreeHeroSubtitle
-                        : AppColors.skillTreeHeroLightSubtitle,
-                    fontSize: 10,
-                    height: 1.2,
-                  ),
-                ),
+                AppSizes.gapH8,
+                textContent,
               ],
-            ),
-          ),
-          AppSizes.gapW8,
-          SkillTreeProgressRing(level: level, progress: progress),
-        ],
+            );
+          }
+
+          return Row(
+            children: [
+              emblem,
+              AppSizes.gapW10,
+              Expanded(child: textContent),
+              AppSizes.gapW8,
+              progressRing,
+            ],
+          );
+        },
       ),
     );
   }

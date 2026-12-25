@@ -91,10 +91,15 @@ class BusinessVisualCard extends StatelessWidget {
               height: 70,
               child: CustomPaint(painter: _BusinessTrendPainter()),
             ),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   'FINANCIAL OVERVIEW',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.businessVisualFooter,
                     fontSize: 7,
@@ -103,21 +108,27 @@ class BusinessVisualCard extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                const Spacer(),
-                const Icon(
-                  Icons.circle,
-                  size: 6,
-                  color: AppColors.businessVisualChartPoint,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'Growth trend',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.businessVisualChartLine,
-                    fontSize: 8,
-                    height: 1.2,
-                    fontWeight: FontWeight.w500,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.circle,
+                      size: 6,
+                      color: AppColors.businessVisualChartPoint,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Growth trend',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.businessVisualChartLine,
+                        fontSize: 8,
+                        height: 1.2,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

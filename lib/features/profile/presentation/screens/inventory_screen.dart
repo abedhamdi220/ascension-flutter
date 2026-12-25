@@ -65,9 +65,12 @@ class _InventoryScreenState extends State<InventoryScreen> {
     final textMuted = palette.textMuted;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final compactViewport = MediaQuery.sizeOf(context).width < 380;
-    final baseAspectRatio = compactViewport ? 0.92 : 1.08;
+    // Grid childAspectRatio is width / height. Inventory cards contain a
+    // visual, two independently wrapping text blocks, and AppCard padding;
+    // reserve a taller baseline so accessibility text has room to lay out.
+    final baseAspectRatio = compactViewport ? 0.70 : 0.96;
     final inventoryAspectRatio = (baseAspectRatio / textScale.clamp(1.0, 1.5))
-        .clamp(0.76, 1.08)
+        .clamp(0.48, 1.08)
         .toDouble();
     final items = switch (_tab) {
       0 => controller.skinItems,
@@ -233,6 +236,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         AppSizes.gapH10,
                         Text(
                           _name(strings, item),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(
@@ -251,6 +256,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                               : (_tab == 0 && !item.artworkReady)
                               ? strings.inventoryArtworkPending
                               : strings.inventoryChoose,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
@@ -301,6 +308,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         AppSizes.gapH10,
                         Text(
                           _name(strings, item),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(
@@ -315,6 +324,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
                           state.isUnlocked
                               ? strings.achievementsUnlocked
                               : strings.inventoryLocked,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
                                 color: state.isUnlocked

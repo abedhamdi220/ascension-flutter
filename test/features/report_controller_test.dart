@@ -9,6 +9,7 @@ import 'package:life_game/core/data/local/business_hive_adapters.dart';
 import 'package:life_game/core/data/local/daily_rank_snapshot_hive_adapter.dart';
 import 'package:life_game/core/data/local/plan_hive_adapters.dart';
 import 'package:life_game/core/data/repositories/daily_rank_snapshot_repository.dart';
+import 'package:life_game/core/domain/day_tier_rules.dart';
 import 'package:life_game/core/enums/day_tier_enum.dart';
 import 'package:life_game/core/models/daily_rank_snapshot_model.dart';
 import 'package:life_game/core/data/local/preferences_manager.dart';
@@ -302,6 +303,86 @@ void main() {
       expect(pastReport.rank.tier, DayTierEnum.legendary);
       expect(pastReport.rank.requirements.epicMinSalesCents, 500);
       expect(pastReport.rank.requirements.legendaryMinHeartSkillXp, 4);
+    },
+  );
+
+  test(
+    'a missing historical snapshot uses and persists the default requirements',
+    () async {
+      await preferences.setEpicMinSalesCents(2400);
+      await preferences.setLegendaryMinHeartSkillXp(12);
+
+      controller.reportForDay('2026-12-11');
+      await pumpEventQueue();
+
+      final snapshot = snapshotRepository.getByDay('2026-12-11');
+      expect(snapshot, isNotNull);
+      expect(
+        snapshot!.epicMinSalesCents,
+        DailyTierRequirements.defaults().epicMinSalesCents,
+      );
+      expect(
+        snapshot.legendaryMinHeartSkillXp,
+        DailyTierRequirements.defaults().legendaryMinHeartSkillXp,
+      );
+    },
+  );
+
+  test('today snapshot is persisted once and stays frozen without an explicit settings update', () async {
+    await preferences.setEpicMinSalesCents(1250);
+    await preferences.setLegendaryMinHeartSkillXp(11);
+
+    controller.reportForDay('2026-12-12');
+    await pumpEventQueue();
+
+    final initial = snapshotRepository.getByDay('2026-12-12');
+    expect(initial, isNotNull);
+    expect(initial!.epicMinSalesCents, 1250);
+    expect(initial.legendaryMinHeartSkillXp, 11);
+
+    // A later preference change alone must not rewrite a historical report
+    // snapshot. SettingsController has a separate explicit same-day update.
+    await preferences.setEpicMinSalesCents(3000);
+    await preferences.setLegendaryMinHeartSkillXp(25);
+    await controller.refresh();
+    controller.reportForDay('2026-12-12');
+    await pumpEventQueue();
+
+    final frozen = snapshotRepository.getByDay('2026-12-12');
+    expect(frozen?.epicMinSalesCents, 1250);
+    expect(frozen?.legendaryMinHeartSkillXp, 11);
+  });
+
+  test(
+    'a failed last-report marker write leaves yesterday eligible for retry',
+    () async {
+      await preferences.setLastReportDay('2026-12-10');
+      await addYesterdayLedger();
+
+      controller.dispose();
+      await Future<void>.delayed(Duration.zero);
+      controller = ReportController(
+        pointsRepository: pointsRepository,
+        attentionRepository: attentionRepository,
+        projectTxnRepository: transactionRepository,
+        goalRepository: goalRepository,
+        skillRepository: skillRepository,
+        preferences: preferences,
+        clock: clock,
+        snapshotRepository: snapshotRepository,
+        persistLastReportDay: (_) async {
+          throw StateError('simulated preferences write failure');
+        },
+      );
+
+      expect(await controller.prepareYesterdayReport(), '2026-12-11');
+      await expectLater(
+        controller.markYesterdayReportPresented('2026-12-11'),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(preferences.lastReportDay, '2026-12-10');
+      expect(await controller.prepareYesterdayReport(), '2026-12-11');
     },
   );
 }

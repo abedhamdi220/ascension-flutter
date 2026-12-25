@@ -312,6 +312,87 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            AppSizes.gapH24,
+            SettingsSectionHeading(
+              title: strings.sessionNotifications,
+              icon: Icons.notifications_active_outlined,
+            ),
+            AppCard(
+              flat: true,
+              backgroundColor: palette.cardBackground,
+              borderColor: palette.cardBorder,
+              radius: AppSizes.scale(16),
+              padding: EdgeInsets.all(AppSizes.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    strings.sessionNotificationsDescription,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: textMuted),
+                  ),
+                  AppSizes.gapH12,
+                  _SessionNotificationToggle(
+                    title: strings.spendSessionNotifications,
+                    description: strings.spendSessionNotificationsDescription,
+                    value: settings.spendNotificationsEnabled,
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                    activeThumbColor: switchActiveThumb,
+                    activeTrackColor: switchActiveTrack,
+                    inactiveThumbColor: switchInactiveThumb,
+                    inactiveTrackColor: switchInactiveTrack,
+                    switchBorder: switchBorder,
+                    onChanged: (enabled) => _updateSessionNotification(
+                      context,
+                      settings.updateSpendNotificationsEnabled,
+                      enabled,
+                    ),
+                  ),
+                  Divider(color: palette.cardBorder, height: AppSizes.s24),
+                  _SessionNotificationToggle(
+                    title: strings.chessSessionNotifications,
+                    description: strings.chessSessionNotificationsDescription,
+                    value: settings.chessNotificationsEnabled,
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                    activeThumbColor: switchActiveThumb,
+                    activeTrackColor: switchActiveTrack,
+                    inactiveThumbColor: switchInactiveThumb,
+                    inactiveTrackColor: switchInactiveTrack,
+                    switchBorder: switchBorder,
+                    onChanged: (enabled) => _updateSessionNotification(
+                      context,
+                      settings.updateChessNotificationsEnabled,
+                      enabled,
+                    ),
+                  ),
+                  Divider(color: palette.cardBorder, height: AppSizes.s24),
+                  _SessionNotificationToggle(
+                    title: strings.skillSessionNotifications,
+                    description: strings.skillSessionNotificationsDescription,
+                    value: settings.skillNotificationsEnabled,
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                    activeThumbColor: switchActiveThumb,
+                    activeTrackColor: switchActiveTrack,
+                    inactiveThumbColor: switchInactiveThumb,
+                    inactiveTrackColor: switchInactiveTrack,
+                    switchBorder: switchBorder,
+                    onChanged: (enabled) => _updateSessionNotification(
+                      context,
+                      settings.updateSkillNotificationsEnabled,
+                      enabled,
+                    ),
+                  ),
+                  Divider(color: palette.cardBorder, height: AppSizes.s24),
+                  _ExactAlarmStatusRow(
+                    textPrimary: textPrimary,
+                    textMuted: textMuted,
+                  ),
+                ],
+              ),
+            ),
             AppSizes.gapH12,
             AppCard(
               flat: true,
@@ -569,6 +650,36 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _updateSessionNotification(
+    BuildContext context,
+    Future<void> Function(bool enabled) update,
+    bool enabled,
+  ) async {
+    final strings = AppStrings.instance;
+    try {
+      await update(enabled);
+      if (!enabled || !context.mounted) return;
+      final notifications = context.read<SessionNotificationService>();
+      if (!await notifications.areNotificationsEnabled() && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'App notifications are blocked in Android settings.',
+            ),
+            action: SnackBarAction(
+              label: 'Settings',
+              onPressed: () => notifications.openNotificationSettings(),
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.saveFailed)));
+    }
+  }
+
   Future<void> _setDarkMode(BuildContext context, bool value) async {
     try {
       await context.read<AppThemeController>().setDarkMode(value);
@@ -638,6 +749,195 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       useRootNavigator: false,
       builder: (_) => ProfileEditDialog(profile: profile),
+    );
+  }
+}
+
+class _SessionNotificationToggle extends StatelessWidget {
+  const _SessionNotificationToggle({
+    required this.title,
+    required this.description,
+    required this.value,
+    required this.textPrimary,
+    required this.textMuted,
+    required this.activeThumbColor,
+    required this.activeTrackColor,
+    required this.inactiveThumbColor,
+    required this.inactiveTrackColor,
+    required this.switchBorder,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String description;
+  final bool value;
+  final Color textPrimary;
+  final Color textMuted;
+  final Color activeThumbColor;
+  final Color activeTrackColor;
+  final Color inactiveThumbColor;
+  final Color inactiveTrackColor;
+  final Color switchBorder;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final descriptionContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(color: textPrimary, fontWeight: FontWeight.w600),
+        ),
+        AppSizes.gapH4,
+        Text(
+          description,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: textMuted),
+        ),
+      ],
+    );
+
+    return MergeSemantics(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact =
+              constraints.maxWidth < 340 ||
+              MediaQuery.textScalerOf(context).scale(14) > 18;
+          final toggle = Switch.adaptive(
+            value: value,
+            activeThumbColor: activeThumbColor,
+            activeTrackColor: activeTrackColor,
+            inactiveThumbColor: inactiveThumbColor,
+            inactiveTrackColor: inactiveTrackColor,
+            trackOutlineColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? Colors.transparent
+                  : switchBorder,
+            ),
+            onChanged: onChanged,
+          );
+
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                descriptionContent,
+                AppSizes.gapH8,
+                Align(alignment: AlignmentDirectional.centerEnd, child: toggle),
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: descriptionContent),
+              AppSizes.gapW12,
+              toggle,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ExactAlarmStatusRow extends StatefulWidget {
+  const _ExactAlarmStatusRow({
+    required this.textPrimary,
+    required this.textMuted,
+  });
+
+  final Color textPrimary;
+  final Color textMuted;
+
+  @override
+  State<_ExactAlarmStatusRow> createState() => _ExactAlarmStatusRowState();
+}
+
+class _ExactAlarmStatusRowState extends State<_ExactAlarmStatusRow>
+    with WidgetsBindingObserver {
+  bool? _canScheduleExact;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refresh();
+    }
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final service = context.read<SessionNotificationService>();
+      final allowed = await service.canScheduleExactAlarms();
+      if (!mounted) return;
+      setState(() => _canScheduleExact = allowed);
+    } on ProviderNotFoundException {
+      // Widget tests may omit SessionNotificationService.
+    }
+  }
+
+  Future<void> _openSettings() async {
+    final service = context.read<SessionNotificationService>();
+    final opened = await service.openExactAlarmSettings();
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not open alarm settings. You can enable Alarms & reminders in system app settings.',
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allowed = _canScheduleExact;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Exact alarm timing',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: widget.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              AppSizes.gapH4,
+              Text(
+                allowed == true
+                    ? 'On — session and eye-break reminders trigger on time.'
+                    : 'Optional on Android 12+. Without this permission, reminders may be delayed in battery-saving mode.',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: widget.textMuted),
+              ),
+            ],
+          ),
+        ),
+        if (allowed == false) ...[
+          AppSizes.gapW12,
+          TextButton(onPressed: _openSettings, child: const Text('Allow')),
+        ],
+      ],
     );
   }
 }

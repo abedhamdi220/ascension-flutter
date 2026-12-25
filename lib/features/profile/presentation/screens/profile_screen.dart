@@ -8,6 +8,7 @@ import 'package:life_game/core/enums/chess_piece_enum.dart';
 import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_text_theme.dart';
 import 'package:life_game/core/theme/app_theme.dart';
+import 'package:life_game/core/theme/app_system_ui_overlay_style.dart';
 import 'package:life_game/core/widgets/app_content_width.dart';
 import 'package:life_game/core/widgets/app_svg_icon.dart';
 import 'package:life_game/features/home/presentation/controllers/home_controller.dart';
@@ -115,13 +116,17 @@ class ProfileScreen extends StatelessWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         shape: const Border(),
+        systemOverlayStyle: AppSystemUiOverlayStyle.forDarkBackdrop(
+          palette: palette,
+          isDark: isDark,
+        ),
         title: Text(
           strings.profileTitle,
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             fontFamily: AppFontFamilies.brand,
             fontWeight: FontWeight.w700,
             fontSize: AppSizes.font(21, min: 19, max: 22),
-            color: palette.appBarTitle,
+            color: AppColors.textPrimaryDark,
           ),
         ),
         actions: [
@@ -130,24 +135,25 @@ class ProfileScreen extends StatelessWidget {
             child: AppSvgIcon(
               AppAssets.iconTarget,
               size: AppSizes.scale(24),
-              color: iconColor,
+              color: AppColors.focusSchulteHeaderArrow,
             ),
           ),
         ],
       ),
       body: DecoratedBox(
-        decoration: isDark
-            ? BoxDecoration(color: palette.background)
-            : const BoxDecoration(
-                gradient: LinearGradient(
+        decoration: BoxDecoration(
+          color: palette.background,
+          gradient: isDark
+              ? null
+              : LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
                     AppColors.lightPageBackgroundStart,
-                    AppColors.lightPageBackgroundEnd,
+                    palette.background,
                   ],
                 ),
-              ),
+        ),
         child: Stack(
           children: [
             // Exact V11.4 `.cvr.k1` backdrop behind the AppBar and chess piece.

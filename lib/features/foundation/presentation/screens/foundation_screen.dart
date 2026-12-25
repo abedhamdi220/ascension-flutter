@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:life_game/core/assets/app_assets.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/constants/app_label_mappers.dart';
 import 'package:life_game/core/constants/app_strings.dart';
@@ -11,7 +10,7 @@ import 'package:life_game/core/theme/app_colors.dart';
 import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/widgets/app_bottom_sheet_safe_area.dart';
 import 'package:life_game/core/widgets/app_content_width.dart';
-import 'package:life_game/core/widgets/app_svg_icon.dart';
+import 'package:life_game/core/widgets/skill_operation_feedback.dart';
 import 'package:life_game/features/foundation/presentation/controllers/foundation_controller.dart';
 import 'package:life_game/features/foundation/presentation/widgets/add_foundation_skill_card.dart';
 import 'package:life_game/features/foundation/presentation/widgets/add_subskill_sheet.dart';
@@ -24,10 +23,10 @@ class FoundationScreen extends StatelessWidget {
   const FoundationScreen({super.key});
 
   Future<void> _addSubskill(
-    BuildContext context,
-    List<SkillModel> roots, {
-    String? initialRootId,
-  }) async {
+      BuildContext context,
+      List<SkillModel> roots, {
+        String? initialRootId,
+      }) async {
     if (roots.isEmpty) return;
 
     await showModalBottomSheet<void>(
@@ -59,6 +58,97 @@ class FoundationScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _showSkillActions(
+      BuildContext context,
+      SkillModel skill,
+      Offset globalPosition,
+      ) async {
+    if (skill.isFixedFoundation) return;
+    final overlay =
+    Overlay.of(context).context.findRenderObject() as RenderBox?;
+    await HapticFeedback.mediumImpact();
+    if (!context.mounted || overlay == null) return;
+
+    final strings = AppStrings.instance;
+    final errorColor = Theme.of(context).colorScheme.error;
+    final selected = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(globalPosition.dx, globalPosition.dy, 1, 1),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        PopupMenuItem<String>(
+          value: 'delete',
+          height: AppSizes.scale(42),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.delete_outline_rounded,
+                size: AppSizes.scale(18),
+                color: errorColor,
+              ),
+              SizedBox(width: AppSizes.scale(10)),
+              Flexible(
+                child: Text(
+                  strings.commonDelete,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: errorColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    if (selected != 'delete' || !context.mounted) return;
+    await _confirmDeleteSkill(context, skill);
+  }
+
+  Future<void> _confirmDeleteSkill(
+      BuildContext context,
+      SkillModel skill,
+      ) async {
+    final strings = AppStrings.instance;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final colorScheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: Text(strings.commonConfirmDelete),
+          content: Text(strings.skillDeleteConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(strings.commonCancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: colorScheme.error,
+                foregroundColor: colorScheme.onError,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(strings.commonDelete),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await context.read<FoundationController>().deleteSubskill(skill.id);
+    } catch (error) {
+      if (context.mounted) {
+        SkillOperationFeedback.show(context, error);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.instance;
@@ -77,36 +167,21 @@ class FoundationScreen extends StatelessWidget {
     final totalLevel = skillXpValues.isEmpty
         ? 1
         : (skillXpValues.fold<int>(
-                    0,
-                    (sum, xp) => sum + SkillCurve.levelFor(xp),
-                  ) /
-                  skillXpValues.length)
-              .floor();
+      0,
+          (sum, xp) => sum + SkillCurve.levelFor(xp),
+    ) /
+        skillXpValues.length)
+        .floor();
     final totalProgress = skillXpValues.isEmpty
         ? 0.0
         : skillXpValues.fold<double>(
-                0,
-                (sum, xp) => sum + SkillCurve.progressFor(xp),
-              ) /
-              skillXpValues.length;
+      0,
+          (sum, xp) => sum + SkillCurve.progressFor(xp),
+    ) /
+        skillXpValues.length;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(strings.foundationTitle),
-        actions: [
-          IconButton(
-            tooltip: strings.professionAddSkill,
-            onPressed: roots.isEmpty
-                ? null
-                : () => _addSubskill(context, roots),
-            icon: AppSvgIcon(
-              AppAssets.iconPlus,
-              size: AppSizes.iconM,
-              semanticsLabel: strings.professionAddSkill,
-            ),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(strings.foundationTitle)),
       body: ColoredBox(
         color: context.palette.background,
         child: SafeArea(
@@ -115,7 +190,7 @@ class FoundationScreen extends StatelessWidget {
             child: ListView(
               padding: EdgeInsetsDirectional.fromSTEB(
                 AppSizes.scale(12),
-                AppSizes.scale(2),
+                AppSizes.s12,
                 AppSizes.scale(12),
                 AppSizes.scale(15),
               ),
@@ -136,6 +211,13 @@ class FoundationScreen extends StatelessWidget {
                     skill: allSkills[index],
                     name: AppLabelMappers.skillName(strings, allSkills[index]),
                     onAddPoint: () => _addPoint(context, allSkills[index]),
+                    onLongPress: allSkills[index].isFixedFoundation
+                        ? null
+                        : (position) => _showSkillActions(
+                      context,
+                      allSkills[index],
+                      position,
+                    ),
                   ),
                   if (index < allSkills.length - 1)
                     SizedBox(height: AppSizes.scale(7)),
@@ -161,23 +243,24 @@ class _FoundationSectionHeading extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textTheme = Theme.of(context).textTheme;
 
-    return Row(
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSizes.s8,
+      runSpacing: AppSizes.s4,
       children: [
-        Expanded(
-          child: Text(
-            'Your physical skills',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.titleSmall?.copyWith(
-              color: isDark
-                  ? AppColors.foundationSectionTitleDark
-                  : AppColors.foundationSectionTitleLight,
-              fontWeight: FontWeight.w700,
-              fontSize: AppSizes.font(12, min: 12, max: 12),
-            ),
+        Text(
+          'Your physical skills',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.titleSmall?.copyWith(
+            color: isDark
+                ? AppColors.foundationSectionTitleDark
+                : AppColors.foundationSectionTitleLight,
+            fontWeight: FontWeight.w700,
+            fontSize: AppSizes.font(12, min: 12, max: 12),
           ),
         ),
-        AppSizes.gapW8,
         Text(
           'Level · Progress',
           maxLines: 1,

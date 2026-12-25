@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:life_game/core/assets/app_assets.dart';
 import 'package:life_game/core/constants/app_sizes.dart';
 import 'package:life_game/core/theme/app_colors.dart';
+import 'package:life_game/core/theme/app_theme.dart';
 import 'package:life_game/core/widgets/app_asset_cover.dart';
-import 'package:life_game/features/foundation/presentation/theme/foundation_palette.dart';
 
 class FoundationIntro extends StatelessWidget {
   const FoundationIntro({super.key, required this.coreSkillCount});
@@ -12,67 +12,86 @@ class FoundationIntro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final palette = context.palette;
     final textTheme = Theme.of(context).textTheme;
 
+    final compact = MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+
+    final eyebrowText = Text(
+      'BODY · STRENGTH · BALANCE',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.start,
+      style: textTheme.labelSmall?.copyWith(
+        color: palette.gold,
+        fontSize: AppSizes.font(9, min: 9, max: 10),
+        fontWeight: FontWeight.w700,
+        letterSpacing: 1.15,
+      ),
+    );
+    final titleText = Text(
+      'Build your foundation',
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.start,
+      style: textTheme.titleMedium?.copyWith(
+        color: palette.onSurface,
+        fontWeight: FontWeight.w700,
+        height: 1.25,
+      ),
+    );
+    final metaText = Text(
+      '$coreSkillCount core skills',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.end,
+      textDirection: TextDirection.ltr,
+      style: textTheme.bodySmall?.copyWith(
+        color: palette.muted,
+        fontSize: AppSizes.font(9, min: 9, max: 10),
+      ),
+    );
+
+    if (compact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              eyebrowText,
+              SizedBox(height: AppSizes.s4),
+              titleText,
+            ],
+          ),
+          SizedBox(height: AppSizes.s4),
+          metaText,
+        ],
+      );
+    }
+
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'BODY · STRENGTH · BALANCE',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.end,
-                style: textTheme.labelSmall?.copyWith(
-                  color: isDark
-                      ? FoundationPalette.foundationIntroAccentDark
-                      : FoundationPalette.foundationIntroAccentLight,
-                  fontSize: AppSizes.font(8, min: 8, max: 8),
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.7,
-                ),
-              ),
-              SizedBox(height: AppSizes.scale(2)),
-              Text(
-                'Build your foundation',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.end,
-                style: textTheme.titleLarge?.copyWith(
-                  color: isDark
-                      ? FoundationPalette.foundationIntroTitleDark
-                      : FoundationPalette.foundationIntroTitleLight,
-                  fontFamily: 'PlayfairDisplay',
-                  fontSize: AppSizes.font(15, min: 14, max: 16),
-                  height: 1.2,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              eyebrowText,
+              SizedBox(height: AppSizes.s4),
+              titleText,
             ],
           ),
         ),
         AppSizes.gapW10,
-        ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: AppSizes.scale(110)),
-          child: Text(
-            '$coreSkillCount core skills',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.end,
-            textDirection: TextDirection.ltr,
-            style: textTheme.labelSmall?.copyWith(
-              color: isDark
-                  ? AppColors.foundationIntroMetaDark
-                  : AppColors.foundationIntroMetaLight,
-              fontSize: AppSizes.font(10, min: 10, max: 10),
-              fontWeight: FontWeight.w500,
-            ),
+        Padding(
+          padding: EdgeInsets.only(bottom: AppSizes.s4),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: AppSizes.scale(110)),
+            child: metaText,
           ),
         ),
       ],
@@ -95,15 +114,15 @@ class FoundationHeroBanner extends StatelessWidget {
       end: isDark ? Alignment.centerLeft : Alignment.centerRight,
       colors: isDark
           ? [
-              AppColors.foundationBannerOverlayStart,
-              AppColors.foundationBannerOverlayMiddle,
-              AppColors.foundationBannerOverlayEnd,
-            ]
+        AppColors.foundationBannerOverlayStart,
+        AppColors.foundationBannerOverlayMiddle,
+        AppColors.foundationBannerOverlayEnd,
+      ]
           : [
-              AppColors.foundationBannerLightOverlayStart,
-              AppColors.foundationBannerLightOverlayMiddle,
-              AppColors.foundationBannerLightOverlayEnd,
-            ],
+        AppColors.foundationBannerLightOverlayStart,
+        AppColors.foundationBannerLightOverlayMiddle,
+        AppColors.foundationBannerLightOverlayEnd,
+      ],
       stops: isDark ? const [0, 0.44, 1] : const [0, 0.42, 1],
     );
 

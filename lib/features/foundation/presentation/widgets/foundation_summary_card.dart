@@ -47,6 +47,8 @@ class FoundationSummaryCard extends StatelessWidget {
         ? FoundationPalette.foundationSummaryDarkProgressText
         : FoundationPalette.foundationSummaryLightProgressText;
     final textTheme = Theme.of(context).textTheme;
+    final compactLayout = MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(1) >= 1.6;
 
     return Container(
       constraints: BoxConstraints(minHeight: AppSizes.scale(96)),
@@ -167,12 +169,14 @@ class FoundationSummaryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              SizedBox(width: AppSizes.scale(10)),
-              _FoundationSummaryMark(
-                assetPath: AppAssets.foundationCardio,
-                size: AppSizes.scale(50),
-                iconSize: AppSizes.scale(21),
-              ),
+              if (!compactLayout) ...[
+                SizedBox(width: AppSizes.scale(10)),
+                _FoundationSummaryMark(
+                  assetPath: AppAssets.foundationCardio,
+                  size: AppSizes.scale(50),
+                  iconSize: AppSizes.scale(21),
+                ),
+              ],
             ],
           ),
         ],

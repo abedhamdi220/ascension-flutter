@@ -130,34 +130,55 @@ class SpendDurationSelector extends StatelessWidget {
       borderSide: BorderSide(color: context.palette.chipSelectedBorder),
     );
 
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final compactOptions = textScale >= 1.5;
+
+    Widget presetOption(int minutes, {required bool expanded}) =>
+        _SpendOptionChip(
+          label: '$minutes min',
+          selected: !customDuration && selectedMinutes == minutes,
+          expanded: expanded,
+          onTap: () => onPresetSelected(minutes),
+        );
+
+    final customOption = _SpendOptionChip(
+      label: 'Custom',
+      selected: customDuration,
+      dashed: !customDuration,
+      expanded: !compactOptions,
+      onTap: onCustomSelected,
+    );
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            for (var i = 0; i < _presets.length; i++) ...[
-              if (i > 0) SizedBox(width: AppSizes.s6),
-              Expanded(
-                child: _SpendOptionChip(
-                  label: '${_presets[i]} min',
-                  selected: !customDuration && selectedMinutes == _presets[i],
-                  expanded: true,
-                  onTap: () => onPresetSelected(_presets[i]),
-                ),
-              ),
-            ],
-            SizedBox(width: AppSizes.s6),
-            Expanded(
-              child: _SpendOptionChip(
-                label: 'Custom',
-                selected: customDuration,
-                dashed: !customDuration,
-                expanded: true,
-                onTap: onCustomSelected,
-              ),
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final wrapOptions = compactOptions || constraints.maxWidth < 360;
+            if (wrapOptions) {
+              return Wrap(
+                spacing: AppSizes.s6,
+                runSpacing: AppSizes.s6,
+                children: [
+                  for (final minutes in _presets)
+                    presetOption(minutes, expanded: false),
+                  customOption,
+                ],
+              );
+            }
+
+            return Row(
+              children: [
+                for (final minutes in _presets) ...[
+                  if (minutes != _presets.first) SizedBox(width: AppSizes.s6),
+                  Expanded(child: presetOption(minutes, expanded: true)),
+                ],
+                SizedBox(width: AppSizes.s6),
+                Expanded(child: customOption),
+              ],
+            );
+          },
         ),
         if (customDuration) ...[
           AppSizes.gapH12,
@@ -230,28 +251,32 @@ class SpendAttentionSummary extends StatelessWidget {
         AppSizes.gapH8,
         Directionality(
           textDirection: TextDirection.ltr,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _SpendAttentionPreviewValue(
-                value: '$currentAttention',
-                color: isDark
-                    ? AppColors.surfacePanelDarkForeground
-                    : AppColors.surfacePanelLightForeground,
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: AppSizes.s10),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  color: palette.muted,
-                  size: AppSizes.scale(20),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _SpendAttentionPreviewValue(
+                  value: '$currentAttention',
+                  color: isDark
+                      ? AppColors.surfacePanelDarkForeground
+                      : AppColors.surfacePanelLightForeground,
                 ),
-              ),
-              _SpendAttentionPreviewValue(
-                value: '$estimatedAfter',
-                color: loss > 0 ? palette.danger : palette.zoneDeepFocus,
-              ),
-            ],
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: AppSizes.s10),
+                  child: Icon(
+                    Icons.arrow_forward_rounded,
+                    color: palette.muted,
+                    size: AppSizes.scale(20),
+                  ),
+                ),
+                _SpendAttentionPreviewValue(
+                  value: '$estimatedAfter',
+                  color: loss > 0 ? palette.danger : palette.zoneDeepFocus,
+                ),
+              ],
+            ),
           ),
         ),
         AppSizes.gapH6,

@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'dart:ui' show Offset;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_game/features/focus/presentation/widgets/spend_target_reached_dialog.dart';
