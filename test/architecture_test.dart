@@ -89,4 +89,29 @@ void main() {
       temp.deleteSync(recursive: true);
     }
   });
+  test('runtime features do not acquire raw Hive boxes outside bootstrap', () {
+    final lib = Directory('lib');
+    final violations = <String>[];
+    final rawBoxAccess = RegExp(
+      r'\b(?:HiveService|Hive)\.box\s*(?:<[^>]+>)?\s*\(',
+    );
+
+    for (final entity in lib.listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final normalized = entity.path.replaceAll('\\', '/');
+      if (normalized == 'lib/app/bootstrap/app_bootstrap.dart' ||
+          normalized.startsWith('lib/core/data/repositories/') ||
+          normalized.startsWith('lib/core/data/local/')) {
+        continue;
+      }
+      final source = entity.readAsStringSync();
+      if (rawBoxAccess.hasMatch(source)) violations.add(normalized);
+    }
+
+    expect(
+      violations,
+      isEmpty,
+      reason: 'Use repositories for runtime box access: $violations',
+    );
+  });
 }
